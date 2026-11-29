@@ -58,7 +58,7 @@ commits when this makes review easier.
 | E01 | Separate event stored-date normalization from metadata visibility | Complete | First save, hidden unrelated save, invalid end, public serialization |
 | E02 | Reuse shared controller base and ticket translation serializer | Ready | Existing event/admin/API and ticket contracts, locale cases |
 | L01 | Location owns formatted address | Ready | Complete/partial/empty addresses and venue return workflow |
-| N01 | Existing post content action owns read/write and empty document | Ready | Locale, legacy block names, order and editor body |
+| N01 | Existing post content action owns read/write and empty document | Complete | Locale, legacy block names, order and editor body |
 | P02 | Remove unused parking CSV path and old request class | Ready | Faked active JSON:API import and occupancy timing |
 | F01 | One parking display rule; contracts below components | Complete | Missing readings, zero capacity, full/overfull, all four consumers |
 | F02 | One waste street identity/pickup contract | Complete | Typecheck all callers; preserve distinct UI wording |
@@ -174,4 +174,19 @@ Create, edit and shared location form now import the same EditableLocation and
 ReturnToEvent contracts. Removed exact duplicate declarations; nullable event
 context and all form fields are preserved. Full TypeScript and focused ESLint
 pass. Root reviewed all three callers. Commit title:
-`refactor(locations): share editor form contracts`.
+`refactor(locations): share editor form contracts` (`85bd3dc`).
+
+
+### N01: Post body content has one owner
+
+SyncPostPageContent now owns body reads, inclusive page/block lookup and the empty
+document as well as writes. The controller no longer knows legacy block names
+or traversal rules. Removed its body reader and empty-document implementation.
+The read contract retains stored arrays without applying write normalization,
+current-locale lookup without fallback, both block names and null-first order.
+
+Baseline: 24 tests and 226 assertions passed. Final: 28 tests and 266 assertions
+passed, including extra null-order cases. These cases detected an initial SQL
+ordering difference; retaining collection sorting fixed it. Root reviewed scopes,
+relations, locale handling and every caller. Pint and diff checks pass.
+Commit title: `refactor(news): make content action own editor documents`.
