@@ -367,3 +367,15 @@ imports. Removed the old test that compared the API with the same model method
 it called; the new exact response tests replace that coverage. Root reviewed
 the mapping and retained ordering. Pint and diff checks pass. Commit title:
 `refactor(waste): project pickups from one tour mapping`.
+
+
+### T03a: Remove test scaffold without regression coverage
+
+Removed the `true is true` example and the duplicate home status-only example.
+HomePageTest retains successful rendering plus page data, filtering and SEO
+contracts. Removed unused `toBeOne` and `something` scaffold helpers and their
+boilerplate comments; Pest binding and database refresh scope are unchanged.
+
+The retained home and architecture set passes 21 tests with 258 assertions. An
+independent caller and coverage review found no lost behavior check. Commit
+title: `test: remove empty scaffold and duplicate smoke coverage`.
