@@ -20,8 +20,8 @@ providers, configuration, test infrastructure, history and deployment.
 
 Baseline counts: 62 application PHP files, 233 module PHP files, 151 frontend
 source files and 64 PHP test files. Installed Composer packages match the lockfile.
-The PHP container is 8.5.12; Laravel is 12.69.1; Inertia is 3.0.0-beta2; Pest is
-3.8.5. The TypeScript baseline passes. Detailed lint evidence is summarized in the
+The PHP container is 8.5.12; Laravel is 12.69.1; the Inertia PHP adapter is
+3.0.0-beta2 and its React/Vite packages are 3.7.0; Pest is 3.8.5. The TypeScript baseline passes. Detailed lint evidence is summarized in the
 architecture map.
 
 Validation uses a separate OrbStack Compose project with a temporary PostGIS
@@ -54,37 +54,76 @@ commits when this makes review easier.
 | ID | Task | State | Required evidence |
 | --- | --- | --- | --- |
 | A01 | Record architecture, ownership, contracts, alternatives and task pool | Complete: c969838 | Check source references and links |
-| P01 | One parking history query/cache owner; retain endpoint envelopes | Complete | Both request orders, hourly aggregation/cutoff, empty history |
-| W01 | One waste street search scope across web/V1/V2 | Complete | German variants, year isolation, all-presence, envelopes and pagination |
-| E01 | Separate event stored-date normalization from metadata visibility | Complete | First save, hidden unrelated save, invalid end, public serialization |
-| E02 | Reuse shared controller base and translation serializer | Complete | Existing event/admin/API and ticket contracts, locale cases |
-| L01 | Location owns formatted address | Complete | Complete/partial/empty addresses and venue return workflow |
-| N01 | Existing post content action owns read/write and empty document | Complete | Locale, legacy block names, order and editor body |
-| P02 | Remove unused parking CSV path and old request class | Complete | Faked active JSON:API import and occupancy timing |
-| F01 | One parking display rule; contracts below components | Complete | Missing readings, zero capacity, full/overfull, all four consumers |
-| F02 | One waste street identity/pickup contract | Complete | Typecheck all callers; preserve distinct UI wording |
-| F03 | One appearance state owner | Complete | Multiple subscribers, system updates, persistence, SSR |
-| F04 | One Location editor contract | Complete | Full TypeScript and caller comparison |
-| F05 | Accurate auth props and settings URL ownership | Complete | Guest/auth typecheck and real SSR navigation/content tests |
-| F06 | Remove obsolete festival feed branches and align compatibility fixtures | Complete | Numeric/identifier routes, both feeds, page fallback, hidden posts and media URLs |
-| T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Complete | Parking type has no PHP source; regenerate and typecheck |
-| T02 | Architecture guards and CI checks for established boundaries | Complete | Guard failures proved with deliberate mutations; local passing checks |
-| T03 | Remove empty tests and repair stale or ineffective fixtures | Complete | No unique contract coverage removed; full-suite comparison |
+| P01 | One parking history query/cache owner; retain endpoint envelopes | Complete: c8730d9 | Both request orders, hourly aggregation/cutoff, empty history |
+| W01 | One waste street search scope across web/V1/V2 | Complete: d9c4161 | German variants, year isolation, all-presence, envelopes and pagination |
+| E01 | Separate event stored-date normalization from metadata visibility | Complete: 22ff17c | First save, hidden unrelated save, invalid end, public serialization |
+| E02 | Reuse shared controller base and translation serializer | Complete: 88d23d0, 5fc2a67 | Existing event/admin/API and ticket contracts, locale cases |
+| L01 | Location owns formatted address | Complete: 2b14a28 | Complete/partial/empty addresses and venue return workflow |
+| N01 | Existing post content action owns read/write and empty document | Complete: 43a1c1c | Locale, legacy block names, order and editor body |
+| P02 | Remove unused parking CSV path and old request class | Complete: 53a40f9 | Faked active JSON:API import and occupancy timing |
+| F01 | One parking display rule; contracts below components | Complete: 446e9bf | Missing readings, zero capacity, full/overfull, all four consumers |
+| F02 | One waste street identity/pickup contract | Complete: e527f2d | Typecheck all callers; preserve distinct UI wording |
+| F03 | One appearance state owner | Complete: c89b7eb | Multiple subscribers, system updates, persistence, SSR |
+| F04 | One Location editor contract | Complete: 85bd3dc | Full TypeScript and caller comparison |
+| F05 | Accurate auth props and settings URL ownership | Complete: f6f9220 | Guest/auth typecheck and real SSR navigation/content tests |
+| F06 | Remove obsolete festival feed branches and align compatibility fixtures | Complete: cf526d9 | Numeric/identifier routes, both feeds, page fallback, hidden posts and media URLs |
+| T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Complete: 6988679 | Parking type has no PHP source; regenerate and typecheck |
+| T02 | Architecture guards and CI checks for established boundaries | Complete: 9760143 | Guard failures proved with deliberate mutations; local passing checks |
+| T03 | Remove empty tests and repair stale or ineffective fixtures | Complete: 3db85b1, a0baf5d, 6f41ddd, 2208c7d, 57baa7e | No unique contract coverage removed; full-suite comparison |
 | T04 | Remove inactive tooling and final-attempt retry delay | Complete: 751a757 | Five wrapper contracts, registered Horizon gate, manifest validation |
-| S01 | Remove unused runtime abstractions | Complete | Full symbol/caller scan, route check, relevant contracts |
-| S02 | Remove unused event formatter/track DTOs and shallow auth wrapper | Complete | Verify dynamic discovery, regenerate types, build |
-| S03 | Simplify generated module scaffold | Complete | Baseline providers/routes/commands/config/views and publication paths |
-| S04 | Single radio schedule owner | Complete | Exact five-minute schedule count; retain execution times |
-| D01 | News import cadence | Complete | Retain configurable cron; remove central hourly registration |
+| S01 | Remove unused runtime abstractions | Complete: 7218345, 6ba7184 | Full symbol/caller scan, route check, relevant contracts |
+| S02 | Remove unused event formatter/track DTOs and shallow auth wrapper | Complete: 6988679, 640e49f | Verify dynamic discovery, regenerate types, build |
+| S03 | Simplify generated module scaffold | Complete: 5ad8896 | Baseline providers/routes/commands/config/views and publication paths |
+| S04 | Single radio schedule owner | Complete: 4b446c4 | Exact five-minute schedule count; retain execution times |
+| D01 | News import cadence | Complete: 023edbd | Retain configurable cron; remove central hourly registration |
 | D02 | Domain cycle redesign | Awaiting confirmation | Relationship ownership and stored polymorphic type audit |
 | D03 | Permission consistency, API transport and Horizon access | Awaiting confirmation | Explicit product access policy and cookie/token callers |
 | D04 | Organisation matching convergence | Awaiting confirmation | Match semantics and migration examples |
 | D05 | Routed scaffold endpoint retirement | Awaiting confirmation | External client usage evidence |
 | D06 | Mediathek command intended output | Awaiting confirmation | Product/import contract |
 | D07 | Remove 44 empty/unused module build files | Awaiting approval | Seven dependency manifests require approval; prepared deletion not applied |
-| C01 | Organisation event cache includes page context | Complete | Both page orders and cached language switching; existing envelope |
-| C02 | Waste pickup projection duplication and cuttings field mismatch | Complete | All five waste types, sorted output, stored/imported field names |
-| C03 | Radio error/input boundary and live test | Complete | Injectable input, failure status and retained CLI contract |
+| C01 | Organisation event cache includes page context | Complete: ed9ab05 | Both page orders and cached language switching; existing envelope |
+| C02 | Waste pickup projection duplication and cuttings field mismatch | Complete: 80906e3 | All five waste types, sorted output, stored/imported field names |
+| C03 | Radio error/input boundary and live test | Complete: 4b446c4 | Injectable input, failure status and retained CLI contract |
+
+## Final validation and stopping point
+
+All approved implementation and test batches are committed. The architecture
+map, state owners, dependency graph, compatibility contracts and decision log
+reflect the final source. Independent source review found no actionable frontend
+or CI regression. Documentation review corrected the Inertia package versions
+and the precise location/organisation access rules.
+
+| Check | Final result |
+| --- | --- |
+| Full PHP suite | 383 tests with deprecation notices; one existing failure; 2,788 assertions; no risky test; 33.40 seconds |
+| Remaining failure | Push command rejects its documented `moersfestival:///events/123` URL; retained regression and reproduction in PAPERCUTS.md |
+| Baseline comparison | 35 failures reduced to one; repaired fixtures retain or strengthen assertions, and no test is skipped to hide failure |
+| Frontend and SSR behavior | 24 tests pass on Node 22 |
+| Command-wrapper behavior | Five tests pass on Node 22 and 24 |
+| TypeScript and ESLint | Pass with no errors or warnings |
+| Client and SSR builds | Pass; existing Inertia source-map warning remains |
+| Architecture and generated contracts | Pass, including final full-suite execution; deliberate module/env/type-import/generated-output violations failed during qualification |
+| Registration preservation | 187 routes, 283 commands, 10 schedules, 28 event groups and 41 listeners match before/after provider cleanup |
+| Formatting and workflow | Pint, relevant Prettier/ESLint checks, actionlint, Bash syntax, Composer validation and final diff checks pass |
+
+The full suite used only the isolated temporary PostgreSQL/PostGIS instance.
+The final run was `php artisan test --compact` through Spin with one attempt.
+PHP 8.5.12 reports existing deprecations; CI targets PHP 8.4. No browser session,
+production traffic/data audit or GitHub CI execution is claimed. PostgreSQL was
+executed; the retained MySQL parking-query branch was source-reviewed only.
+
+The remaining architecture tasks D02-D06 need product, access, storage or client
+contract decisions. D07 is a prepared 44-file deletion that includes seven
+unused module dependency manifests; approval has not arrived, so no part of that
+deletion was applied. These pending choices do not block the completed batches.
+The broader ideal of removing every domain cycle is not claimed as complete.
+Known unrelated bugs and historical data-repair needs remain in PAPERCUTS.md.
+
+The main checkout remains on `307a731` with its original PAPERCUTS edit and
+storage/logs/.gitignore deletion. Existing stashes are preserved. No push, merge,
+dependency update or production operation was performed. The task worktree and
+its commits remain available for review.
 
 ## Baseline verification results
 

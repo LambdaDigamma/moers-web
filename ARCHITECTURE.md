@@ -1,8 +1,9 @@
 # Architecture map
 
-This map records the source at `307a731` and the changes listed in
-[the progress log](ARCHITECTURE_PROGRESS.md). It covers application code, all seven
-modules, routes, UI, storage, imports, configuration, tests and delivery. It does
+This map describes the refactored source. The comparison baseline is `307a731`;
+[the progress log](ARCHITECTURE_PROGRESS.md) records each completed batch. The map
+covers application code, all seven modules, routes, UI, storage, imports,
+configuration, tests and delivery. It does
 not claim that unused public endpoints have no external clients. Production data
 and traffic were not inspected.
 
@@ -51,7 +52,7 @@ flowchart LR
 | Parking | Current capacity/opening state, imported occupancy, hourly history | Parking models, web routes, V1 API, update command, snapshot job | Municipal JSON:API, PostGIS, Apple Maps, media |
 | Waste | Yearly street/tour assignments and collection dates | Street query rules, pickup projection, CSV imports, web and V1/V2 APIs | Excel/CSV import, in-memory pickup model |
 | Multimedia | Radio ICS identity, translated programme text, broadcast dates | Radio model, import command, V1 API | ICS parser and shared translations |
-| App identity | Users, sessions, API tokens and admin aliases | Authentication routes, middleware, User predicates, policies | Laravel sessions, Passport, Bouncer |
+| App identity | Users, sessions, roles and admin aliases | Authentication routes, middleware, User predicates, policies; API transport requires confirmation | Laravel sessions, Passport/Sanctum guards, Bouncer |
 | App content | Pages, ordered blocks, translated block content, media metadata | Page/Block models, block registry, MediaData | Spatie Media Library, translatable, filesystem |
 | App composition | Home statistics, sitemap, festival compatibility serialization | Home controller, sitemap command, compatibility controller/serializer | Public module interfaces |
 | UI state | Search input, forms, selected appearance, browser-only display state | Hooks, page props and UI components | Inertia server props; persisted appearance preference |
@@ -95,10 +96,12 @@ They are not permission to add further cycles. Removing them needs a separate
 choice about relationship ownership. Moving Eloquent models can also affect
 stored polymorphic media type names.
 
-The frontend scan found no static local import cycle in 151 JS/TS source files
-(446 local import edges at the baseline). One reversed dependency is
-`types/home.ts` importing its parking contract from a UI component. Contracts
-belong below components in the dependency graph.
+The baseline scan found no static local import cycle in 151 JS/TS source files
+(446 local import edges). The reversed dependency from `types/home.ts` to a
+parking UI component is removed. Authored contracts now own parking, waste and
+location editor types. Shared types cannot import UI layers; ESLint enforces
+this direction. Pure display rules and the appearance store live below React
+components. PHP-generated declarations are checked against fresh generation.
 
 ```mermaid
 flowchart TD
@@ -138,7 +141,7 @@ flowchart TD
 | Area | Current implementation | Constraint |
 | --- | --- | --- |
 | Runtime | PHP 8.5.12 container; Laravel 12.69.1 in lockfile | Do not change runtime or dependencies in this refactor |
-| Frontend | React 19, Inertia 3.0.0-beta2, Tailwind 4, Vite 7, TypeScript 5 | Existing generated guidance still says Inertia 2; inspect lockfiles and installed APIs |
+| Frontend | React 19, Inertia React/Vite 3.7.0, Tailwind 4, Vite 7, TypeScript 5 | The PHP Inertia adapter is 3.0.0-beta2. Existing generated guidance says Inertia 2; inspect each package lock and installed API |
 | Modules | nwidart modules 12; manifests, providers and PSR-4 maps | Dynamic module discovery exists; do not delete providers on text search alone |
 | Storage | PostgreSQL/PostGIS; spatial columns; migrations in modules | Test real PostgreSQL queries; no destructive production migrations |
 | Content | Eloquent, Spatie translatable/Data/Media Library, Tiptap and pages/blocks | Keep locale and legacy block semantics |
@@ -148,7 +151,7 @@ flowchart TD
 | Background work | Laravel scheduler, queue, Horizon, Reverb | Never run import schedules against production as a verification step |
 | Logs/errors | Laravel reporting, CLI output, importer-specific media fallback | Keep intentional missing-media fallback; investigate swallowed import failures separately |
 | Environment | Values read through config files | No `env()` calls found in scanned application/module runtime PHP |
-| Build | Root Vite client and SSR build; per-module generated Vite scaffolds also present | Verify dynamic/public use before removing scaffolds |
+| Build | Root Vite client and SSR build; empty per-module build scaffolds remain | Removal of seven unused dependency manifests awaits approval |
 | Delivery | Spin/OrbStack locally; Docker build/publish and production deployment workflows | No push, deploy or credential changes in this task |
 
 ## Duplicate implementation inventory
@@ -156,7 +159,7 @@ flowchart TD
 Each row has a complete migration task in the progress log. Differences that are
 actual contracts are recorded separately in the decision log.
 
-| Concept | Baseline owners | Planned authoritative owner |
+| Concept | Baseline owners | Current authoritative owner |
 | --- | --- | --- |
 | Hourly parking history and cache | Parking web and API controllers | Parking-owned history reader; endpoint envelopes stay local |
 | Waste street search/transliteration | Public, V1 and V2 controllers | RubbishStreet query scope |
@@ -167,28 +170,38 @@ actual contracts are recorded separately in the decision log.
 | Controller foundation | App base and Events base | Existing App controller |
 | News document read/write and empty body | Controller and SyncPostPageContent | Existing content action |
 | Imported parking persistence | Active JSON:API and unused CSV path | Existing JSON:API path |
-| Radio schedule | Module provider and central scheduler | One central schedule after exact schedule verification |
-| News schedule | Configurable module schedule and central hourly schedule | Pending cadence decision |
-| Frontend DTO declarations | PHP generation plus manually maintained generated parking type | Explicit authored page contract or a real PHP DTO, then reproducible generation |
+| Radio schedule | Module provider and central scheduler | Central five-minute schedule; redundant module registration removed |
+| News schedule | Configurable module schedule and central hourly schedule | News module and `news.rss_import_cron`; user approved removal of the extra hourly entry |
+| Frontend DTO declarations | PHP generation plus manually maintained generated parking type | PHP Data/Enum sources generate declarations; authored Parking types own the web contract |
+| Waste pickup projection | Five copied tour filters | One five-type map in RubbishStreet, including the stored cuttings field |
+| Appearance selection | Independent React hook state and listener lifetimes | One external appearance store, observed by each hook |
+| Framework event discovery | Seven inactive module provider subclasses | Existing Laravel application bootstrap |
+| Festival news selection | Fixed identifiers wrapped in obsolete conditional branches | Compatibility query with identifier selection and optional page fallback |
 
-## Convention and verification gaps
+## Conventions and remaining verification limits
 
-- PHP tests are colocated in `app`, module trees and `tests`; Pest binds the app
-  TestCase and RefreshDatabase to the entire tree. Preserve test discovery.
-- Existing tests include weak status-only API checks, a live radio download and
-  stale public waste pagination assertions. Add behavior checks with each batch.
-- TypeScript compilation passes at baseline. ESLint reports 300 errors and one
-  warning: 290 errors in generated Ziggy, six in generated DTO declarations,
-  four in authored source, plus one hook dependency warning.
-- The TypeScript generator scans lowercase `modules` instead of `Modules`.
-  Linux path casing must be tested. Generated parking types have no PHP source.
-- Current CI formats code and commits it; it does not enforce the full set of
-  architecture, type and focused contract checks.
-- Module providers contain copied generated view/config/translation traversal.
-  Remove only capabilities with verified absence of callers; do not add a base
-  provider just to retain unused features.
-- A retry wrapper repeats any failed command, including tests. Use one attempt
-  for validation so failures are not repeated or hidden.
+- PHP tests remain in `app`, module trees and `tests`; Pest binds the application
+  TestCase and RefreshDatabase to the complete discovered tree.
+- Faked importer inputs replace live-network and ineffective repeated-response
+  fixtures. Exact API data, persisted state and failure contracts replace weak
+  or self-referential assertions where those areas changed.
+- TypeScript and ESLint pass. Generated declarations have regeneration checks;
+  the generator uses the actual Linux `Modules` path. Generated Ziggy output and
+  the handwritten generated Parking type are removed.
+- CI checks lint, types, frontend/tooling behavior, client/SSR builds, module
+  dependencies and generated contracts. It has been checked locally with
+  actionlint; it has not run on GitHub. Existing format workflows remain.
+- Module providers retain active configuration, views, publication paths and
+  binding behavior. Inactive providers, empty methods and parent-only forwarding
+  methods are removed. No shared provider abstraction was added.
+- The retry wrapper keeps its configured attempt limit but no longer sleeps
+  after the final failure. Validation uses one attempt.
+- Existing PHP/dependency deprecation notices and the Inertia source-map warning
+  remain. Browser interaction and production traffic/data were not checked.
+- API tests verify authenticated response contracts through the configured web
+  guard and Sanctum middleware. They do not prove cookie or token transport end
+  to end. User has no API token trait; stateful API middleware is not enabled.
+  Confirm the intended transport before changing authentication.
 
 For change decisions, alternatives and the deletion test, see
 [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md). For evidence and remaining
@@ -205,6 +218,7 @@ PHP 8.5.12, which reports existing dependency/config deprecations.
 flowchart LR
     Source[Authored PHP and TypeScript] --> PHP[Pest module matrix and environment AST check]
     Source --> TS[TypeScript and ESLint import direction]
+    Wrapper[Command retry wrapper] --> Tooling[Node tooling behavior tests]
     PHPTypes[PHP Data and Enum classes] --> Generate[Generate temporary TypeScript]
     Generate --> Equal[Compare committed declarations]
     TS --> Behavior[Frontend behavior and SSR tests]
