@@ -3,7 +3,6 @@
 namespace Modules\Waste\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Response;
@@ -14,17 +13,10 @@ class RubbishController extends Controller
     public function index(Request $request): Response
     {
         $search = $request->string('q')->trim()->toString();
-        $operator = config('database.default') === 'pgsql' ? 'ilike' : 'like';
 
         $streets = RubbishStreet::query()
             ->current()
-            ->when($search !== '', function (Builder $query) use ($search, $operator) {
-                $query->where(function (Builder $innerQuery) use ($search, $operator) {
-                    foreach ($this->searchVariants($search) as $variant) {
-                        $innerQuery->orWhere('name', $operator, '%'.$variant.'%');
-                    }
-                });
-            })
+            ->search($search)
             ->orderBy('name')
             ->paginate(50)
             ->withQueryString();
@@ -35,32 +27,6 @@ class RubbishController extends Controller
             ],
             'streets' => $streets,
         ]);
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    protected function searchVariants(string $search): array
-    {
-        $variants = [$search];
-        $replacements = [
-            'ae' => 'ä',
-            'oe' => 'ö',
-            'ue' => 'ü',
-            'ss' => 'ß',
-            'ä' => 'ae',
-            'ö' => 'oe',
-            'ü' => 'ue',
-            'ß' => 'ss',
-        ];
-
-        foreach ($replacements as $from => $to) {
-            foreach ($variants as $variant) {
-                $variants[] = str_ireplace($from, $to, $variant);
-            }
-        }
-
-        return array_values(array_unique(array_filter($variants)));
     }
 
     public function show(RubbishStreet $street): Response

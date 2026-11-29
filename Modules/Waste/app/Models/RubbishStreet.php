@@ -4,7 +4,7 @@ namespace Modules\Waste\Models;
 
 use App\Models\Model;
 use Carbon\Carbon;
-use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Modules\Waste\Database\Factories\RubbishStreetFactory;
 
@@ -69,6 +69,49 @@ class RubbishStreet extends Model
         $pickupItems = $pickupItems->merge($cuttings);
 
         return $pickupItems->sortBy('date')->values();
+    }
+
+    public function scopeSearch(Builder $query, string $search): Builder
+    {
+        $search = trim($search);
+
+        if ($search === '') {
+            return $query;
+        }
+
+        $operator = config('database.default') === 'pgsql' ? 'ilike' : 'like';
+
+        return $query->where(function (Builder $query) use ($search, $operator): void {
+            foreach ($this->searchVariants($search) as $variant) {
+                $query->orWhere('name', $operator, '%'.$variant.'%');
+            }
+        });
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function searchVariants(string $search): array
+    {
+        $variants = [$search];
+        $replacements = [
+            'ae' => 'ä',
+            'oe' => 'ö',
+            'ue' => 'ü',
+            'ss' => 'ß',
+            'ä' => 'ae',
+            'ö' => 'oe',
+            'ü' => 'ue',
+            'ß' => 'ss',
+        ];
+
+        foreach ($replacements as $from => $to) {
+            foreach ($variants as $variant) {
+                $variants[] = str_ireplace($from, $to, $variant);
+            }
+        }
+
+        return array_values(array_unique(array_filter($variants)));
     }
 
     public function scopeCurrent(Builder $query): Builder

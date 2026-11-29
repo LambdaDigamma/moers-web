@@ -54,7 +54,7 @@ commits when this makes review easier.
 | --- | --- | --- | --- |
 | A01 | Record architecture, ownership, contracts, alternatives and task pool | Complete: c969838 | Check source references and links |
 | P01 | One parking history query/cache owner; retain endpoint envelopes | Complete | Both request orders, hourly aggregation/cutoff, empty history |
-| W01 | One waste street search scope across web/V1/V2 | Ready | German variants, year isolation, all-presence, envelopes and pagination |
+| W01 | One waste street search scope across web/V1/V2 | Complete | German variants, year isolation, all-presence, envelopes and pagination |
 | E01 | Separate event stored-date normalization from metadata visibility | Complete | First save, hidden unrelated save, invalid end, public serialization |
 | E02 | Reuse shared controller base and ticket translation serializer | Ready | Existing event/admin/API and ticket contracts, locale cases |
 | L01 | Location owns formatted address | Ready | Complete/partial/empty addresses and venue return workflow |
@@ -133,4 +133,19 @@ legacy public end-date case. Root reviewed the current-versus-original attribute
 choice and stored/presented separation. Pint and diff checks pass. Existing
 production values already erased require a separate data audit; no data recovery
 or migration was attempted. Commit title:
-`fix(events): normalize stored dates without visibility accessors`.
+`fix(events): normalize stored dates without visibility accessors` (`22ff17c`).
+
+
+### W01: One waste street search rule
+
+RubbishStreet owns the query scope and spelling variants. The public, V1 and V2
+controllers all use it; their three copied variant functions and repeated query
+branches are removed. API envelopes, the presence-based all flag, current-year
+filter, ordering and public pagination are unchanged. Two existing web test
+assertions now address the actual paginator data field.
+
+The 36 focused tests pass before and after the production refactor, with 263
+assertions. They cover both German spellings, combined substitutions, case, trim,
+year isolation, empty/unmatched results, all=false and pagination. An independent
+review found no missed caller or semantic change. Pint and diff checks pass.
+Commit title: `refactor(waste): centralize street search rules`.
