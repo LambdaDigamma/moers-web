@@ -14,16 +14,15 @@ use Modules\News\Models\Post;
 use function Pest\Laravel\getJson;
 
 beforeEach(function () {
-    Storage::fake('media');
-
     config([
         'app.url' => 'https://moers.app',
+        'media-library.disk_name' => 'media',
         'festival.current_collection' => 'moers-festival-2026',
         'festival.stream.url' => 'https://moers.app/live/stream.m3u8',
-        'festival.feed_aliases' => [3 => 3],
-        'festival.news.source_feed_id' => null,
         'festival.news.page_slug_sections' => ['n', 'news', 'neuigkeiten'],
     ]);
+
+    Storage::fake(disk: 'media', config: ['url' => 'https://moers.app/media']);
 });
 
 test('festival ios app update endpoint returns disabled defaults', function () {
@@ -277,11 +276,12 @@ test('festival venues endpoints filter by the current collection', function () {
         ->assertJsonPath('data.events.0.id', $event->id);
 });
 
-test('festival pages and news endpoints are available under the compat prefix', function () {
+test('festival feed endpoints resolve numeric IDs and identifiers under the compat prefix', function (string $keyType): void {
     $event = createFestivalEvent();
 
     $feed = Feed::factory()->create([
         'id' => 7,
+        'identifier' => 'moers-festival-news',
         'name' => ['en' => 'Festival News'],
     ]);
 
@@ -296,22 +296,23 @@ test('festival pages and news endpoints are available under the compat prefix', 
 
     $feed->posts()->attach($post->id, ['order' => 1]);
 
-    config(['festival.feed_aliases' => [3 => $feed->id]]);
+    $feedKey = $keyType === 'id' ? $feed->id : $feed->identifier;
 
     getJson("https://moers.app/api/v1/festival/pages/{$event->page_id}")
         ->assertOk()
         ->assertJsonPath('data.id', $event->page_id)
         ->assertJsonPath('data.blocks.0.type', 'tip-tap-text');
 
-    getJson('https://moers.app/api/v1/festival/feeds/3')
+    getJson("https://moers.app/api/v1/festival/feeds/{$feedKey}")
         ->assertOk()
-        ->assertJsonPath('data.posts.data.0.id', $post->id);
+        ->assertJsonPath('data.id', $feed->id)
+        ->assertJsonPath('data.posts.0.id', $post->id);
 
-    $feedPosts = getJson('https://moers.app/api/v1/festival/feeds/3/posts?page[size]=1&page[number]=1');
+    $feedPosts = getJson("https://moers.app/api/v1/festival/feeds/{$feedKey}/posts?page[size]=1&page[number]=1");
 
     $feedPosts->assertOk()
         ->assertJsonPath('data.0.id', $post->id)
-        ->assertJsonPath('meta.path', 'https://moers.app/api/v1/festival/feeds/3/posts');
+        ->assertJsonPath('meta.path', "https://moers.app/api/v1/festival/feeds/{$feedKey}/posts");
 
     expect($feedPosts->json('data.0.media_collections.header.0.full_url'))
         ->toStartWith('https://moers.app/media/');
@@ -319,17 +320,19 @@ test('festival pages and news endpoints are available under the compat prefix', 
     getJson("https://moers.app/api/v1/festival/posts/{$post->id}")
         ->assertOk()
         ->assertJsonPath('data.id', $post->id);
-});
+})->with(['id', 'identifier']);
 
-test('festival news endpoint returns posts from a configured festival feed', function () {
-    $feed = Feed::factory()->create([
-        'id' => 7,
-        'name' => ['en' => 'Festival News'],
-    ]);
+test('festival news selects both authoritative feed identifiers and page-backed posts', function (string $identifier): void {
+    $feed = Feed::query()->byIdentifier($identifier)->first()
+        ?? Feed::factory()->create([
+            'identifier' => $identifier,
+            'name' => ['en' => 'Festival News'],
+        ]);
 
     $post = Post::factory()->published()->create([
         'title' => ['en' => 'Festival Feed Update'],
-        'summary' => ['en' => 'Update from configured feed'],
+        'summary' => ['en' => 'Update from the festival feed'],
+        'published_at' => now()->subDay(),
     ]);
 
     $post
@@ -338,13 +341,48 @@ test('festival news endpoint returns posts from a configured festival feed', fun
 
     $feed->posts()->attach($post->id, ['order' => 1]);
 
-    config(['festival.news.source_feed_id' => $feed->id]);
+    $pageBackedPost = createFestivalNewsPost(['published_at' => now()->subHour()]);
+    $unrelatedFeed = Feed::factory()->create(['identifier' => 'city-news']);
+    $unrelatedPost = Post::factory()->published()->create();
+    $unrelatedFeed->posts()->attach($unrelatedPost->id);
 
-    getJson('https://moers.app/api/v1/festival/news?page[size]=1&page[number]=1')
+    foreach ([
+        ['published_at' => null],
+        ['published_at' => now()->addDay()],
+        ['archived_at' => now()],
+        ['deleted_at' => now()],
+    ] as $hiddenAttributes) {
+        $hiddenPost = Post::factory()->published()->create([
+            'page_id' => $pageBackedPost->page_id,
+            ...$hiddenAttributes,
+        ]);
+        $feed->posts()->attach($hiddenPost->id);
+    }
+
+    $firstPage = getJson('https://moers.app/api/v1/festival/news?page[size]=1&page[number]=1')
         ->assertOk()
+        ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $post->id)
+        ->assertJsonPath('meta.total', 2)
         ->assertJsonPath('meta.path', 'https://moers.app/api/v1/festival/news');
-});
+
+    expect($firstPage->json('data.0.media_collections.header.0.full_url'))
+        ->toStartWith('https://moers.app/media/');
+
+    getJson('https://moers.app/api/v1/festival/news?page[size]=1&page[number]=2')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $pageBackedPost->id)
+        ->assertJsonPath('meta.total', 2);
+
+    config(['festival.news.page_slug_sections' => []]);
+
+    getJson('https://moers.app/api/v1/festival/news?page[size]=10&page[number]=1')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $post->id)
+        ->assertJsonPath('meta.total', 1);
+})->with(['moers-festival-news', 'moers-festival-instagram']);
 
 test('festival news endpoint returns page-backed festival posts without touching old feeds', function () {
     Feed::factory()->create([
@@ -363,8 +401,8 @@ test('festival news endpoint returns page-backed festival posts without touching
 
     getJson('https://moers.app/api/v1/festival/news?page[size]=10&page[number]=1')
         ->assertOk()
-        ->assertJsonPath('data.0.id', $festivalPost->id)
-        ->assertJsonMissing(['id' => $genericPost->id]);
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $festivalPost->id);
 });
 
 test('festival stream and tracker endpoints resolve from the new backend', function () {

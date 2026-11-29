@@ -66,29 +66,34 @@ commits when this makes review easier.
 | F03 | One appearance state owner | Complete | Multiple subscribers, system updates, persistence, SSR |
 | F04 | One Location editor contract | Complete | Full TypeScript and caller comparison |
 | F05 | Accurate auth props and settings URL ownership | Complete | Guest/auth typecheck and real SSR navigation/content tests |
+| F06 | Remove obsolete festival feed branches and align compatibility fixtures | Complete | Numeric/identifier routes, both feeds, page fallback, hidden posts and media URLs |
 | T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Complete | Parking type has no PHP source; regenerate and typecheck |
 | T02 | Architecture guards and CI checks for established boundaries | Complete | Guard failures proved with deliberate mutations; local passing checks |
+| T03 | Remove empty tests and repair stale or ineffective fixtures | Complete | No unique contract coverage removed; full-suite comparison |
+| T04 | Remove inactive tooling and final-attempt retry delay | Complete: 751a757 | Five wrapper contracts, registered Horizon gate, manifest validation |
 | S01 | Remove unused runtime abstractions | Complete | Full symbol/caller scan, route check, relevant contracts |
 | S02 | Remove unused event formatter/track DTOs and shallow auth wrapper | Complete | Verify dynamic discovery, regenerate types, build |
 | S03 | Simplify generated module scaffold | Complete | Baseline providers/routes/commands/config/views and publication paths |
 | S04 | Single radio schedule owner | Complete | Exact five-minute schedule count; retain execution times |
 | D01 | News import cadence | Complete | Retain configurable cron; remove central hourly registration |
 | D02 | Domain cycle redesign | Awaiting confirmation | Relationship ownership and stored polymorphic type audit |
-| D03 | Permission consistency and Horizon access | Awaiting confirmation | Explicit product access policy |
+| D03 | Permission consistency, API transport and Horizon access | Awaiting confirmation | Explicit product access policy and cookie/token callers |
 | D04 | Organisation matching convergence | Awaiting confirmation | Match semantics and migration examples |
 | D05 | Routed scaffold endpoint retirement | Awaiting confirmation | External client usage evidence |
 | D06 | Mediathek command intended output | Awaiting confirmation | Product/import contract |
+| D07 | Remove 44 empty/unused module build files | Awaiting approval | Seven dependency manifests require approval; prepared deletion not applied |
 | C01 | Organisation event cache includes page context | Complete | Both page orders and cached language switching; existing envelope |
 | C02 | Waste pickup projection duplication and cuttings field mismatch | Complete | All five waste types, sorted output, stored/imported field names |
 | C03 | Radio error/input boundary and live test | Complete | Injectable input, failure status and retained CLI contract |
 
-## Verification results
+## Baseline verification results
 
 - Source audit: complete for the areas listed above; external traffic remains
   unverified.
 - TypeScript baseline: passed.
 - ESLint baseline: 300 errors and one warning; generated sources account for
-  296 errors. Four authored errors and one effect warning remain.
+  296 errors. The baseline also had four authored errors and one effect warning.
+  T02 resolves the lint failures; current lint passes.
 - PHP baseline after client/SSR build: 35 failures, 198 tests with deprecation notices, one risky test, 1,464 assertions. No Parking failures. Baseline failures remain separate from refactor regressions.
 - Baseline client and SSR builds: passed. SSR emits an existing source-map warning.
 
@@ -527,3 +532,25 @@ sleep. Two cases failed on the old final sleep. Tooling tests have their own
 passes 2 cases with 4 assertions. Root reviewed the final diff. Actionlint,
 Pint, Prettier, ESLint, Bash syntax, Composer validation and diff checks pass.
 Commit title: `refactor(tooling): remove inactive paths and final retry delays`.
+
+
+### F06: Align festival compatibility with its current feed contract
+
+The fixed nonempty festival feed identifiers now produce an unconditional feed
+constraint. Removed the unreachable empty-identifier branch and unused
+`feed_aliases` configuration. The page-slug fallback and all visibility scopes
+remain. `festival.news.source_feed_id` remains because the News content action
+still uses it for page-slug writes.
+
+Fixtures now exercise numeric IDs and identifiers, both festival feed names,
+page fallback, pagination, unrelated and hidden-post exclusion, and media URL
+shape. The media fake has an explicit disk and URL. The feed assertion uses its
+actual posts list; an exclusion assertion checks top-level post results instead
+of matching unrelated media IDs. History `6368c3e` confirms the identifier-based
+contract predates this cleanup.
+
+The corrected contract file passes against both the original query/config and
+the simplified source: 11 tests with 110 assertions, exit 0 with existing
+deprecation notices. Root reviewed the complete diff and retained write setting.
+Pint and diff checks pass. Commit title:
+`refactor(festival): remove obsolete feed selection branches`.

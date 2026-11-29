@@ -298,17 +298,10 @@ class FestivalCompatController extends Controller
 
         return Post::query()
             ->where(function (Builder $query) use ($identifiers, $pageSlugPatterns) {
-                $hasConstraint = false;
-
-                if ($identifiers !== []) {
-                    $hasConstraint = true;
-                    $query->whereHas('feeds', fn (Builder $feedQuery) => $feedQuery->whereIn('identifier', $identifiers));
-                }
+                $query->whereHas('feeds', fn (Builder $feedQuery) => $feedQuery->whereIn('identifier', $identifiers));
 
                 if ($pageSlugPatterns !== []) {
-                    $method = $hasConstraint ? 'orWhereHas' : 'whereHas';
-
-                    $query->{$method}('page', function (Builder $pageQuery) use ($pageSlugPatterns) {
+                    $query->orWhereHas('page', function (Builder $pageQuery) use ($pageSlugPatterns) {
                         $pageQuery->where(function (Builder $localizedSlugQuery) use ($pageSlugPatterns) {
                             foreach (['de', 'en'] as $locale) {
                                 foreach ($pageSlugPatterns as $pattern) {
@@ -317,12 +310,6 @@ class FestivalCompatController extends Controller
                             }
                         });
                     });
-
-                    $hasConstraint = true;
-                }
-
-                if (! $hasConstraint) {
-                    $query->whereRaw('1 = 0');
                 }
             });
     }
