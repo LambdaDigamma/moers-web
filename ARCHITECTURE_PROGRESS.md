@@ -52,8 +52,8 @@ commits when this makes review easier.
 
 | ID | Task | State | Required evidence |
 | --- | --- | --- | --- |
-| A01 | Record architecture, ownership, contracts, alternatives and task pool | In progress | Check source references and links |
-| P01 | One parking history query/cache owner; retain endpoint envelopes | Ready | Both request orders, hourly aggregation/cutoff, empty history |
+| A01 | Record architecture, ownership, contracts, alternatives and task pool | Complete: c969838 | Check source references and links |
+| P01 | One parking history query/cache owner; retain endpoint envelopes | Complete | Both request orders, hourly aggregation/cutoff, empty history |
 | W01 | One waste street search scope across web/V1/V2 | Ready | German variants, year isolation, all-presence, envelopes and pagination |
 | E01 | Separate event stored-date normalization from metadata visibility | Ready | First save, hidden unrelated save, invalid end, public serialization |
 | E02 | Reuse shared controller base and ticket translation serializer | Ready | Existing event/admin/API and ticket contracts, locale cases |
@@ -85,9 +85,21 @@ commits when this makes review easier.
 - TypeScript baseline: passed.
 - ESLint baseline: 300 errors and one warning; generated sources account for
   296 errors. Four authored errors and one effect warning remain.
-- PHP baseline: running in the isolated PostGIS environment.
+- PHP baseline after client/SSR build: 35 failures, 198 tests with deprecation notices, one risky test, 1,464 assertions. No Parking failures. Baseline failures remain separate from refactor regressions.
+- Baseline client and SSR builds: passed. SSR emits an existing source-map warning.
 
 ## Completed batches
 
-No implementation batch is complete yet. Each entry below must name the change,
-removed code, focused checks, review result and commit.
+### P01: Canonical parking history
+
+Both controllers use `ParkingOccupancyHistory`. Removed both controller SQL/cache
+implementations. The reader owns a bare list and a new cache key; the web and API
+envelopes, one-second TTL and 23-hour SQL window are preserved.
+
+New contract tests failed in four request-order cases before the change. All 11
+Parking tests then passed with 129 assertions (existing deprecation notices).
+Tests cover both request orders, empty data, aggregation, order, cutoff, area
+isolation, old cache values and expiry. Root review confirmed the value shape,
+query and controller migration. Pint and diff checks passed. PostgreSQL was
+executed; the retained MySQL branch was source-reviewed only. Commit title:
+`refactor(parking): give occupancy history one cache owner`.
