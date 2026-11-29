@@ -92,3 +92,16 @@ The user chose the configurable module schedule. Keep `news.rss_import_cron`
 (default minute 15) and remove the central hourly registration. Verify exactly
 one schedule entry, the default value and a configured override. This is an
 approved cadence change: the extra minute-zero run is removed.
+
+## D8: Enforce established boundaries with existing tools
+
+Use Pest for the seven-module dependency matrix, the installed PHP parser for
+direct environment reads, ESLint for shared-type import direction, TypeScript
+for consumers, and exact regeneration for generated declarations. No new tool
+or production abstraction is required. Mutated violations must fail before a
+guard is accepted.
+
+These checks cover static references. PHP dynamic class strings and inline
+TypeScript import-type expressions still need review. No current violation was
+found in those forms. Existing domain cycles remain documented exceptions; a new
+module must receive an explicit dependency policy.

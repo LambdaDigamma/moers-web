@@ -7,7 +7,7 @@ import { Head } from '@inertiajs/react';
 import { ReactNode } from 'react';
 import EditEventLayout from './edit-event-layout';
 
-const EditEventGeneral = ({}) => {
+const EditEventGeneral = () => {
     return (
         <div>
             <Head title="Edit event" />

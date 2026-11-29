@@ -26,7 +26,7 @@ const slugify = (str: string) => {
 };
 
 const CreateOrganisation = ({ host }: CreateOrganisationProps) => {
-    const { data, setData, post, processing, errors, reset } = useForm<Required<CreateOrganisationForm>>({
+    const { data, setData, post, processing, errors } = useForm<Required<CreateOrganisationForm>>({
         name: '',
         slug: '',
     });
@@ -37,7 +37,7 @@ const CreateOrganisation = ({ host }: CreateOrganisationProps) => {
         if (!handleManuallyChanged) {
             setData('slug', slugify(data.name));
         }
-    }, [data.name]);
+    }, [data.name, handleManuallyChanged, setData]);
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();

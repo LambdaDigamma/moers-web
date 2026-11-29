@@ -67,7 +67,7 @@ commits when this makes review easier.
 | F04 | One Location editor contract | Complete | Full TypeScript and caller comparison |
 | F05 | Accurate auth props and settings URL ownership | Complete | Guest/auth typecheck and real SSR navigation/content tests |
 | T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Complete | Parking type has no PHP source; regenerate and typecheck |
-| T02 | Architecture guards and CI checks for established boundaries | Ready after migrations | Guard failures proved with deliberate mutations; local passing checks |
+| T02 | Architecture guards and CI checks for established boundaries | Complete | Guard failures proved with deliberate mutations; local passing checks |
 | S01 | Remove unused runtime abstractions | Ready | Full symbol/caller scan, route check, relevant contracts |
 | S02 | Remove unused event formatter/track DTOs and shallow auth wrapper | Complete | Verify dynamic discovery, regenerate types, build |
 | S03 | Simplify generated module scaffold | Needs evidence | Baseline providers/routes/commands/config/views and publication paths |
@@ -392,3 +392,26 @@ cron contracts now pass (2 tests, 4 assertions). Root reviewed the command match
 and boot-time configuration. Expanded import checks retained the pre-existing
 default-feed fixture failure, tracked separately in test cleanup. Pint and diff
 checks pass. Commit title: `refactor(news): keep the configured import schedule`.
+
+
+### T02: Enforce current architecture and frontend contracts
+
+Pest checks the documented dependency matrix for all seven modules. An AST check
+rejects direct environment reads in runtime PHP; configuration files keep that
+responsibility. ESLint prevents authored shared types from importing UI layers.
+Generated output is excluded from style lint and covered by regeneration equality
+instead. Removed three unused frontend declarations and declared the organisation
+slug effect's full dependency list. The installed Inertia setter is stable; the
+manual-edit flag only switches from false to true and then skips the update.
+
+CI installs locked Composer and npm packages, runs lint/type/frontend behavior
+checks and client/SSR builds, then checks module boundaries and generated types
+against PostgreSQL/PostGIS. Existing PHP failures are not silently excluded from
+the source suite; this workflow has an explicit architecture scope.
+
+The focused PHP set passes 21 tests with 257 assertions; all 24 frontend tests,
+TypeScript and ESLint pass on Node 22. Module and environment mutations both fail;
+the source was restored. A forbidden UI type import also fails lint. Independent
+review checked current imports, guard limits and CI dependencies; actionlint
+passes. Pint and diff checks pass. CI itself has not run on GitHub. Commit title:
+`test(architecture): enforce module and frontend contract boundaries`.

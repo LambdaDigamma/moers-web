@@ -193,3 +193,29 @@ actual contracts are recorded separately in the decision log.
 For change decisions, alternatives and the deletion test, see
 [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md). For evidence and remaining
 work, see [ARCHITECTURE_PROGRESS.md](ARCHITECTURE_PROGRESS.md).
+
+## Enforced checks
+
+The architecture workflow installs dependencies from both lockfiles before
+checking the frontend; Ziggy's frontend package comes from Composer. It uses
+Node 22 and PHP 8.4 with PostgreSQL/PostGIS. The local qualification runtime uses
+PHP 8.5.12, which reports existing dependency/config deprecations.
+
+```mermaid
+flowchart LR
+    Source[Authored PHP and TypeScript] --> PHP[Pest module matrix and environment AST check]
+    Source --> TS[TypeScript and ESLint import direction]
+    PHPTypes[PHP Data and Enum classes] --> Generate[Generate temporary TypeScript]
+    Generate --> Equal[Compare committed declarations]
+    TS --> Behavior[Frontend behavior and SSR tests]
+    Behavior --> Build[Client and SSR build]
+```
+
+Local commands (inside the configured Spin runtime):
+
+- `npm run lint:check`, `npm run types`, `npm run test:frontend`, `npm run build:ssr`.
+- `php artisan test --compact tests/Unit/ArchitectureTest.php tests/Feature/GeneratedTypeScriptTest.php Modules/Events/tests/Unit/EventControllerArchitectureTest.php`.
+
+Run the affected domain contracts for behavior changes. The architecture workflow
+does not stand in for the full PHP suite. Static guards do not resolve runtime
+class strings or inline TypeScript import types; review these explicitly.
