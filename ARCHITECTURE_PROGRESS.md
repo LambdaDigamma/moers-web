@@ -62,7 +62,7 @@ commits when this makes review easier.
 | P02 | Remove unused parking CSV path and old request class | Ready | Faked active JSON:API import and occupancy timing |
 | F01 | One parking display rule; contracts below components | Complete | Missing readings, zero capacity, full/overfull, all four consumers |
 | F02 | One waste street identity/pickup contract | Complete | Typecheck all callers; preserve distinct UI wording |
-| F03 | One appearance state owner | In progress | Multiple subscribers, system updates, persistence, SSR |
+| F03 | One appearance state owner | Complete | Multiple subscribers, system updates, persistence, SSR |
 | F04 | One Location editor contract | Complete | Full TypeScript and caller comparison |
 | T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Needs contract migration first | Parking type has no PHP source; regenerate and typecheck |
 | T02 | Architecture guards and CI checks for established boundaries | Ready after migrations | Guard failures proved with deliberate mutations; local passing checks |
@@ -200,4 +200,20 @@ does not use this foundation. A Pest architecture rule rejects direct framework
 base/utility-trait copies within Events HTTP code; it failed on the old duplicate.
 The rule and focused venue/API contracts pass (3 tests, 32 assertions). Root
 review found no remaining old base caller. Pint and diff checks pass.
-Commit title: `refactor(events): use the shared controller foundation`.
+Commit title: `refactor(events): use the shared controller foundation` (`88d23d0`).
+
+
+### F03: One appearance state owner
+
+A small appearance store owns selection notifications, persistence and the
+application-level system-theme listener. The React hook uses useSyncExternalStore
+and retains its existing caller API. Unmounting a menu cannot remove the app
+listener, and both menus observe the same selection. Storage/cookie keys and the
+server snapshot remain unchanged.
+
+All 20 frontend tests pass on Node 22, including seven appearance tests. Targeted
+mutations proved that missing notifications and menu-owned system-listener
+cleanup fail the tests; both mutations were restored. Full TypeScript and focused
+ESLint pass. Root reviewed persistence, SSR and listener lifetime. Browser
+interaction has not yet been checked. Commit title:
+`fix(ui): give appearance state one owner`.
