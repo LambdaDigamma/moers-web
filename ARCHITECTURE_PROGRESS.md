@@ -65,6 +65,7 @@ commits when this makes review easier.
 | F02 | One waste street identity/pickup contract | Complete | Typecheck all callers; preserve distinct UI wording |
 | F03 | One appearance state owner | Complete | Multiple subscribers, system updates, persistence, SSR |
 | F04 | One Location editor contract | Complete | Full TypeScript and caller comparison |
+| F05 | Accurate auth props and settings URL ownership | Complete | Guest/auth typecheck and real SSR navigation/content tests |
 | T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Complete | Parking type has no PHP source; regenerate and typecheck |
 | T02 | Architecture guards and CI checks for established boundaries | Ready after migrations | Guard failures proved with deliberate mutations; local passing checks |
 | S01 | Remove unused runtime abstractions | Ready | Full symbol/caller scan, route check, relevant contracts |
@@ -320,3 +321,17 @@ checks pass 4 cases with 39 assertions, covering guest and authenticated shared
 props. Root checked imports, routes, active Echo setup and the final diff. No
 route or dependency changed. Commit title:
 `refactor(ui): remove unused scaffold and flatten active layouts`.
+
+
+### F05: Settings uses Inertia state during server rendering
+
+Shared auth now represents guests as null. The protected Profile page declares
+its non-null user requirement explicitly. Settings navigation uses Inertia's URL
+instead of global window state; the client-only blank return is removed. The
+active link exposes aria-current. A dead commented Input import is removed.
+
+The real Vite/React/Inertia baseline returned no settings content during SSR.
+Four new SSR cases pass after the change, covering each settings page and query
+and fragment suffixes. Full TypeScript, focused lint/format and client/SSR builds
+pass. Root reviewed the authenticated route and current-link behavior. Commit
+title: `fix(ui): derive settings navigation from Inertia state`.

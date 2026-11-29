@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { type PropsWithChildren } from 'react';
 
 const sidebarNavItems: NavItem[] = [
@@ -25,12 +25,7 @@ const sidebarNavItems: NavItem[] = [
 ];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
-    // When server-side rendering, we only render the layout on the client...
-    if (typeof window === 'undefined') {
-        return null;
-    }
-
-    const currentPath = window.location.pathname;
+    const currentPath = usePage().url.split(/[?#]/)[0];
 
     return (
         <div className="py-6">
@@ -55,6 +50,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 <Link
                                     href={item.url}
                                     prefetch
+                                    aria-current={currentPath === item.url ? 'page' : undefined}
                                 >
                                     {item.title}
                                 </Link>

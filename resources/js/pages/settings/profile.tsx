@@ -1,6 +1,6 @@
-import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type BreadcrumbItem, type SharedData, type User } from '@/types';
 import { Transition } from '@headlessui/react';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
 import { DefaultContainer } from '@/components/default-container';
@@ -20,14 +20,18 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
+interface ProfileProps extends SharedData {
+    auth: { user: User };
+    mustVerifyEmail: boolean;
+    status?: string;
+}
+
 interface ProfileForm {
     name: string;
     email: string;
 }
 
-export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
-    const { auth } = usePage<SharedData>().props;
-
+export default function Profile({ auth, mustVerifyEmail, status }: ProfileProps) {
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm<Required<ProfileForm>>({
         name: auth.user.name,
         email: auth.user.email,
