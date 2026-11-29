@@ -1,17 +1,13 @@
 <?php
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
 use Kreait\Firebase\Contract\Messaging;
 use Kreait\Firebase\Messaging\MessageTarget;
 use Kreait\Firebase\Messaging\MulticastSendReport;
 use Kreait\Firebase\Messaging\SendReport;
-use Laravel\Prompts\Key;
-use Laravel\Prompts\Prompt;
 use Mockery\MockInterface;
-
-afterEach(function (): void {
-    Prompt::interactive(false);
-});
+use Symfony\Component\Console\Tester\CommandTester;
 
 function bindPushMessagingMock(): MockInterface
 {
@@ -34,17 +30,6 @@ function successfulPushReport(array $tokens): MulticastSendReport
         ),
         $tokens,
     ));
-}
-
-/**
- * @return array<int, string>
- */
-function pushPromptKeys(string $value, string $submitKey = Key::ENTER): array
-{
-    return [
-        ...mb_str_split($value),
-        $submitKey,
-    ];
 }
 
 it('sends a notification to an allowed topic with a deep link payload', function () {
@@ -143,16 +128,6 @@ it('prompts interactively for recipients, message content, url, and confirmation
     $capturedDryRun = null;
     $messaging = bindPushMessagingMock();
 
-    Prompt::fake([
-        Key::ENTER,
-        Key::ENTER,
-        ...pushPromptKeys('Interactive title'),
-        ...pushPromptKeys('Interactive body', Key::CTRL_D),
-        ...pushPromptKeys('moersfestival:///events/interactive'),
-        'y',
-        Key::ENTER,
-    ]);
-
     $messaging
         ->shouldReceive('send')
         ->once()
@@ -167,6 +142,12 @@ it('prompts interactively for recipients, message content, url, and confirmation
     $messaging->shouldNotReceive('sendMulticast');
 
     $this->artisan('push-notifications:send --interactive')
+        ->expectsQuestion('Where should the notification be sent?', 'topics')
+        ->expectsQuestion('Select FCM topics', ['all'])
+        ->expectsQuestion('Notification title', 'Interactive title')
+        ->expectsQuestion('Notification body', 'Interactive body')
+        ->expectsQuestion('URL to open', 'https://moers.app/events/interactive')
+        ->expectsConfirmation('Send this notification now?', 'yes')
         ->assertExitCode(Command::SUCCESS);
 
     expect($capturedDryRun)->toBeFalse()
@@ -174,19 +155,18 @@ it('prompts interactively for recipients, message content, url, and confirmation
         ->and($capturedPayload['data'])->toBe([
             'title' => 'Interactive title',
             'body' => 'Interactive body',
-            'deep_link' => 'moersfestival:///events/interactive',
+            'deep_link' => 'https://moers.app/events/interactive',
         ]);
 });
 
 it('shows the final payload preview before interactive confirmation and allows cancellation', function () {
     $messaging = bindPushMessagingMock();
 
-    Prompt::fake([Key::ENTER]);
-
     $messaging->shouldNotReceive('send');
     $messaging->shouldNotReceive('sendMulticast');
 
     $this->artisan('push-notifications:send --interactive --topic=all --title=Preview --body="Final body" --url=https://moers.app/events/123 --dry-run')
+        ->expectsConfirmation('Validate this notification with FCM?', 'no')
         ->expectsOutput('Review push notification')
         ->expectsOutput('Mode: Dry run (validate only)')
         ->expectsOutput('Topics: all')
@@ -196,6 +176,26 @@ it('shows the final payload preview before interactive confirmation and allows c
         ->expectsOutput('URL: https://moers.app/events/123')
         ->expectsOutput('Push notification cancelled.')
         ->assertExitCode(Command::SUCCESS);
+});
+
+it('cancels by default when the interactive confirmation is left blank', function () {
+    $messaging = bindPushMessagingMock();
+    $messaging->shouldNotReceive('send');
+    $messaging->shouldNotReceive('sendMulticast');
+
+    $tester = new CommandTester(Artisan::all()['push-notifications:send']);
+    $tester->setInputs(['']);
+    $status = $tester->execute([
+        '--interactive' => true,
+        '--topic' => ['all'],
+        '--title' => 'Preview',
+        '--body' => 'Final body',
+        '--url' => 'https://moers.app/events/123',
+        '--dry-run' => true,
+    ], ['interactive' => true]);
+
+    expect($status)->toBe(Command::SUCCESS)
+        ->and($tester->getDisplay())->toContain('Push notification cancelled.');
 });
 
 it('fails before sending when topic is unsupported', function () {

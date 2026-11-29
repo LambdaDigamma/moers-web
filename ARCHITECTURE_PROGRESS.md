@@ -495,3 +495,19 @@ faked job/dispatch coverage. Removed debug dump output from the organisation API
 test without removing assertions. Independent review confirmed no lost unique
 coverage; the full suite no longer reports a risky test. Pint and diff checks
 pass. Commit title: `test(events): exercise import failures without live requests`.
+
+
+### T03e: Test console interaction at its public input boundary
+
+Push command tests now use Laravel's named question/confirmation expectations
+instead of terminal-key simulation and global Prompt state. The interactive flow
+uses a valid HTTPS URL; the independent custom-scheme URL regression remains
+unchanged. A real CommandTester test supplies an empty confirmation and proves
+that the default cancels without calling either Firebase send method.
+
+The repaired explicit-input and default-cancel cases pass in the full suite.
+The console file retains one pre-existing failure: the documented
+`moersfestival:///events/123` input is rejected by parse_url. No notification was
+sent; Messaging is mocked throughout. Independent review confirmed coverage of
+payloads, previews, explicit cancellation and default cancellation. Pint and
+diff checks pass. Commit title: `test(console): use explicit prompt contracts`.
