@@ -480,3 +480,18 @@ email-verification listener remains. Config, views, publication paths and
 inclusive route binding tests pass. Root reviewed inherited behavior and final
 deletion scope. Pint and diff checks pass. Commit title:
 `refactor(modules): remove inactive provider scaffolds`.
+
+
+### T03d: Exercise real import-failure fixtures
+
+The Moers repeated-import test now uses response sequences and proves the venue,
+organiser and event-type responses each return 503 on the second import. The
+new assertions failed before this fixture fix: repeated Http::fake calls had
+kept the first handlers active. All existing stored-data assertions remain.
+
+The complete Moers import file passes 6 tests with 93 assertions. Removed the
+old live-URL dispatch-only test, which had no assertion and duplicated the
+faked job/dispatch coverage. Removed debug dump output from the organisation API
+test without removing assertions. Independent review confirmed no lost unique
+coverage; the full suite no longer reports a risky test. Pint and diff checks
+pass. Commit title: `test(events): exercise import failures without live requests`.

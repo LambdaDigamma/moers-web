@@ -18,7 +18,6 @@ it('returns organisation events', function () {
 
     getJson("/api/v1/organisations/$moersFestival->slug/events")
         ->assertStatus(200)
-        ->dump()
         ->assertJson(fn (AssertableJson $json) => $json
             ->has('data', 1)
             ->has('links')
