@@ -57,7 +57,7 @@ commits when this makes review easier.
 | W01 | One waste street search scope across web/V1/V2 | Complete | German variants, year isolation, all-presence, envelopes and pagination |
 | E01 | Separate event stored-date normalization from metadata visibility | Complete | First save, hidden unrelated save, invalid end, public serialization |
 | E02 | Reuse shared controller base and ticket translation serializer | Controller complete; translation in progress | Existing event/admin/API and ticket contracts, locale cases |
-| L01 | Location owns formatted address | Ready | Complete/partial/empty addresses and venue return workflow |
+| L01 | Location owns formatted address | Complete | Complete/partial/empty addresses and venue return workflow |
 | N01 | Existing post content action owns read/write and empty document | Complete | Locale, legacy block names, order and editor body |
 | P02 | Remove unused parking CSV path and old request class | Complete | Faked active JSON:API import and occupancy timing |
 | F01 | One parking display rule; contracts below components | Complete | Missing readings, zero capacity, full/overfull, all four consumers |
@@ -231,4 +231,16 @@ name, geographic/field conversion, timestamps, the 299/300-second history bounda
 and failure data preservation. Root reviewed the deletion and active path. Pint
 and diff checks pass. The existing success exit code on HTTP failure remains and
 is recorded in PAPERCUTS. Commit title:
-`refactor(parking): remove the unused CSV import path`.
+`refactor(parking): remove the unused CSV import path` (`53a40f9`).
+
+
+### L01: Location owns postal address formatting
+
+All three venue/location projections now call Location::formattedAddress. Removed
+the three copied formatters. Model JSON has no new automatic address field.
+Complete, street-only, city-only and empty addresses keep their exact output.
+
+The focused set passes 5 tests with 124 assertions. Expanded checks pass 18 cases
+and retain one pre-existing locale fixture failure at LocationCrudTest:207. Root
+reviewed all projections and the absence of a model append. Pint and diff checks
+pass. Commit title: `refactor(locations): centralize postal address formatting`.

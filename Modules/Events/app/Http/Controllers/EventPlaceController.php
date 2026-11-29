@@ -34,10 +34,7 @@ class EventPlaceController extends Controller
             ->map(fn (Location $location) => [
                 'id' => $location->id,
                 'name' => $location->name,
-                'address' => collect([
-                    trim(implode(' ', array_filter([$location->street_name, $location->street_number]))),
-                    trim(implode(' ', array_filter([$location->postalcode, $location->postal_town]))),
-                ])->filter()->implode(', '),
+                'address' => $location->formattedAddress(),
                 'url' => $location->url,
                 'phone' => $location->phone,
                 'tags' => $location->tags,
@@ -52,10 +49,7 @@ class EventPlaceController extends Controller
             'selectedLocation' => $selectedLocation
                 ? [
                     ...$selectedLocation->toArray(),
-                    'address' => collect([
-                        trim(implode(' ', array_filter([$selectedLocation->street_name, $selectedLocation->street_number]))),
-                        trim(implode(' ', array_filter([$selectedLocation->postalcode, $selectedLocation->postal_town]))),
-                    ])->filter()->implode(', '),
+                    'address' => $selectedLocation->formattedAddress(),
                 ]
                 : null,
             'canManageLocations' => $request->user()?->isAdmin() ?? false,
