@@ -10,7 +10,6 @@ use Modules\Events\Console\Commands\LoadMoersFestivalEvents;
 use Modules\Multimedia\Console\Commands\LoadMediathekFeed;
 use Modules\Multimedia\Console\Commands\LoadRadio;
 use Modules\News\Console\Commands\ImportAdolfinumNews;
-use Modules\News\Console\Commands\ImportExternalPostsCommand;
 use Modules\Parking\Console\Commands\UpdateParkingAreas;
 
 Artisan::command('inspire', function () {
@@ -26,7 +25,6 @@ Schedule::command(LoadMoersFestivalEvents::class)->daily();
 Schedule::command(LoadInstagramPosts::class)->everyTenMinutes();
 
 // News & Posts
-Schedule::command(ImportExternalPostsCommand::class)->hourly();
 Schedule::command(ImportAdolfinumNews::class)->hourly();
 
 // Multimedia

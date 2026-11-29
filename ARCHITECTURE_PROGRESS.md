@@ -72,7 +72,7 @@ commits when this makes review easier.
 | S02 | Remove unused event formatter/track DTOs and shallow auth wrapper | Complete | Verify dynamic discovery, regenerate types, build |
 | S03 | Simplify generated module scaffold | Needs evidence | Baseline providers/routes/commands/config/views and publication paths |
 | S04 | Single radio schedule owner | Complete | Exact five-minute schedule count; retain execution times |
-| D01 | News import cadence | Approved: keep module configuration | Retain configurable cron; remove central hourly registration |
+| D01 | News import cadence | Complete | Retain configurable cron; remove central hourly registration |
 | D02 | Domain cycle redesign | Awaiting confirmation | Relationship ownership and stored polymorphic type audit |
 | D03 | Permission consistency and Horizon access | Awaiting confirmation | Explicit product access policy |
 | D04 | Organisation matching convergence | Awaiting confirmation | Match semantics and migration examples |
@@ -379,3 +379,16 @@ boilerplate comments; Pest binding and database refresh scope are unchanged.
 The retained home and architecture set passes 21 tests with 258 assertions. An
 independent caller and coverage review found no lost behavior check. Commit
 title: `test: remove empty scaffold and duplicate smoke coverage`.
+
+
+### D01: Keep the configured News schedule
+
+Applied the user's decision: NewsServiceProvider and `news.rss_import_cron` own
+the RSS import cadence. Removed the central minute-zero hourly registration.
+The module default and configuration override remain unchanged.
+
+The single-schedule assertion failed before removal. Both default and custom
+cron contracts now pass (2 tests, 4 assertions). Root reviewed the command match
+and boot-time configuration. Expanded import checks retained the pre-existing
+default-feed fixture failure, tracked separately in test cleanup. Pint and diff
+checks pass. Commit title: `refactor(news): keep the configured import schedule`.
