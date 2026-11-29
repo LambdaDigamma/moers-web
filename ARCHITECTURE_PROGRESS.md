@@ -71,7 +71,7 @@ commits when this makes review easier.
 | S01 | Remove unused runtime abstractions | Ready | Full symbol/caller scan, route check, relevant contracts |
 | S02 | Remove unused event formatter/track DTOs and shallow auth wrapper | Complete | Verify dynamic discovery, regenerate types, build |
 | S03 | Simplify generated module scaffold | Needs evidence | Baseline providers/routes/commands/config/views and publication paths |
-| S04 | Single radio schedule owner | Ready after schedule baseline | Exact five-minute schedule count; retain execution times |
+| S04 | Single radio schedule owner | Complete | Exact five-minute schedule count; retain execution times |
 | D01 | News import cadence | Approved: keep module configuration | Retain configurable cron; remove central hourly registration |
 | D02 | Domain cycle redesign | Awaiting confirmation | Relationship ownership and stored polymorphic type audit |
 | D03 | Permission consistency and Horizon access | Awaiting confirmation | Explicit product access policy |
@@ -80,7 +80,7 @@ commits when this makes review easier.
 | D06 | Mediathek command intended output | Awaiting confirmation | Product/import contract |
 | C01 | Organisation event cache includes page context | Complete | Both page orders and cached language switching; existing envelope |
 | C02 | Waste pickup projection duplication and cuttings field mismatch | Needs focused evidence | All five waste types, sorted output, stored/imported field names |
-| C03 | Radio error/input boundary and live test | Needs focused evidence | Injectable input, failure status and retained CLI contract |
+| C03 | Radio error/input boundary and live test | Complete | Injectable input, failure status and retained CLI contract |
 
 ## Verification results
 
@@ -335,3 +335,19 @@ Four new SSR cases pass after the change, covering each settings page and query
 and fragment suffixes. Full TypeScript, focused lint/format and client/SSR builds
 pass. Root reviewed the authenticated route and current-link behavior. Commit
 title: `fix(ui): derive settings navigation from Inertia state`.
+
+
+### C03 / S04: Explicit radio input and one schedule
+
+Laravel HTTP now owns the radio download; ICal only parses its response body.
+The feed URL, UID update rule, fields and Berlin-to-UTC conversions are unchanged.
+HTTP, connection and parse failures return a failing command status. HTML is no
+longer accepted as an empty calendar. The redundant four-hour module schedule is
+removed; the central all-day five-minute schedule retains every execution time.
+
+Replaced the live-network smoke test with faked input and exact persisted-output
+checks. Old source failed seven input/error cases and had two schedules. Final
+checks pass 9 tests with 64 assertions, including summer/winter conversion, UID
+updates, empty feeds, data preservation, errors and API compatibility. Root
+reviewed the parser boundary and schedule union. Pint and diff checks pass.
+Commit title: `refactor(multimedia): own radio input and scheduling explicitly`.
