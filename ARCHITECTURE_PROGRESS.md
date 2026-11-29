@@ -68,7 +68,7 @@ commits when this makes review easier.
 | F05 | Accurate auth props and settings URL ownership | Complete | Guest/auth typecheck and real SSR navigation/content tests |
 | T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Complete | Parking type has no PHP source; regenerate and typecheck |
 | T02 | Architecture guards and CI checks for established boundaries | Complete | Guard failures proved with deliberate mutations; local passing checks |
-| S01 | Remove unused runtime abstractions | Ready | Full symbol/caller scan, route check, relevant contracts |
+| S01 | Remove unused runtime abstractions | Complete | Full symbol/caller scan, route check, relevant contracts |
 | S02 | Remove unused event formatter/track DTOs and shallow auth wrapper | Complete | Verify dynamic discovery, regenerate types, build |
 | S03 | Simplify generated module scaffold | Needs evidence | Baseline providers/routes/commands/config/views and publication paths |
 | S04 | Single radio schedule owner | Complete | Exact five-minute schedule count; retain execution times |
@@ -431,3 +431,17 @@ authenticated response contract; they do not prove browser-cookie or bearer-toke
 authentication end to end. The current User lacks a token trait and stateful API
 middleware is not enabled; that remains part of the pending authentication
 decision. Commit title: `test: align event and location fixtures with active contracts`.
+
+
+### S01c: Delete unreferenced runtime scaffolds
+
+Removed the unused notification-target class hierarchy, old landing controller,
+block rendering context and unused translation-trait copy (316 lines). Tracked
+caller scans, the explicit block registry, type collectors and runtime routes
+showed no consumers. Existing marketing views and live-stream models remain.
+
+All 187 route entries are exactly unchanged, including actions and middleware.
+The existing HomePage/PageBlock/PageBlockMedia/MediaUrl/generated-type set passes
+25 tests with 234 assertions. Root reviewed the removed source and discovery
+boundaries. Pint and diff checks pass. Commit title:
+`refactor(core): delete unused runtime scaffolds`.
