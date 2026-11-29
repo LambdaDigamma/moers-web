@@ -6,7 +6,8 @@
 - Work branch: `feature/architecture-entropy`, in the requested isolated worktree.
 - Existing main-checkout edits to `PAPERCUTS.md` and deletion of
   `storage/logs/.gitignore` remain untouched.
-- No optional bulk comment or test deletion was selected. Existing tests remain.
+- The user selected both optional comment and test cleanup. Remove redundant
+  comments and tests without useful regression coverage; preserve useful tests.
 - No dependency update, push, production operation or destructive migration is
   part of the work.
 
@@ -64,13 +65,13 @@ commits when this makes review easier.
 | F02 | One waste street identity/pickup contract | Complete | Typecheck all callers; preserve distinct UI wording |
 | F03 | One appearance state owner | Complete | Multiple subscribers, system updates, persistence, SSR |
 | F04 | One Location editor contract | Complete | Full TypeScript and caller comparison |
-| T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Needs contract migration first | Parking type has no PHP source; regenerate and typecheck |
+| T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Complete | Parking type has no PHP source; regenerate and typecheck |
 | T02 | Architecture guards and CI checks for established boundaries | Ready after migrations | Guard failures proved with deliberate mutations; local passing checks |
 | S01 | Remove unused runtime abstractions | Ready | Full symbol/caller scan, route check, relevant contracts |
 | S02 | Remove unused event formatter/track DTOs and shallow auth wrapper | Ready | Verify dynamic discovery, regenerate types, build |
 | S03 | Simplify generated module scaffold | Needs evidence | Baseline providers/routes/commands/config/views and publication paths |
 | S04 | Single radio schedule owner | Ready after schedule baseline | Exact five-minute schedule count; retain execution times |
-| D01 | News import cadence | Awaiting confirmation | Choose configurable minute 15, hourly minute 0 or deliberate union |
+| D01 | News import cadence | Approved: keep module configuration | Retain configurable cron; remove central hourly registration |
 | D02 | Domain cycle redesign | Awaiting confirmation | Relationship ownership and stored polymorphic type audit |
 | D03 | Permission consistency and Horizon access | Awaiting confirmation | Explicit product access policy |
 | D04 | Organisation matching convergence | Awaiting confirmation | Match semantics and migration examples |
@@ -272,4 +273,20 @@ collection names and slots remain unchanged.
 Four new tests failed on the missing trait before removal. The final block/media
 set passes 14 tests with 43 assertions, including local JPG/MP3 attachments. Root
 reviewed the removed API and its callers. Pint and diff checks pass. No dependency
-was added. Commit title: `refactor(content): remove unused block media validation`.
+was added. Commit title: `refactor(content): remove unused block media validation` (`7218345`).
+
+
+### T01: Reproducible generated frontend contracts
+
+The transformer discovers the actual App/Modules Data and Enum directories with
+Linux-correct casing. Dead Track/TrackItem DTOs and the unused event formatter
+are removed after caller and discovery review. The generated file now comes
+only from PHP; authored Parking contracts already migrated in F01. Prettier
+excludes generated output so a general format command cannot introduce drift.
+
+The generator test failed on the old configuration and on a deliberate output
+mutation. It now passes with 3 assertions. Full TypeScript passes after Linux
+regeneration. Independent review found no remaining caller of the deleted types
+or formatter. Existing generator output semantics remain authoritative; no
+handwritten declarations remain in the generated file. Commit title:
+`refactor(types): generate frontend contracts from canonical PHP sources`.

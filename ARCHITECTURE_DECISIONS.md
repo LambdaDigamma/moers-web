@@ -76,7 +76,7 @@ festival adapter, legacy content readers and permission aliases.
 
 | Decision | Evidence and effect | Work that can proceed independently |
 | --- | --- | --- |
-| News import cadence | Provider uses configured minute 15; central schedule uses minute 0. Choosing one changes execution times. | Search, cache, content ownership, static checks |
+
 | Event/Location/Management relationship ownership | Reverse relationships support deletion guards, imports and navigation. A full separation can change storage or editor workflows. | Local duplicate removal and explicit cycle boundary checks |
 | Permission policy | Event writes accept authenticated users; Locations require admin; organisations use a policy; Horizon uses a fixed email. | Preserve rules and add checks without changing access |
 | Organisation identity matching | Extraction command and import resolver use different real rules. | Preserve both and describe their separate purposes |
@@ -85,3 +85,10 @@ festival adapter, legacy content readers and permission aliases.
 
 No dependency upgrade, production migration, route retirement or permission
 change is implied by this refactor.
+
+## D7: News schedule belongs to the module configuration
+
+The user chose the configurable module schedule. Keep `news.rss_import_cron`
+(default minute 15) and remove the central hourly registration. Verify exactly
+one schedule entry, the default value and a configured override. This is an
+approved cadence change: the extra minute-zero run is removed.

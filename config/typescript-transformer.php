@@ -19,8 +19,10 @@ return [
      */
 
     'auto_discover_types' => [
-        app_path(),
-        'modules',
+        app_path('Data'),
+        app_path('Enums'),
+        ...glob(base_path('Modules/*/app/Data'), GLOB_ONLYDIR),
+        ...glob(base_path('Modules/*/app/Enums'), GLOB_ONLYDIR),
     ],
 
     /*
