@@ -511,3 +511,19 @@ The console file retains one pre-existing failure: the documented
 sent; Messaging is mocked throughout. Independent review confirmed coverage of
 payloads, previews, explicit cancellation and default cancellation. Pint and
 diff checks pass. Commit title: `test(console): use explicit prompt contracts`.
+
+
+### T04: Remove inactive tooling and final-attempt delays
+
+The retry wrapper now sleeps and announces a retry only when another attempt
+remains. Attempt limits, output passthrough and success/exhausted/signal exit
+codes are preserved. Removed Horizon's parent-only boot override, dead Vite
+watcher comments and the broken Composer stan script (PHPStan is not installed).
+No dependency changed. The existing Horizon gate body is unchanged.
+
+Five tooling tests pass on Node 22 and 24 using temporary commands and a stub
+sleep. Two cases failed on the old final sleep. Tooling tests have their own
+`npm run test:tooling` command and CI step. Horizon's actual registered gate
+passes 2 cases with 4 assertions. Root reviewed the final diff. Actionlint,
+Pint, Prettier, ESLint, Bash syntax, Composer validation and diff checks pass.
+Commit title: `refactor(tooling): remove inactive paths and final retry delays`.

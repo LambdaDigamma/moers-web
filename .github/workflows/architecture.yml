@@ -54,6 +54,7 @@ jobs:
       - run: npm run lint:check
       - run: npm run types
       - run: npm run test:frontend
+      - run: npm run test:tooling
       - run: npm run build:ssr
       - name: Check module boundaries and generated contracts
         run: >-

@@ -10,6 +10,7 @@
         "lint": "eslint . --fix",
         "types": "tsc --noEmit",
         "test:frontend": "node --experimental-strip-types --test tests/frontend/*.test.mjs",
+        "test:tooling": "node --test tests/tooling/*.test.mjs",
         "lint:check": "eslint ."
     },
     "devDependencies": {

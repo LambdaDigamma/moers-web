@@ -5,7 +5,6 @@ import fs from 'fs';
 import laravel from 'laravel-vite-plugin';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
-// import { watch } from 'vite-plugin-watch';
 
 export default defineConfig(({ command }) => {
     const devKeyPath = '/usr/src/app/.infrastructure/conf/traefik/dev/certificates/local-dev-key.pem';
@@ -37,10 +36,6 @@ export default defineConfig(({ command }) => {
             }),
             react(),
             tailwindcss(),
-            // watch({
-            //     pattern: ['app/{Data,Dto,Enums}/**/*.php', 'Modules/**/*.php'],
-            //     command: 'php artisan typescript:transform',
-            // }),
         ],
         esbuild: {
             jsx: 'automatic',

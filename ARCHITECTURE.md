@@ -213,7 +213,7 @@ flowchart LR
 
 Local commands (inside the configured Spin runtime):
 
-- `npm run lint:check`, `npm run types`, `npm run test:frontend`, `npm run build:ssr`.
+- `npm run lint:check`, `npm run types`, `npm run test:frontend`, `npm run test:tooling`, `npm run build:ssr`.
 - `php artisan test --compact tests/Unit/ArchitectureTest.php tests/Feature/GeneratedTypeScriptTest.php Modules/Events/tests/Unit/EventControllerArchitectureTest.php`.
 
 Run the affected domain contracts for behavior changes. The architecture workflow
