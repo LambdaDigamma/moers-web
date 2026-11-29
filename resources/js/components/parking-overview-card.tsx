@@ -1,26 +1,8 @@
 import { formatTime } from '@/lib/date-format';
+import { getParkingAvailability, isParkingAlmostFull } from '@/lib/parking';
 import { cn } from '@/lib/utils';
+import { type ParkingAreaSummary } from '@/types/parking';
 import { Link } from '@inertiajs/react';
-
-export type ParkingAreaSummary = {
-    id: number;
-    name: string;
-    slug: string;
-    capacity: number | null;
-    occupied: number | null;
-    state: string;
-    updated_at: string | null;
-};
-
-const lowAvailabilityThreshold = 0.1;
-
-const freeSpacesOf = (area: ParkingAreaSummary) => (area.capacity === null ? null : Math.max(0, area.capacity - (area.occupied ?? 0)));
-
-const isAlmostFull = (area: ParkingAreaSummary) => {
-    const freeSpaces = freeSpacesOf(area);
-
-    return area.state === 'open' && area.capacity !== null && freeSpaces !== null && freeSpaces / area.capacity < lowAvailabilityThreshold;
-};
 
 const latestUpdateOf = (areas: ParkingAreaSummary[]) =>
     areas
@@ -51,10 +33,9 @@ export function ParkingOverviewCard({ areas, totalSpaces, className }: { areas: 
             ) : (
                 <ul className="divide-border divide-y">
                     {areas.map((area) => {
-                        const isOpen = area.state === 'open';
-                        const freeSpaces = freeSpacesOf(area);
-                        const almostFull = isAlmostFull(area);
-                        const occupancy = isOpen && area.capacity ? Math.min(100, Math.round(((area.occupied ?? 0) / area.capacity) * 100)) : 0;
+                        const { isOpen, freeSpaces, occupancyPercentage } = getParkingAvailability(area);
+                        const almostFull = isOpen && isParkingAlmostFull(occupancyPercentage);
+                        const occupancy = isOpen ? Math.round(occupancyPercentage ?? 0) : 0;
 
                         return (
                             <li key={area.id}>

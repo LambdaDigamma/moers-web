@@ -60,7 +60,7 @@ commits when this makes review easier.
 | L01 | Location owns formatted address | Ready | Complete/partial/empty addresses and venue return workflow |
 | N01 | Existing post content action owns read/write and empty document | Ready | Locale, legacy block names, order and editor body |
 | P02 | Remove unused parking CSV path and old request class | Ready | Faked active JSON:API import and occupancy timing |
-| F01 | One parking display rule; contracts below components | Ready | Missing readings, zero capacity, full/overfull, all four consumers |
+| F01 | One parking display rule; contracts below components | Complete | Missing readings, zero capacity, full/overfull, all four consumers |
 | F02 | One waste street identity/pickup contract | Ready | Typecheck all callers; preserve distinct UI wording |
 | T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Needs contract migration first | Parking type has no PHP source; regenerate and typecheck |
 | T02 | Architecture guards and CI checks for established boundaries | Ready after migrations | Guard failures proved with deliberate mutations; local passing checks |
@@ -102,4 +102,18 @@ Tests cover both request orders, empty data, aggregation, order, cutoff, area
 isolation, old cache values and expiry. Root review confirmed the value shape,
 query and controller migration. Pint and diff checks passed. PostgreSQL was
 executed; the retained MySQL branch was source-reviewed only. Commit title:
-`refactor(parking): give occupancy history one cache owner`.
+`refactor(parking): give occupancy history one cache owner` (`c8730d9`).
+
+
+### F01: Parking availability and contract ownership
+
+All four consumers use one pure availability calculation. Missing occupancy no
+longer becomes an empty parking area. Existing view-specific rounding and warning
+thresholds remain. Authored Parking contracts replace the orphan generated type
+at its consumers and remove the Home contract's dependency on a UI component.
+
+The old missing-reading rule failed the new regression test. All 13 frontend
+behavior tests pass on Node 22 and Node 24. Full TypeScript and focused ESLint
+checks pass. Root reviewed all consumer changes and unknown-value output. No
+layout/style change was made; browser appearance was not checked in this batch.
+Commit title: `refactor(parking): share availability rules and page contracts`.

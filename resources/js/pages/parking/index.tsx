@@ -5,11 +5,12 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import AppLayout from '@/layouts/app-layout';
+import { getParkingAvailability, isParkingAlmostFull } from '@/lib/parking';
 import { cn } from '@/lib/utils';
+import { type ParkingArea } from '@/types/parking';
 import { Link } from '@inertiajs/react';
 import { ArrowRight, CircleParking } from 'lucide-react';
 import { ReactNode } from 'react';
-import ParkingArea = Modules.Parking.Data.ParkingArea;
 
 const ParkingIndex = ({ parkingAreas }: { parkingAreas: ParkingArea[] }) => (
     <>
@@ -36,10 +37,8 @@ const ParkingIndex = ({ parkingAreas }: { parkingAreas: ParkingArea[] }) => (
             ) : (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     {parkingAreas.map((area) => {
-                        const freeSpaces = area.capacity === null ? null : Math.max(0, area.capacity - (area.occupied ?? 0));
-                        const occupancy = area.capacity ? Math.min(100, ((area.occupied ?? 0) / area.capacity) * 100) : 0;
-                        const isOpen = area.state === 'open';
-                        const almostFull = isOpen && occupancy > 90;
+                        const { isOpen, freeSpaces, occupancyPercentage } = getParkingAvailability(area);
+                        const almostFull = isOpen && isParkingAlmostFull(occupancyPercentage);
                         return (
                             <Link
                                 key={area.id}
@@ -74,7 +73,7 @@ const ParkingIndex = ({ parkingAreas }: { parkingAreas: ParkingArea[] }) => (
                                         <div className="bg-secondary h-1 overflow-hidden rounded-sm">
                                             <div
                                                 className={cn('h-full', almostFull ? 'bg-warning' : 'bg-foreground')}
-                                                style={{ width: `${isOpen ? occupancy : 0}%` }}
+                                                style={{ width: `${isOpen ? (occupancyPercentage ?? 0) : 0}%` }}
                                             />
                                         </div>
                                     </CardContent>
