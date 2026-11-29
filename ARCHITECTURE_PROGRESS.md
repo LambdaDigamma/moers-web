@@ -1,0 +1,93 @@
+# Architecture progress and task pool
+
+## Work boundary
+
+- Source baseline: `307a731` on `master`.
+- Work branch: `feature/architecture-entropy`, in the requested isolated worktree.
+- Existing main-checkout edits to `PAPERCUTS.md` and deletion of
+  `storage/logs/.gitignore` remain untouched.
+- No optional bulk comment or test deletion was selected. Existing tests remain.
+- No dependency update, push, production operation or destructive migration is
+  part of the work.
+
+## Initial inspection
+
+Three independent source audits covered Events/Locations/Management;
+News/Parking/Waste/Multimedia and application support; and frontend contracts,
+state, imports and tooling. Root inspection covered runtime, manifests, routes,
+providers, configuration, test infrastructure, history and deployment.
+
+Baseline counts: 62 application PHP files, 233 module PHP files, 151 frontend
+source files and 64 PHP test files. Installed Composer packages match the lockfile.
+The PHP container is 8.5.12; Laravel is 12.69.1; Inertia is 3.0.0-beta2; Pest is
+3.8.5. The TypeScript baseline passes. Detailed lint evidence is summarized in the
+architecture map.
+
+Validation uses a separate OrbStack Compose project with a temporary PostGIS
+instance and no published ports. Source and dependency copies belong to the
+worktree. Existing containers and databases are not used for the tests. Spin
+uses `--skip-pull` and the retry wrapper uses one attempt. The test command bridge
+does not accept `--no-interaction`; tests run with `-T` and no prompts. Artisan
+generators and other supported commands retain `--no-interaction`.
+
+## Batch method
+
+```mermaid
+flowchart LR
+    Scan[Scan source and real callers] --> Compare[Compare alternatives and contracts]
+    Compare --> Baseline[Add focused behavior baseline]
+    Baseline --> Migrate[Migrate all callers]
+    Migrate --> Delete[Delete replaced implementation]
+    Delete --> Review[Independent review]
+    Review --> Check[Focused tests, types and build as needed]
+    Check --> Commit[Record evidence and commit one batch]
+    Commit --> Scan
+```
+
+## Task pool
+
+`Ready` means that the source evidence supports a safe local batch, not that the
+implementation or its verification is complete. Tasks can be split into smaller
+commits when this makes review easier.
+
+| ID | Task | State | Required evidence |
+| --- | --- | --- | --- |
+| A01 | Record architecture, ownership, contracts, alternatives and task pool | In progress | Check source references and links |
+| P01 | One parking history query/cache owner; retain endpoint envelopes | Ready | Both request orders, hourly aggregation/cutoff, empty history |
+| W01 | One waste street search scope across web/V1/V2 | Ready | German variants, year isolation, all-presence, envelopes and pagination |
+| E01 | Separate event stored-date normalization from metadata visibility | Ready | First save, hidden unrelated save, invalid end, public serialization |
+| E02 | Reuse shared controller base and ticket translation serializer | Ready | Existing event/admin/API and ticket contracts, locale cases |
+| L01 | Location owns formatted address | Ready | Complete/partial/empty addresses and venue return workflow |
+| N01 | Existing post content action owns read/write and empty document | Ready | Locale, legacy block names, order and editor body |
+| P02 | Remove unused parking CSV path and old request class | Ready | Faked active JSON:API import and occupancy timing |
+| F01 | One parking display rule; contracts below components | Ready | Missing readings, zero capacity, full/overfull, all four consumers |
+| F02 | One waste street identity/pickup contract | Ready | Typecheck all callers; preserve distinct UI wording |
+| T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Needs contract migration first | Parking type has no PHP source; regenerate and typecheck |
+| T02 | Architecture guards and CI checks for established boundaries | Ready after migrations | Guard failures proved with deliberate mutations; local passing checks |
+| S01 | Remove unused runtime abstractions | Ready | Full symbol/caller scan, route check, relevant contracts |
+| S02 | Remove unused event formatter/track DTOs and shallow auth wrapper | Ready | Verify dynamic discovery, regenerate types, build |
+| S03 | Simplify generated module scaffold | Needs evidence | Baseline providers/routes/commands/config/views and publication paths |
+| S04 | Single radio schedule owner | Ready after schedule baseline | Exact five-minute schedule count; retain execution times |
+| D01 | News import cadence | Awaiting confirmation | Choose configurable minute 15, hourly minute 0 or deliberate union |
+| D02 | Domain cycle redesign | Awaiting confirmation | Relationship ownership and stored polymorphic type audit |
+| D03 | Permission consistency and Horizon access | Awaiting confirmation | Explicit product access policy |
+| D04 | Organisation matching convergence | Awaiting confirmation | Match semantics and migration examples |
+| D05 | Routed scaffold endpoint retirement | Awaiting confirmation | External client usage evidence |
+| D06 | Mediathek command intended output | Awaiting confirmation | Product/import contract |
+| C01 | Organisation event cache includes page and locale | Needs focused evidence | Paginator and language isolation; current consumer contract |
+| C02 | Waste pickup projection duplication and cuttings field mismatch | Needs focused evidence | All five waste types, sorted output, stored/imported field names |
+| C03 | Radio error/input boundary and live test | Needs focused evidence | Injectable input, failure status and retained CLI contract |
+
+## Verification results
+
+- Source audit: complete for the areas listed above; external traffic remains
+  unverified.
+- TypeScript baseline: passed.
+- ESLint baseline: 300 errors and one warning; generated sources account for
+  296 errors. Four authored errors and one effect warning remain.
+- PHP baseline: running in the isolated PostGIS environment.
+
+## Completed batches
+
+No implementation batch is complete yet. Each entry below must name the change,
+removed code, focused checks, review result and commit.
