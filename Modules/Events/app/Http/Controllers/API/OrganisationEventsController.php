@@ -2,8 +2,8 @@
 
 namespace Modules\Events\Http\Controllers\API;
 
+use App\Http\Controllers\Controller;
 use Cache;
-use Modules\Events\Http\Controllers\Controller;
 use Modules\Events\Models\Event;
 use Modules\Events\Resources\EventCollection;
 use Modules\Management\Models\Organisation;

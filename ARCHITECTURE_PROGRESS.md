@@ -56,7 +56,7 @@ commits when this makes review easier.
 | P01 | One parking history query/cache owner; retain endpoint envelopes | Complete | Both request orders, hourly aggregation/cutoff, empty history |
 | W01 | One waste street search scope across web/V1/V2 | Complete | German variants, year isolation, all-presence, envelopes and pagination |
 | E01 | Separate event stored-date normalization from metadata visibility | Complete | First save, hidden unrelated save, invalid end, public serialization |
-| E02 | Reuse shared controller base and ticket translation serializer | Ready | Existing event/admin/API and ticket contracts, locale cases |
+| E02 | Reuse shared controller base and ticket translation serializer | Controller complete; translation in progress | Existing event/admin/API and ticket contracts, locale cases |
 | L01 | Location owns formatted address | Ready | Complete/partial/empty addresses and venue return workflow |
 | N01 | Existing post content action owns read/write and empty document | Complete | Locale, legacy block names, order and editor body |
 | P02 | Remove unused parking CSV path and old request class | Ready | Faked active JSON:API import and occupancy timing |
@@ -189,4 +189,15 @@ Baseline: 24 tests and 226 assertions passed. Final: 28 tests and 266 assertions
 passed, including extra null-order cases. These cases detected an initial SQL
 ordering difference; retaining collection sorting fixed it. Root reviewed scopes,
 relations, locale handling and every caller. Pint and diff checks pass.
-Commit title: `refactor(news): make content action own editor documents`.
+Commit title: `refactor(news): make content action own editor documents` (`43a1c1c`).
+
+
+### E02a: One controller foundation
+
+Four Events controllers now import the existing App controller. Deleted the exact
+module duplicate. The plain organisation web controller remains plain because it
+does not use this foundation. A Pest architecture rule rejects direct framework
+base/utility-trait copies within Events HTTP code; it failed on the old duplicate.
+The rule and focused venue/API contracts pass (3 tests, 32 assertions). Root
+review found no remaining old base caller. Pint and diff checks pass.
+Commit title: `refactor(events): use the shared controller foundation`.
