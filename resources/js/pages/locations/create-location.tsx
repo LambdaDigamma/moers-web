@@ -1,11 +1,7 @@
 import { LocationForm } from '@/pages/locations/location-form';
+import { type ReturnToEvent } from '@/types/location';
 
-type ReturnToEvent = {
-    id: number;
-    name: string;
-} | null;
-
-export default function CreateLocation({ backUrl, returnToEvent }: { backUrl: string; returnToEvent: ReturnToEvent }) {
+export default function CreateLocation({ backUrl, returnToEvent }: { backUrl: string; returnToEvent: ReturnToEvent | null }) {
     return (
         <LocationForm
             mode="create"

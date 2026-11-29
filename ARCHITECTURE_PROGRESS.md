@@ -62,6 +62,8 @@ commits when this makes review easier.
 | P02 | Remove unused parking CSV path and old request class | Ready | Faked active JSON:API import and occupancy timing |
 | F01 | One parking display rule; contracts below components | Complete | Missing readings, zero capacity, full/overfull, all four consumers |
 | F02 | One waste street identity/pickup contract | Complete | Typecheck all callers; preserve distinct UI wording |
+| F03 | One appearance state owner | In progress | Multiple subscribers, system updates, persistence, SSR |
+| F04 | One Location editor contract | Complete | Full TypeScript and caller comparison |
 | T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Needs contract migration first | Parking type has no PHP source; regenerate and typecheck |
 | T02 | Architecture guards and CI checks for established boundaries | Ready after migrations | Guard failures proved with deliberate mutations; local passing checks |
 | S01 | Remove unused runtime abstractions | Ready | Full symbol/caller scan, route check, relevant contracts |
@@ -163,4 +165,13 @@ icon references from the replaced map. Fetching and storage logic is unchanged.
 Full TypeScript and focused ESLint pass. An AST comparison checked all five types'
 labels, dot and badge classes against the previous commit. Root reviewed every
 caller and the contract layer. Commit title:
-`refactor(waste): share frontend contracts and pickup metadata`.
+`refactor(waste): share frontend contracts and pickup metadata` (`e527f2d`).
+
+
+### F04: Location form contracts
+
+Create, edit and shared location form now import the same EditableLocation and
+ReturnToEvent contracts. Removed exact duplicate declarations; nullable event
+context and all form fields are preserved. Full TypeScript and focused ESLint
+pass. Root reviewed all three callers. Commit title:
+`refactor(locations): share editor form contracts`.
