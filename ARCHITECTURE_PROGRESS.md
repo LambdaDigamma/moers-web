@@ -59,7 +59,7 @@ commits when this makes review easier.
 | E02 | Reuse shared controller base and ticket translation serializer | Controller complete; translation in progress | Existing event/admin/API and ticket contracts, locale cases |
 | L01 | Location owns formatted address | Ready | Complete/partial/empty addresses and venue return workflow |
 | N01 | Existing post content action owns read/write and empty document | Complete | Locale, legacy block names, order and editor body |
-| P02 | Remove unused parking CSV path and old request class | Ready | Faked active JSON:API import and occupancy timing |
+| P02 | Remove unused parking CSV path and old request class | Complete | Faked active JSON:API import and occupancy timing |
 | F01 | One parking display rule; contracts below components | Complete | Missing readings, zero capacity, full/overfull, all four consumers |
 | F02 | One waste street identity/pickup contract | Complete | Typecheck all callers; preserve distinct UI wording |
 | F03 | One appearance state owner | Complete | Multiple subscribers, system updates, persistence, SSR |
@@ -216,4 +216,19 @@ mutations proved that missing notifications and menu-owned system-listener
 cleanup fail the tests; both mutations were restored. Full TypeScript and focused
 ESLint pass. Root reviewed persistence, SSR and listener lifetime. Browser
 interaction has not yet been checked. Commit title:
-`fix(ui): give appearance state one owner`.
+`fix(ui): give appearance state one owner` (`c89b7eb`).
+
+
+### P02: One active parking import path
+
+Deleted the unused CSV import methods and old parking request class (92 lines).
+Only the existing JSON:API implementation remains. Full caller checks found no
+active use of the removed path. No dependency was removed or changed.
+
+An exclusive baseline passed 4 faked import tests with 42 assertions. After
+deletion, all 15 Parking tests pass with 171 assertions. Tests preserve update by
+name, geographic/field conversion, timestamps, the 299/300-second history boundary
+and failure data preservation. Root reviewed the deletion and active path. Pint
+and diff checks pass. The existing success exit code on HTTP failure remains and
+is recorded in PAPERCUTS. Commit title:
+`refactor(parking): remove the unused CSV import path`.

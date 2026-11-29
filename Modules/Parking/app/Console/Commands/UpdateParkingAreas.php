@@ -7,9 +7,6 @@ use App\Http\Integrations\Moers\Requests\GetParkingLotsJsonApiRequest;
 use Clickbar\Magellan\Data\Geometries\Point;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Http;
-use Iterator;
-use League\Csv\Reader;
 use Modules\Parking\Models\ParkingArea;
 use Modules\Parking\Models\ParkingAreaOccupancy;
 
@@ -23,9 +20,6 @@ class UpdateParkingAreas extends Command
     {
         $this->info('Updating parking areas from API endpoint...');
         $this->handleApi();
-
-        // $this->info('Updating parking areas from live CSV endpoint...');
-        // $this->handleCsv();
 
         return 0;
     }
@@ -87,76 +81,6 @@ class UpdateParkingAreas extends Command
                 ]);
             }
         }
-    }
-
-    private function handleCsv(): void
-    {
-        // Use live CSV source
-        $records = $this->loadFromCsv();
-        $shouldStoreCurrentOccupancy = $this->shouldStoreCurrentOccupancy();
-
-        foreach ($records as $offset => $record) {
-            $name = $record['Name'] ?? null;
-            $openingState = $record['OpeningState'] ?? ParkingArea::UNKNOWN;
-            $capacity = $record['Capacity'] ?? null;
-            $occupied = $record['OccupiedSites'] ?? null;
-            $timestamp = $record['Timestamp'] ?? null;
-            $openingState = ParkingArea::openingStateFromString($openingState);
-
-            $parkingArea = ParkingArea::updateOrCreate(
-                ['name' => $name],
-                [
-                    'name' => $name,
-                    'slug' => ParkingArea::createSlug($name),
-                    'capacity' => $capacity,
-                    'occupied_sites' => $occupied,
-                    'current_opening_state' => $openingState,
-                    'updated_at' => Carbon::createFromTimestampMsUTC($timestamp),
-                ]
-            );
-
-            if ($shouldStoreCurrentOccupancy) {
-                $occupancy_rate = 0;
-                if ($capacity > 0) {
-                    $occupancy_rate = $occupied / $capacity;
-                }
-                $occupancy_rate = number_format((float) $occupancy_rate, 4, '.', '');
-
-                ParkingAreaOccupancy::create([
-                    'occupancy_rate' => $occupancy_rate,
-                    'occupied_sites' => $occupied,
-                    'capacity' => $capacity,
-                    'opening_state' => $openingState,
-                    'parking_area_id' => $parkingArea->id,
-                    'created_at' => now(),
-                    'updated_at' => Carbon::createFromTimestampMsUTC($timestamp),
-                ]);
-            }
-        }
-    }
-
-    /**
-     * Loads parking area records from a live CSV endpoint.
-     */
-    public function loadFromCsv(): Iterator|array
-    {
-        $endpoint = 'http://download.moers.de/PLS/plcinfo.csv';
-
-        $response = Http::get($endpoint);
-        if ($response->ok()) {
-            $responseBody = $response->body();
-            $responseBody = utf8_encode($responseBody);
-
-            $reader = Reader::createFromString($responseBody);
-            $reader->setDelimiter(';');
-            $reader->setEnclosure('"');
-            $reader->setHeaderOffset(0);
-            $records = $reader->getRecords();
-
-            return $records;
-        }
-
-        return [];
     }
 
     public function shouldStoreCurrentOccupancy(): bool

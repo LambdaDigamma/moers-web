@@ -60,3 +60,16 @@ Reproduce by opening `/events` with English as the browser language. `getEventMo
 The landing-page parking card and the public parking index use zero occupied spaces when the occupancy is null. A parkhouse with capacity 100 and no occupancy reading appears to have 100 free spaces. The parking detail page correctly shows an unknown value.
 
 Reproduce with an open parking area whose `capacity` is 100 and whose `occupied` is null. Compare the overview and detail views. Review the fallback in `resources/js/components/parking-overview-card.tsx` and `resources/js/pages/parking/index.tsx`; show an unknown value when either reading is missing.
+
+
+## 2026-11-29: Parking import reports HTTP failure as success
+
+`parking-area:update` prints `Failed to fetch parking lots from the API.` for an
+unsuccessful municipal JSON:API response, then exits with code 0. Monitoring can
+therefore treat a failed refresh as a successful job. Stored data remains intact.
+The dead CSV-path removal preserves this existing command contract.
+
+Reproduce with `Modules/Parking/tests/Feature/UpdateParkingAreasTest.php`, case
+`leaves stored parking data unchanged when the API request fails`, which fakes
+HTTP 503. A separate error-handling change should return failure and update that
+contract deliberately.
