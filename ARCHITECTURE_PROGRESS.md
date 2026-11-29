@@ -258,4 +258,18 @@ Baseline and final checks both pass 51 tests with 212 assertions. The tests cove
 all ten translated models, German/English/fallback, loaded ticket options, page
 and block media, and nested slots. Root reviewed every model's owner and the
 composition order. Pint and diff checks pass. Commit title:
-`refactor(content): use one translation serialization implementation`.
+`refactor(content): use one translation serialization implementation` (`5fc2a67`).
+
+
+### S01b: Remove dead block media validation
+
+Removed the unused mediaCollectionRules API and its references to the absent
+Media Library Pro trait. Caller review found declarations only; active uploads
+use their FormRequests and remain unchanged. The three media collection overrides
+now declare the array return type required by their base. Block type identifiers,
+collection names and slots remain unchanged.
+
+Four new tests failed on the missing trait before removal. The final block/media
+set passes 14 tests with 43 assertions, including local JPG/MP3 attachments. Root
+reviewed the removed API and its callers. Pint and diff checks pass. No dependency
+was added. Commit title: `refactor(content): remove unused block media validation`.
