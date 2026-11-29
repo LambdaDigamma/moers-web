@@ -2,16 +2,16 @@
 
 namespace Modules\Events\Models;
 
+use App\Traits\SerializeTranslations;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Events\database\factories\TicketOptionFactory;
-use Spatie\Translatable\HasTranslations;
 
 class TicketOption extends Model
 {
     use HasFactory;
-    use HasTranslations;
+    use SerializeTranslations;
 
     protected $table = 'ticket_options';
 
@@ -35,16 +35,5 @@ class TicketOption extends Model
     public function ticket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class);
-    }
-
-    public function toArray(): array
-    {
-        $attributes = parent::toArray();
-
-        foreach ($this->getTranslatableAttributes() as $name) {
-            $attributes[$name] = $this->getTranslation($name, app()->getLocale());
-        }
-
-        return $attributes;
     }
 }

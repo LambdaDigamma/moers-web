@@ -69,11 +69,4 @@ class Feed extends Model
                 }
             });
     }
-
-    public function toArray(): array
-    {
-        $attributes = parent::toArray();
-
-        return $this->serializeTranslations($attributes);
-    }
 }

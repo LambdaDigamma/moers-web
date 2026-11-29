@@ -56,7 +56,7 @@ commits when this makes review easier.
 | P01 | One parking history query/cache owner; retain endpoint envelopes | Complete | Both request orders, hourly aggregation/cutoff, empty history |
 | W01 | One waste street search scope across web/V1/V2 | Complete | German variants, year isolation, all-presence, envelopes and pagination |
 | E01 | Separate event stored-date normalization from metadata visibility | Complete | First save, hidden unrelated save, invalid end, public serialization |
-| E02 | Reuse shared controller base and ticket translation serializer | Controller complete; translation in progress | Existing event/admin/API and ticket contracts, locale cases |
+| E02 | Reuse shared controller base and translation serializer | Complete | Existing event/admin/API and ticket contracts, locale cases |
 | L01 | Location owns formatted address | Complete | Complete/partial/empty addresses and venue return workflow |
 | N01 | Existing post content action owns read/write and empty document | Complete | Locale, legacy block names, order and editor body |
 | P02 | Remove unused parking CSV path and old request class | Complete | Faked active JSON:API import and occupancy timing |
@@ -243,4 +243,19 @@ Complete, street-only, city-only and empty addresses keep their exact output.
 The focused set passes 5 tests with 124 assertions. Expanded checks pass 18 cases
 and retain one pre-existing locale fixture failure at LocationCrudTest:207. Root
 reviewed all projections and the absence of a model append. Pint and diff checks
-pass. Commit title: `refactor(locations): centralize postal address formatting`.
+pass. Commit title: `refactor(locations): centralize postal address formatting` (`2b14a28`).
+
+
+### E02b: Canonical translation serialization
+
+All translated models use the existing SerializeTranslations implementation.
+Ticket and TicketOption migrate to it; duplicate serializers in Ticket,
+TicketOption, Feed and the generic App Model are removed. Page and PageBlock
+explicitly compose translation serialization before media/child slots, removing
+their hidden dependence on the generic model. No new helper or layer was added.
+
+Baseline and final checks both pass 51 tests with 212 assertions. The tests cover
+all ten translated models, German/English/fallback, loaded ticket options, page
+and block media, and nested slots. Root reviewed every model's owner and the
+composition order. Pint and diff checks pass. Commit title:
+`refactor(content): use one translation serialization implementation`.
