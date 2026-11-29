@@ -5,21 +5,16 @@ import { RubbishStreetSearch } from '@/components/rubbish-street-search';
 import { SeoHead } from '@/components/seo-head';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { type RubbishStreet } from '@/types/waste';
 import { Link } from '@inertiajs/react';
 import { Calendar, ChevronRight, Search, Smartphone, Trash2 } from 'lucide-react';
 import { ReactNode } from 'react';
-
-type RubbishStreetListItem = {
-    id: number;
-    name: string;
-    street_addition: string | null;
-};
 
 type RubbishIndexProps = {
     filters: {
         q: string;
     };
-    streets: Paginator<RubbishStreetListItem>;
+    streets: Paginator<RubbishStreet>;
 };
 
 function RubbishIndex({ filters, streets }: RubbishIndexProps) {

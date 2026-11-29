@@ -1,9 +1,10 @@
 import { DefaultContainer } from '@/components/default-container';
 import { HeroStatCard } from '@/components/hero-stat-card';
 import { usePrimaryRubbishStreet } from '@/hooks/use-primary-rubbish-street';
-import { rubbishPickupMeta, useRubbishPickups } from '@/hooks/use-rubbish-pickups';
+import { useRubbishPickups } from '@/hooks/use-rubbish-pickups';
 import { formatDate, formatRelativeDay, formatTime } from '@/lib/date-format';
 import { getParkingAvailability } from '@/lib/parking';
+import { rubbishPickupMeta } from '@/lib/waste';
 import { type HomeParkingArea, type HomeStats } from '@/types/home';
 import { Link } from '@inertiajs/react';
 import { CalendarRange, CircleParking, Search, Trash2 } from 'lucide-react';

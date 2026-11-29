@@ -61,7 +61,7 @@ commits when this makes review easier.
 | N01 | Existing post content action owns read/write and empty document | Ready | Locale, legacy block names, order and editor body |
 | P02 | Remove unused parking CSV path and old request class | Ready | Faked active JSON:API import and occupancy timing |
 | F01 | One parking display rule; contracts below components | Complete | Missing readings, zero capacity, full/overfull, all four consumers |
-| F02 | One waste street identity/pickup contract | Ready | Typecheck all callers; preserve distinct UI wording |
+| F02 | One waste street identity/pickup contract | Complete | Typecheck all callers; preserve distinct UI wording |
 | T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Needs contract migration first | Parking type has no PHP source; regenerate and typecheck |
 | T02 | Architecture guards and CI checks for established boundaries | Ready after migrations | Guard failures proved with deliberate mutations; local passing checks |
 | S01 | Remove unused runtime abstractions | Ready | Full symbol/caller scan, route check, relevant contracts |
@@ -148,4 +148,19 @@ The 36 focused tests pass before and after the production refactor, with 263
 assertions. They cover both German spellings, combined substitutions, case, trim,
 year isolation, empty/unmatched results, all=false and pagination. An independent
 review found no missed caller or semantic change. Pint and diff checks pass.
-Commit title: `refactor(waste): centralize street search rules`.
+Commit title: `refactor(waste): centralize street search rules` (`d9c4161`).
+
+
+### F02: Waste contracts and display metadata
+
+Street identity and pickup types now have one authored contract. A single
+exhaustively typed metadata map supplies summaries and the calendar. All hooks,
+search controls, cards and pages migrated. The existing organic labels remain
+context-specific (Bioabfall in summaries, Biotonne in the calendar); all colors
+and classes are unchanged. Removed duplicate type declarations, maps and unused
+icon references from the replaced map. Fetching and storage logic is unchanged.
+
+Full TypeScript and focused ESLint pass. An AST comparison checked all five types'
+labels, dot and badge classes against the previous commit. Root reviewed every
+caller and the contract layer. Commit title:
+`refactor(waste): share frontend contracts and pickup metadata`.

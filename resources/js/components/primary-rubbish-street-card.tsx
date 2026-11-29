@@ -1,7 +1,8 @@
 import { usePrimaryRubbishStreet } from '@/hooks/use-primary-rubbish-street';
-import { rubbishPickupMeta, useRubbishPickups } from '@/hooks/use-rubbish-pickups';
+import { useRubbishPickups } from '@/hooks/use-rubbish-pickups';
 import { dayDifference, formatDate, formatRelativeDay, formatShortDate } from '@/lib/date-format';
 import { cn } from '@/lib/utils';
+import { rubbishPickupMeta } from '@/lib/waste';
 import { Link } from '@inertiajs/react';
 import { CalendarDays, ChevronRight, MapPinned } from 'lucide-react';
 
