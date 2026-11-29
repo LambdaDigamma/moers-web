@@ -415,3 +415,19 @@ the source was restored. A forbidden UI type import also fails lint. Independent
 review checked current imports, guard limits and CI dependencies; actionlint
 passes. Pint and diff checks pass. CI itself has not run on GitHub. Commit title:
 `test(architecture): enforce module and frontend contract boundaries`.
+
+
+### T03b: Repair stale event and location test assumptions
+
+Event administration tests now use the current named routes. Status, JSON and
+persisted-state assertions remain unchanged. Location rollback verifies the
+complete stored translation map rather than reading an English-only fixture
+through the German presentation locale. API response tests use the configured
+web guard through real Sanctum middleware, and add a guest-401 check.
+
+The focused batch passes 29 tests with 140 assertions. Root reviewed every
+assertion and route. Pint and diff checks pass. These API tests establish the
+authenticated response contract; they do not prove browser-cookie or bearer-token
+authentication end to end. The current User lacks a token trait and stateful API
+middleware is not enabled; that remains part of the pending authentication
+decision. Commit title: `test: align event and location fixtures with active contracts`.

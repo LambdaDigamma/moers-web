@@ -3,9 +3,9 @@
 use Database\Factories\UserFactory;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Laravel\Sanctum\Sanctum;
 use Modules\Locations\Models\Location;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
@@ -14,7 +14,7 @@ beforeEach(function () {
 });
 
 test('authenticated locations api responses include header media collections', function () {
-    Sanctum::actingAs(UserFactory::new()->create());
+    actingAs(UserFactory::new()->create(), 'web');
 
     $location = Location::factory()->create([
         'name' => ['en' => 'Festivalhalle'],
@@ -39,9 +39,13 @@ test('authenticated locations api responses include header media collections', f
 });
 
 test('authenticated locations api is read only', function () {
-    Sanctum::actingAs(UserFactory::new()->create());
+    actingAs(UserFactory::new()->create(), 'web');
 
     postJson('/api/v1/locations', [
         'name' => 'Festivalhalle',
     ])->assertStatus(405);
+});
+
+test('guests cannot access the locations api', function () {
+    getJson(route('api.locations.index'))->assertUnauthorized();
 });

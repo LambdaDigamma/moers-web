@@ -204,7 +204,7 @@ test('admin users do not persist location changes when media sync fails', functi
 
     $location->refresh();
 
-    expect($location->name)->toBe('Festivalhalle')
+    expect($location->getTranslations('name'))->toBe(['en' => 'Festivalhalle'])
         ->and((float) $location->lat)->toBe(51.451);
 });
 
