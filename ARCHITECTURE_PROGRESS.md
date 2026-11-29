@@ -77,7 +77,7 @@ commits when this makes review easier.
 | D04 | Organisation matching convergence | Awaiting confirmation | Match semantics and migration examples |
 | D05 | Routed scaffold endpoint retirement | Awaiting confirmation | External client usage evidence |
 | D06 | Mediathek command intended output | Awaiting confirmation | Product/import contract |
-| C01 | Organisation event cache includes page and locale | Needs focused evidence | Paginator and language isolation; current consumer contract |
+| C01 | Organisation event cache includes page context | Complete | Both page orders and cached language switching; existing envelope |
 | C02 | Waste pickup projection duplication and cuttings field mismatch | Needs focused evidence | All five waste types, sorted output, stored/imported field names |
 | C03 | Radio error/input boundary and live test | Needs focused evidence | Injectable input, failure status and retained CLI contract |
 
@@ -290,3 +290,18 @@ regeneration. Independent review found no remaining caller of the deleted types
 or formatter. Existing generator output semantics remain authoritative; no
 handwritten declarations remain in the generated file. Commit title:
 `refactor(types): generate frontend contracts from canonical PHP sources`.
+
+
+### C01: Organisation event cache respects pagination
+
+The cache key now includes the resolved page and passes that same page into the
+query. The 500-event limit and 120-second TTL remain unchanged. Cached models
+already serialize in the current locale; both language orders proved that no
+locale key is needed. Replaced the empty EventCollection forwarding class with
+the framework ResourceCollection.
+
+Both page-order cases failed before the fix with 501 events. All 5 cases now
+pass with 88 assertions, including exact pagination envelopes, language switching
+on cached data, visibility scopes and place data. Root reviewed the key/query
+agreement and response compatibility. Pint and diff checks pass. Commit title:
+`fix(events): isolate organisation event cache by page`.
