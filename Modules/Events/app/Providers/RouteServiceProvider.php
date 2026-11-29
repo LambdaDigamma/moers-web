@@ -10,11 +10,6 @@ class RouteServiceProvider extends ServiceProvider
 {
     protected string $name = 'Events';
 
-    public function boot(): void
-    {
-        parent::boot();
-    }
-
     public function map(): void
     {
         Route::bind('anyevent', function ($id) {

@@ -70,7 +70,7 @@ commits when this makes review easier.
 | T02 | Architecture guards and CI checks for established boundaries | Complete | Guard failures proved with deliberate mutations; local passing checks |
 | S01 | Remove unused runtime abstractions | Complete | Full symbol/caller scan, route check, relevant contracts |
 | S02 | Remove unused event formatter/track DTOs and shallow auth wrapper | Complete | Verify dynamic discovery, regenerate types, build |
-| S03 | Simplify generated module scaffold | Needs evidence | Baseline providers/routes/commands/config/views and publication paths |
+| S03 | Simplify generated module scaffold | Complete | Baseline providers/routes/commands/config/views and publication paths |
 | S04 | Single radio schedule owner | Complete | Exact five-minute schedule count; retain execution times |
 | D01 | News import cadence | Complete | Retain configurable cron; remove central hourly registration |
 | D02 | Domain cycle redesign | Awaiting confirmation | Relationship ownership and stored polymorphic type audit |
@@ -461,3 +461,22 @@ passes 3 tests with 20 assertions; the other 11 cases passed in the preceding
 combined run. Root reviewed the unchanged content assertions and the sequence
 order. Pint and diff checks pass. Commit title:
 `test: isolate feed fixtures and exercise repeated imports`.
+
+
+### S03: Keep only active module registration
+
+Removed empty command/schedule methods, inherited empty provides methods,
+parent-only route boot wrappers and dead config traversal. All seven module
+EventServiceProviders were also redundant: the installed Laravel base only
+discovers events when instantiated as the framework provider. The subclasses
+had empty listener maps and suppressed their only inherited registration. The
+application bootstrap already supplies the framework owner, so the seven
+registrations and classes are removed without a replacement layer.
+
+Final registration and schedule contracts pass 21 tests with 99 assertions.
+Exact before/after inventories match for 187 routes, 283 commands, 10 schedules
+(excluding next-run timestamps), 28 event groups and 41 listeners. The single
+email-verification listener remains. Config, views, publication paths and
+inclusive route binding tests pass. Root reviewed inherited behavior and final
+deletion scope. Pint and diff checks pass. Commit title:
+`refactor(modules): remove inactive provider scaffolds`.
