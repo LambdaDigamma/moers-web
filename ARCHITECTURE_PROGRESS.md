@@ -79,7 +79,7 @@ commits when this makes review easier.
 | D05 | Routed scaffold endpoint retirement | Awaiting confirmation | External client usage evidence |
 | D06 | Mediathek command intended output | Awaiting confirmation | Product/import contract |
 | C01 | Organisation event cache includes page context | Complete | Both page orders and cached language switching; existing envelope |
-| C02 | Waste pickup projection duplication and cuttings field mismatch | Needs focused evidence | All five waste types, sorted output, stored/imported field names |
+| C02 | Waste pickup projection duplication and cuttings field mismatch | Complete | All five waste types, sorted output, stored/imported field names |
 | C03 | Radio error/input boundary and live test | Complete | Injectable input, failure status and retained CLI contract |
 
 ## Verification results
@@ -351,3 +351,19 @@ checks pass 9 tests with 64 assertions, including summer/winter conversion, UID
 updates, empty feeds, data preservation, errors and API compatibility. Root
 reviewed the parser boundary and schedule union. Pint and diff checks pass.
 Commit title: `refactor(multimedia): own radio input and scheduling explicitly`.
+
+
+### C02: One waste pickup projection
+
+RubbishStreet remains the pickup owner. One five-type tour map and matching loop
+replace the five copied filter/map blocks. The cuttings type now reads the
+actual stored `cuttings_tour` field used by both CSV imports. Date ordering and
+the distinct V1, V2 and web response formats remain unchanged.
+
+All four new contracts failed on missing cuttings before the change. Final
+focused checks pass 14 tests with 110 assertions, covering all types, same-day
+order, comma-separated tours, today/past filtering, unmatched tours and both
+imports. Removed the old test that compared the API with the same model method
+it called; the new exact response tests replace that coverage. Root reviewed
+the mapping and retained ordering. Pint and diff checks pass. Commit title:
+`refactor(waste): project pickups from one tour mapping`.
