@@ -1,5 +1,5 @@
-import { type AppHeaderVariant } from '@/components/app-header';
-import AppLayoutTemplate from '@/layouts/app/app-header-layout';
+import { AppFooter } from '@/components/app-footer';
+import { AppHeader, type AppHeaderVariant } from '@/components/app-header';
 import { type BreadcrumbItem } from '@/types';
 import { type ReactNode } from 'react';
 
@@ -9,12 +9,15 @@ interface AppLayoutProps {
     headerVariant?: AppHeaderVariant;
 }
 
-export default ({ children, breadcrumbs, headerVariant, ...props }: AppLayoutProps) => (
-    <AppLayoutTemplate
-        breadcrumbs={breadcrumbs}
-        headerVariant={headerVariant}
-        {...props}
-    >
-        {children}
-    </AppLayoutTemplate>
-);
+export default function AppLayout({ children, breadcrumbs, headerVariant }: AppLayoutProps) {
+    return (
+        <div className="relative flex min-h-screen w-full flex-col">
+            <AppHeader
+                breadcrumbs={breadcrumbs}
+                variant={headerVariant}
+            />
+            <main className="bg-background flex w-full min-w-0 flex-1 flex-col">{children}</main>
+            <AppFooter />
+        </div>
+    );
+}

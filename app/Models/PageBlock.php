@@ -185,7 +185,7 @@ class PageBlock extends Model implements HasMedia
 
     public function toArray(): array
     {
-        $attributes = parent::toArray();
+        $attributes = $this->serializeTranslations(attributes: parent::toArray());
 
         return array_merge(
             $attributes,

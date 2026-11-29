@@ -1,21 +1,16 @@
 import { Button } from '@/components/ui/button';
 import { InputGroup } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { type RubbishStreet } from '@/types/waste';
 import { Combobox, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/react';
 import { router } from '@inertiajs/react';
 import { LoaderCircle, MapPinned, Search, Sparkles, X } from 'lucide-react';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 
-type RubbishStreetListItem = {
-    id: number;
-    name: string;
-    street_addition: string | null;
-};
-
 type RubbishStreetSearchProps = {
     initialQuery?: string;
-    initialResults?: RubbishStreetListItem[];
-    activeStreet?: RubbishStreetListItem | null;
+    initialResults?: RubbishStreet[];
+    activeStreet?: RubbishStreet | null;
     autoOpen?: boolean;
     className?: string;
 };
@@ -30,14 +25,14 @@ export function RubbishStreetSearch({
     className,
 }: RubbishStreetSearchProps) {
     const [query, setQuery] = useState(initialQuery);
-    const [selectedStreet, setSelectedStreet] = useState<RubbishStreetListItem | null>(activeStreet);
+    const [selectedStreet, setSelectedStreet] = useState<RubbishStreet | null>(activeStreet);
     const [results, setResults] = useState(initialResults.slice(0, maxVisibleResults));
     const [isLoading, setIsLoading] = useState(false);
     const [isOpen, setIsOpen] = useState(autoOpen && (initialQuery.trim() !== '' || initialResults.length > 0));
     const [hasStartedSearch, setHasStartedSearch] = useState(autoOpen);
     const abortControllerRef = useRef<AbortController | null>(null);
     const closeTimeoutRef = useRef<number | null>(null);
-    const activeOptionRef = useRef<RubbishStreetListItem | null>(null);
+    const activeOptionRef = useRef<RubbishStreet | null>(null);
     const trimmedQuery = query.trim();
     const firstResult = results[0] ?? null;
     const showResults = isOpen && (trimmedQuery !== '' || isLoading || results.length > 0);
@@ -76,7 +71,7 @@ export function RubbishStreetSearch({
                         throw new Error('Unable to load streets');
                     }
 
-                    const payload = (await response.json()) as { data?: RubbishStreetListItem[] };
+                    const payload = (await response.json()) as { data?: RubbishStreet[] };
 
                     setResults((payload.data ?? []).slice(0, maxVisibleResults));
                     setIsOpen(true);
@@ -101,7 +96,7 @@ export function RubbishStreetSearch({
         };
     }, [hasStartedSearch, trimmedQuery]);
 
-    const navigateToStreet = (street: RubbishStreetListItem) => {
+    const navigateToStreet = (street: RubbishStreet) => {
         setSelectedStreet(street);
         setIsOpen(false);
         router.visit(`/abfallkalender/${street.id}`);
@@ -171,7 +166,7 @@ export function RubbishStreetSearch({
                                                 data-slot="icon"
                                                 className="size-5"
                                             />
-                                            <ComboboxInput<RubbishStreetListItem | null>
+                                            <ComboboxInput<RubbishStreet | null>
                                                 autoFocus={autoOpen}
                                                 displayValue={(street) => street?.name ?? ''}
                                                 onChange={(event) => {

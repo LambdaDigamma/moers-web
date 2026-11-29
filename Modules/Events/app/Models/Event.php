@@ -104,8 +104,13 @@ class Event extends Model implements HasMedia
 
     protected static function booted(): void
     {
-        static::saving(function (self $event) {
-            $event->end_date = self::normalizeEndDate($event->start_date, $event->end_date);
+        static::saving(function (self $event): void {
+            $attributes = $event->getAttributes();
+
+            $event->end_date = self::normalizeEndDate(
+                start_date: $event->castAttribute(key: 'start_date', value: $attributes['start_date'] ?? null),
+                end_date: $event->castAttribute(key: 'end_date', value: $attributes['end_date'] ?? null),
+            );
         });
 
         static::archived(function ($event) {

@@ -8,8 +8,6 @@ use Modules\Events\Console\Commands\LoadInstagramPosts;
 use Modules\Events\Console\Commands\LoadMoersEvents;
 use Modules\Events\Console\Commands\LoadMoersFestivalEvents;
 use Nwidart\Modules\Traits\PathNamespace;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
 
 class EventsServiceProvider extends ServiceProvider
 {
@@ -25,7 +23,6 @@ class EventsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerCommands();
-        $this->registerCommandSchedules();
         $this->registerTranslations();
         $this->registerConfig();
         $this->registerViews();
@@ -37,7 +34,6 @@ class EventsServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->register(EventServiceProvider::class);
         $this->app->register(RouteServiceProvider::class);
     }
 
@@ -51,17 +47,6 @@ class EventsServiceProvider extends ServiceProvider
             LoadMoersFestivalEvents::class,
             LoadInstagramPosts::class,
         ]);
-    }
-
-    /**
-     * Register command Schedules.
-     */
-    protected function registerCommandSchedules(): void
-    {
-        // $this->app->booted(function () {
-        //     $schedule = $this->app->make(Schedule::class);
-        //     $schedule->command('inspire')->hourly();
-        // });
     }
 
     /**
@@ -87,21 +72,6 @@ class EventsServiceProvider extends ServiceProvider
     {
         $configPath = module_path($this->name, 'config/config.php');
         $this->mergeConfigFrom($configPath, 'events');
-
-        //        if (is_dir($configPath)) {
-        //            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($configPath));
-        //
-        //            foreach ($iterator as $file) {
-        //                if ($file->isFile() && $file->getExtension() === 'php') {
-        //                    $relativePath = str_replace($configPath.DIRECTORY_SEPARATOR, '', $file->getPathname());
-        //                    $configKey = $this->nameLower.'.'.str_replace([DIRECTORY_SEPARATOR, '.php'], ['.', ''], $relativePath);
-        //                    $key = ($relativePath === 'config.php') ? $this->nameLower : $configKey;
-        //
-        //                    $this->publishes([$file->getPathname() => config_path($relativePath)], 'config');
-        //                    $this->mergeConfigFrom($file->getPathname(), $key);
-        //                }
-        //            }
-        //        }
     }
 
     /**
@@ -118,14 +88,6 @@ class EventsServiceProvider extends ServiceProvider
 
         $componentNamespace = $this->module_namespace($this->name, $this->app_path(config('modules.paths.generator.component-class.path')));
         Blade::componentNamespace($componentNamespace, $this->nameLower);
-    }
-
-    /**
-     * Get the services provided by the provider.
-     */
-    public function provides(): array
-    {
-        return [];
     }
 
     private function getPublishableViewPaths(): array

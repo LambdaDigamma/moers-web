@@ -38,7 +38,32 @@ export default [
         },
     },
     {
-        ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'tailwind.config.js'],
+        ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'tailwind.config.js', 'resources/js/types/generated.d.ts'],
     },
-    prettier, // Turn off all rules that might conflict with Prettier
+    {
+        files: ['resources/js/types/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        {
+                            group: [
+                                '@/components/**',
+                                '@/pages/**',
+                                '@/layouts/**',
+                                '@/hooks/**',
+                                '**/components/**',
+                                '**/pages/**',
+                                '**/layouts/**',
+                                '**/hooks/**',
+                            ],
+                            message: 'Shared contracts must not depend on UI components, pages, layouts or hooks.',
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    prettier,
 ];

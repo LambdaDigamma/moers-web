@@ -17,26 +17,19 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { usePrimaryRubbishStreet } from '@/hooks/use-primary-rubbish-street';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
+import { rubbishPickupMeta } from '@/lib/waste';
+import { type RubbishPickup, type RubbishStreet } from '@/types/waste';
 import { Link } from '@inertiajs/react';
-import { CalendarPlus, ChevronLeft, ChevronRight, Download, FileText, Leaf, Recycle, Star, Trash2 } from 'lucide-react';
+import { CalendarPlus, ChevronLeft, ChevronRight, Download, Star, Trash2 } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
-
-type PickupItem = {
-    date: string;
-    type: 'organic' | 'paper' | 'residual' | 'plastic' | 'cuttings';
-};
 
 type PickupGroup = {
     date: string;
-    items: PickupItem[];
+    items: RubbishPickup[];
 };
 
 type RubbishShowProps = {
-    street: {
-        id: number;
-        name: string;
-        street_addition: string | null;
-    };
+    street: RubbishStreet;
     pickupGroups: PickupGroup[];
     downloads: {
         pdf_download_url: string;
@@ -51,47 +44,6 @@ type RubbishShowProps = {
 };
 
 const weekdayLabels = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-
-const pickupMeta: Record<
-    PickupItem['type'],
-    {
-        badgeClass: string;
-        dotClass: string;
-        icon: typeof Trash2;
-        label: string;
-    }
-> = {
-    residual: {
-        label: 'Restmüll',
-        icon: Trash2,
-        badgeClass: 'bg-waste-residual text-background',
-        dotClass: 'bg-waste-residual',
-    },
-    organic: {
-        label: 'Biotonne',
-        icon: Leaf,
-        badgeClass: 'bg-waste-organic/10 text-waste-organic',
-        dotClass: 'bg-waste-organic',
-    },
-    paper: {
-        label: 'Papier',
-        icon: FileText,
-        badgeClass: 'bg-waste-paper/10 text-waste-paper',
-        dotClass: 'bg-waste-paper',
-    },
-    plastic: {
-        label: 'Gelber Sack',
-        icon: Recycle,
-        badgeClass: 'bg-waste-plastic/20 text-foreground',
-        dotClass: 'bg-waste-plastic',
-    },
-    cuttings: {
-        label: 'Grünschnitt',
-        icon: Leaf,
-        badgeClass: 'bg-waste-cuttings/10 text-waste-cuttings',
-        dotClass: 'bg-waste-cuttings',
-    },
-};
 
 function formatLongDate(date: string): string {
     return new Intl.DateTimeFormat('de-DE', {
@@ -361,11 +313,11 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
                                                                 key={`${group.date}-${item.type}-${index}`}
                                                                 className={cn(
                                                                     'rounded-full px-3 py-1 text-xs font-semibold',
-                                                                    pickupMeta[item.type].badgeClass,
+                                                                    rubbishPickupMeta[item.type].badgeClassName,
                                                                 )}
                                                             >
                                                                 <Trash2 className="mr-1.5 size-3" />
-                                                                {pickupMeta[item.type].label}
+                                                                {rubbishPickupMeta[item.type].calendarLabel ?? rubbishPickupMeta[item.type].label}
                                                             </Badge>
                                                         ))}
                                                     </div>
@@ -420,7 +372,10 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
                                                                     {dayItems.slice(0, 3).map((item, index) => (
                                                                         <span
                                                                             key={`${key}-${item.type}-${index}`}
-                                                                            className={cn('size-1.5 rounded-full', pickupMeta[item.type].dotClass)}
+                                                                            className={cn(
+                                                                                'size-1.5 rounded-full',
+                                                                                rubbishPickupMeta[item.type].dotClassName,
+                                                                            )}
                                                                         />
                                                                     ))}
                                                                 </div>
@@ -448,10 +403,11 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
                                                                                     key={`${key}-${item.type}-${index}`}
                                                                                     className={cn(
                                                                                         'rounded-full px-2.5 py-1 text-[11px] font-medium',
-                                                                                        pickupMeta[item.type].badgeClass,
+                                                                                        rubbishPickupMeta[item.type].badgeClassName,
                                                                                     )}
                                                                                 >
-                                                                                    {pickupMeta[item.type].label}
+                                                                                    {rubbishPickupMeta[item.type].calendarLabel ??
+                                                                                        rubbishPickupMeta[item.type].label}
                                                                                 </Badge>
                                                                             ))}
                                                                         </div>

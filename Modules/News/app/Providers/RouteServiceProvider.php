@@ -12,16 +12,6 @@ class RouteServiceProvider extends ServiceProvider
     protected string $name = 'News';
 
     /**
-     * Called before routes are registered.
-     *
-     * Register any model bindings or pattern based filters.
-     */
-    public function boot(): void
-    {
-        parent::boot();
-    }
-
-    /**
      * Define the routes for the application.
      */
     public function map(): void
@@ -34,7 +24,6 @@ class RouteServiceProvider extends ServiceProvider
 
         Route::bind('anypost', function ($id) {
             return Post::query()
-//                ->with(['page', 'page.blocks'])
                 ->withNotPublished()
                 ->withTrashed()
                 ->withArchived()

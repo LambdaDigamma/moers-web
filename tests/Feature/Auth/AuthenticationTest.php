@@ -2,13 +2,20 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
 test('login screen can be rendered', function () {
     $response = $this->get('/login');
 
-    $response->assertStatus(200);
+    $response
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/login')
+            ->where('name', config('app.name'))
+            ->where('auth.user', null)
+            ->where('ziggy.location', route('login')));
 });
 
 test('users can authenticate using the login screen', function () {
@@ -21,6 +28,16 @@ test('users can authenticate using the login screen', function () {
 
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard', absolute: false));
+
+    $this->get(route('dashboard'))
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->where('name', config('app.name'))
+            ->where('auth.user.id', $user->id)
+            ->where('auth.user.name', $user->name)
+            ->where('auth.user.email', $user->email)
+            ->where('ziggy.location', route('dashboard')));
 });
 
 test('users can not authenticate with invalid password', function () {

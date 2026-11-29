@@ -1,8 +1,10 @@
 import { DefaultContainer } from '@/components/default-container';
 import { HeroStatCard } from '@/components/hero-stat-card';
 import { usePrimaryRubbishStreet } from '@/hooks/use-primary-rubbish-street';
-import { rubbishPickupMeta, useRubbishPickups } from '@/hooks/use-rubbish-pickups';
+import { useRubbishPickups } from '@/hooks/use-rubbish-pickups';
 import { formatDate, formatRelativeDay, formatTime } from '@/lib/date-format';
+import { getParkingAvailability } from '@/lib/parking';
+import { rubbishPickupMeta } from '@/lib/waste';
 import { type HomeParkingArea, type HomeStats } from '@/types/home';
 import { Link } from '@inertiajs/react';
 import { CalendarRange, CircleParking, Search, Trash2 } from 'lucide-react';
@@ -66,14 +68,14 @@ function ParkingStatCard({ parkingAreas }: { parkingAreas: HomeParkingArea[] }) 
         );
     }
 
-    const freeSpaces = Math.max(0, featuredArea.capacity - (featuredArea.occupied ?? 0));
+    const { freeSpaces } = getParkingAvailability(featuredArea);
     const updatedAt = featuredArea.updated_at ? ` · aktualisiert ${formatTime(featuredArea.updated_at)}` : '';
 
     return (
         <HeroStatCard
             icon={CircleParking}
             label={`Parkhaus ${featuredArea.name} · Live`}
-            value={`${freeSpaces} frei`}
+            value={`${freeSpaces ?? '–'} frei`}
             caption={`von ${featuredArea.capacity} Plätzen${updatedAt}`}
             href={route('parking-areas.show', [featuredArea.slug])}
         />

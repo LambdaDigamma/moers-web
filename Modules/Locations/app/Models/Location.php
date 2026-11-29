@@ -88,6 +88,14 @@ class Location extends Model implements HasMedia
             ->nonQueued();
     }
 
+    public function formattedAddress(): string
+    {
+        return collect([
+            trim(implode(' ', array_filter([$this->street_name, $this->street_number]))),
+            trim(implode(' ', array_filter([$this->postalcode, $this->postal_town]))),
+        ])->filter()->implode(', ');
+    }
+
     public function jsonLd(): array
     {
         return [

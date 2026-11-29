@@ -193,10 +193,7 @@ class LocationsController extends Controller
     private function serializedLocation(Location $location): array
     {
         $payload = $location->toArray();
-        $payload['address'] = collect([
-            trim(implode(' ', array_filter([$location->street_name, $location->street_number]))),
-            trim(implode(' ', array_filter([$location->postalcode, $location->postal_town]))),
-        ])->filter()->implode(', ');
+        $payload['address'] = $location->formattedAddress();
 
         return $payload;
     }

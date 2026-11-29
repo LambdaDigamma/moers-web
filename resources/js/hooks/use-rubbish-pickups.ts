@@ -1,19 +1,5 @@
+import { type RubbishPickup } from '@/types/waste';
 import { useEffect, useState } from 'react';
-
-export type RubbishPickupType = 'organic' | 'paper' | 'residual' | 'plastic' | 'cuttings';
-
-export type RubbishPickup = {
-    date: string;
-    type: RubbishPickupType;
-};
-
-export const rubbishPickupMeta: Record<RubbishPickupType, { label: string; dotClassName: string }> = {
-    residual: { label: 'Restmüll', dotClassName: 'bg-waste-residual' },
-    organic: { label: 'Bioabfall', dotClassName: 'bg-waste-organic' },
-    paper: { label: 'Papier', dotClassName: 'bg-waste-paper' },
-    plastic: { label: 'Gelber Sack', dotClassName: 'bg-waste-plastic' },
-    cuttings: { label: 'Grünschnitt', dotClassName: 'bg-waste-cuttings' },
-};
 
 export function useRubbishPickups(streetId: number | null, limit = 4) {
     const [pickups, setPickups] = useState<RubbishPickup[]>([]);

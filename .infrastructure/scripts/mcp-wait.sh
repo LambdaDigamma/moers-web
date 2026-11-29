@@ -25,8 +25,10 @@ while [ "$attempt" -lt "$MAX_RETRIES" ]; do
     fi
 
     attempt=$((attempt + 1))
-    echo "mcp-wait: attempt $attempt/$MAX_RETRIES failed (exit $exit_code), retrying in ${SLEEP_SECONDS}s..." >&2
-    sleep "$SLEEP_SECONDS"
+    if [ "$attempt" -lt "$MAX_RETRIES" ]; then
+        echo "mcp-wait: attempt $attempt/$MAX_RETRIES failed (exit $exit_code), retrying in ${SLEEP_SECONDS}s..." >&2
+        sleep "$SLEEP_SECONDS"
+    fi
 done
 
 echo "mcp-wait: gave up after $MAX_RETRIES attempts: $*" >&2

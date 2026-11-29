@@ -6,7 +6,5 @@ interface Blockable
 {
     public static function typeIdentifier();
 
-    public function mediaCollectionRules();
-
-    public static function mediaCollectionNames();
+    public static function mediaCollectionNames(): array;
 }

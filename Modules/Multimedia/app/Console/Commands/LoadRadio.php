@@ -5,6 +5,7 @@ namespace Modules\Multimedia\Console\Commands;
 use ICal\ICal;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Modules\Multimedia\Models\RadioBroadcast;
 
 class LoadRadio extends Command
@@ -13,20 +14,24 @@ class LoadRadio extends Command
 
     protected $description = 'Loads radio broadcasts';
 
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
     public function handle(): int
     {
         try {
             $this->info('Loading radio broadcasts...');
 
             $nextYear = Carbon::now()->addYear()->year;
-            $cal = new ICal("http://www.buergerfunk-moers.de/events/?ical=1&tribe_display=custom&end_date={$nextYear}", [
+            $calendar = Http::get("http://www.buergerfunk-moers.de/events/?ical=1&tribe_display=custom&end_date={$nextYear}")
+                ->throw()
+                ->body();
+
+            $cal = new ICal(options: [
                 'defaultTimeZone' => 'UTC',
             ]);
+            $cal->initString($calendar);
+
+            if (! isset($cal->cal['VCALENDAR'])) {
+                throw new \UnexpectedValueException('The radio feed is not a valid iCalendar document.');
+            }
 
             $this->info('Found '.count($cal->events()).' upcoming or previous broadcasts.');
 
@@ -55,8 +60,10 @@ class LoadRadio extends Command
 
         } catch (\Exception $e) {
             $this->error($e->getMessage());
+
+            return self::FAILURE;
         }
 
-        return 0;
+        return self::SUCCESS;
     }
 }

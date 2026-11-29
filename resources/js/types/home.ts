@@ -1,4 +1,4 @@
-import { type ParkingAreaSummary } from '@/components/parking-overview-card';
+import { type ParkingAreaSummary } from '@/types/parking';
 
 export type HomeStats = {
     upcoming_events: number;

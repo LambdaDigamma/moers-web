@@ -13,7 +13,7 @@ class SyncPostPageContent
     private const BODY_BLOCK_TYPE = 'tiptap-text';
 
     private const LEGACY_BODY_BLOCK_TYPES = [
-        'tiptap-text',
+        self::BODY_BLOCK_TYPE,
         'tip-tap-text',
     ];
 
@@ -42,6 +42,49 @@ class SyncPostPageContent
         $block->setTranslation('data', $locale, $data);
         $block->published_at = $post->published_at;
         $block->save();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function readDocument(Post $post): array
+    {
+        $block = $this->findPage($post->page_id)?->blocks()
+            ->withNotPublished()
+            ->withExpired()
+            ->withHidden()
+            ->withTrashed()
+            ->whereIn('type', self::LEGACY_BODY_BLOCK_TYPES)
+            ->get()
+            ->sortBy('order')
+            ->first();
+
+        if ($block === null) {
+            return $this->emptyDocument();
+        }
+
+        $data = $block->getTranslation('data', app()->getLocale(), false);
+
+        if (! is_array($data) || ! is_array($data['text'] ?? null)) {
+            return $this->emptyDocument();
+        }
+
+        return $data['text'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function emptyDocument(): array
+    {
+        return [
+            'type' => 'doc',
+            'content' => [
+                [
+                    'type' => 'paragraph',
+                ],
+            ],
+        ];
     }
 
     public function syncPublication(Post $post): void
@@ -139,14 +182,7 @@ class SyncPostPageContent
             return $document;
         }
 
-        return [
-            'type' => 'doc',
-            'content' => [
-                [
-                    'type' => 'paragraph',
-                ],
-            ],
-        ];
+        return $this->emptyDocument();
     }
 
     /**

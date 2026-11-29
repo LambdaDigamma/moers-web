@@ -8,7 +8,7 @@ test('authenticated user can store an event', function () {
 
     $this
         ->actingAs(UserFactory::new()->create())
-        ->post(route('admin.events.store'), [
+        ->post(route('events.store'), [
             'name' => 'New Name',
             'description' => 'An optional description',
         ])
@@ -24,7 +24,7 @@ test('authenticated user can store an event json', function () {
 
     $this
         ->actingAs(UserFactory::new()->create())
-        ->postJson(route('admin.events.store'), [
+        ->postJson(route('events.store'), [
             'name' => 'New Name',
             'description' => 'An optional description',
         ])

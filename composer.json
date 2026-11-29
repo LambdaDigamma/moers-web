@@ -105,9 +105,6 @@
         ],
         "pest": [
             "./vendor/bin/pest"
-        ],
-        "stan": [
-            "./vendor/bin/phpstan analyse"
         ]
     },
     "extra": {

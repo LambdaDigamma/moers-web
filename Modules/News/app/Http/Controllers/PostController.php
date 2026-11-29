@@ -56,12 +56,12 @@ class PostController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(SyncPostPageContent $syncPostPageContent): Response
     {
         return inertia('posts/edit-post', [
             'post' => null,
             'availableFeeds' => $this->availableFeeds(),
-            'initialContent' => $this->emptyDocument(),
+            'initialContent' => $syncPostPageContent->emptyDocument(),
         ]);
     }
 
@@ -84,26 +84,14 @@ class PostController extends Controller
             ->with('success', 'Der Post wurde erstellt.');
     }
 
-    public function edit(Post $anypost): Response
+    public function edit(Post $anypost, SyncPostPageContent $syncPostPageContent): Response
     {
-        $anypost->load([
-            'feeds',
-            'media',
-            'page' => fn ($query) => $query
-                ->withNotPublished()
-                ->withArchived()
-                ->withTrashed()
-                ->with(['blocks' => fn ($query) => $query
-                    ->withNotPublished()
-                    ->withExpired()
-                    ->withHidden()
-                    ->withTrashed()]),
-        ]);
+        $anypost->load(['feeds', 'media']);
 
         return inertia('posts/edit-post', [
             'post' => $this->editablePost($anypost),
             'availableFeeds' => $this->availableFeeds(),
-            'initialContent' => $this->postContent($anypost),
+            'initialContent' => $syncPostPageContent->readDocument(post: $anypost),
         ]);
     }
 
@@ -214,45 +202,6 @@ class PostController extends Controller
                 'identifier' => $feed->identifier,
             ])
             ->all();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function postContent(Post $post): array
-    {
-        $locale = app()->getLocale();
-        $block = $post->page?->blocks
-            ->whereIn('type', ['tiptap-text', 'tip-tap-text'])
-            ->sortBy('order')
-            ->first();
-
-        if ($block === null) {
-            return $this->emptyDocument();
-        }
-
-        $data = $block->getTranslation('data', $locale, false);
-
-        if (! is_array($data) || ! is_array($data['text'] ?? null)) {
-            return $this->emptyDocument();
-        }
-
-        return $data['text'];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function emptyDocument(): array
-    {
-        return [
-            'type' => 'doc',
-            'content' => [
-                [
-                    'type' => 'paragraph',
-                ],
-            ],
-        ];
     }
 
     /**

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -386,15 +387,21 @@ it('keeps existing structured Moers event data when related resources fail', fun
 
     Http::preventStrayRequests();
     Http::fake([
-        $eventHref => Http::response(moersJsonApiDocument(moersEventResource([
+        $eventHref => Http::sequence()->push(moersJsonApiDocument(moersEventResource([
             'relationships' => [
                 'field_evt_media_venue_ref' => moersRelationship($venueHref),
                 'field_evt_media_organizer_ref' => moersRelationship($organizerHref),
                 'field_nsf_content_ref' => moersRelationship($contentHref, true),
                 'field_evt_type_ref' => moersRelationship($typeHref, true),
             ],
+        ])), 200, moersJsonApiHeaders())->push(moersJsonApiDocument(moersEventResource([
+            'relationships' => [
+                'field_evt_media_venue_ref' => moersRelationship($venueHref),
+                'field_evt_media_organizer_ref' => moersRelationship($organizerHref),
+                'field_evt_type_ref' => moersRelationship($typeHref, true),
+            ],
         ])), 200, moersJsonApiHeaders()),
-        $venueHref => Http::response(moersJsonApiDocument(moersAddressResource([
+        $venueHref => Http::sequence()->push(moersJsonApiDocument(moersAddressResource([
             'id' => 'venue-1',
             'name' => 'Markt 1-3, 47445 Moers',
             'field_add_address' => [
@@ -408,8 +415,8 @@ it('keeps existing structured Moers event data when related resources fail', fun
                 'lat' => 51.489071,
                 'lon' => 6.601121,
             ],
-        ])), 200, moersJsonApiHeaders()),
-        $organizerHref => Http::response(moersJsonApiDocument(moersCompanyResource([
+        ])), 200, moersJsonApiHeaders())->push([], 503, moersJsonApiHeaders()),
+        $organizerHref => Http::sequence()->push(moersJsonApiDocument(moersCompanyResource([
             'id' => 'organizer-1',
             'name' => 'WMV Märkte & Mehr UG',
             'field_com_company' => 'WMV Märkte & Mehr UG',
@@ -419,7 +426,7 @@ it('keeps existing structured Moers event data when related resources fail', fun
             'relationships' => [
                 'field_msf_address_ref' => moersRelationship($organizerAddressHref),
             ],
-        ])), 200, moersJsonApiHeaders()),
+        ])), 200, moersJsonApiHeaders())->push([], 503, moersJsonApiHeaders()),
         $organizerAddressHref => Http::response(moersJsonApiDocument(moersAddressResource([
             'id' => 'organizer-address-1',
             'name' => 'Hooghe Weg 2, 47906 Kempen',
@@ -441,7 +448,7 @@ it('keeps existing structured Moers event data when related resources fail', fun
                 ],
             ],
         ]), 200, moersJsonApiHeaders()),
-        $typeHref => Http::response(moersJsonApiDocument([
+        $typeHref => Http::sequence()->push(moersJsonApiDocument([
             [
                 'type' => 'taxonomy_term--type_of_events',
                 'id' => 'type-1',
@@ -449,7 +456,7 @@ it('keeps existing structured Moers event data when related resources fail', fun
                     'name' => 'Maerkte',
                 ],
             ],
-        ]), 200, moersJsonApiHeaders()),
+        ]), 200, moersJsonApiHeaders())->push([], 503, moersJsonApiHeaders()),
         'https://moers.de/veranstaltungen/troedelmarkt-repelen-6' => Http::response(
             '<html><body><main><h1>Trödelmarkt Repelen</h1><p>Event details</p></main></body></html>',
             200,
@@ -464,24 +471,13 @@ it('keeps existing structured Moers event data when related resources fail', fun
     $event->extras = $event->extras->merge(['custom' => 'bleibt']);
     $event->save();
 
-    Http::fake([
-        $eventHref => Http::response(moersJsonApiDocument(moersEventResource([
-            'relationships' => [
-                'field_evt_media_venue_ref' => moersRelationship($venueHref),
-                'field_evt_media_organizer_ref' => moersRelationship($organizerHref),
-                'field_evt_type_ref' => moersRelationship($typeHref, true),
-            ],
-        ])), 200, moersJsonApiHeaders()),
-        $venueHref => Http::response([], 503, moersJsonApiHeaders()),
-        $organizerHref => Http::response([], 503, moersJsonApiHeaders()),
-        $typeHref => Http::response([], 503, moersJsonApiHeaders()),
-        'https://moers.de/veranstaltungen/troedelmarkt-repelen-6' => Http::response(
-            '<html><body><main><h1>Trödelmarkt Repelen</h1><p>Event details</p></main></body></html>',
-            200,
-        ),
-    ]);
-
     (new LoadMoersEvent($eventHref))->handle();
+
+    Http::assertSequencesAreEmpty();
+
+    foreach ([$venueHref, $organizerHref, $typeHref] as $failedHref) {
+        Http::assertSent(fn (Request $request, Response $response): bool => $request->url() === $failedHref && $response->status() === 503);
+    }
 
     $event->refresh();
 

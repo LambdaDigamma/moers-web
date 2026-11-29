@@ -5,6 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { getParkingAvailability, isParkingAlmostFull } from '@/lib/parking';
+import { type ParkingAreaSummary } from '@/types/parking';
 import { Link } from '@inertiajs/react';
 import {
     CategoryScale,
@@ -24,7 +26,6 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, ExternalLink, Info, MapPin, Navigation, TrendingUp } from 'lucide-react';
 import { ReactNode, useMemo } from 'react';
 import { Line } from 'react-chartjs-2';
-import ParkingArea = Modules.Parking.Data.ParkingArea;
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Filler);
 
@@ -35,7 +36,7 @@ interface OccupancyData {
 }
 
 interface Props {
-    parkingArea: ParkingArea;
+    parkingArea: ParkingAreaSummary;
     pastOccupancy: OccupancyData[];
     imageUrl: string | null;
     googleMapsUrl: string | null;
@@ -44,15 +45,9 @@ interface Props {
 }
 
 const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat, lng }: Props) => {
-    const freeSites = useMemo(() => {
-        if (parkingArea.capacity === null || parkingArea.occupied === null) return null;
-        return Math.max(0, parkingArea.capacity - parkingArea.occupied);
-    }, [parkingArea]);
-
-    const occupancyPercentage = useMemo(() => {
-        if (!parkingArea.capacity || parkingArea.occupied === null) return 0;
-        return Math.min(100, Math.round((parkingArea.occupied / parkingArea.capacity) * 100));
-    }, [parkingArea]);
+    const { freeSpaces: freeSites, occupancyPercentage } = getParkingAvailability(parkingArea);
+    const roundedOccupancy = occupancyPercentage === null ? null : Math.round(occupancyPercentage);
+    const almostFull = isParkingAlmostFull(roundedOccupancy);
 
     const chartData = useMemo<ChartData<'line'>>(() => {
         const labels = pastOccupancy.map((d) => `${String(d.hour).padStart(2, '0')}:00`);
@@ -224,7 +219,7 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                                                         cx="50"
                                                         cy="50"
                                                         initial={{ strokeDasharray: '0 277' }}
-                                                        animate={{ strokeDasharray: `${(occupancyPercentage * 277) / 100} 277` }}
+                                                        animate={{ strokeDasharray: `${((roundedOccupancy ?? 0) * 277) / 100} 277` }}
                                                         transition={{ duration: 1, ease: 'easeOut' }}
                                                         style={{ transform: 'rotate(-90deg)', transformOrigin: '50% 50%' }}
                                                     />
@@ -252,15 +247,15 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                                         <div className="mt-4 space-y-2 border-t border-zinc-50 pt-4 dark:border-white/5">
                                             <div className="flex items-center justify-between text-xs font-semibold">
                                                 <span className="tracking-wider text-zinc-400 uppercase">Auslastung</span>
-                                                <span className={occupancyPercentage > 90 ? 'text-warning' : 'text-foreground'}>
-                                                    {occupancyPercentage}%
+                                                <span className={almostFull ? 'text-warning' : 'text-foreground'}>
+                                                    {roundedOccupancy === null ? '—' : `${roundedOccupancy}%`}
                                                 </span>
                                             </div>
                                             <div className="bg-secondary h-1.5 w-full overflow-hidden rounded-full">
                                                 <motion.div
-                                                    className={`h-full ${occupancyPercentage > 90 ? 'bg-warning' : 'bg-foreground'}`}
+                                                    className={`h-full ${almostFull ? 'bg-warning' : 'bg-foreground'}`}
                                                     initial={{ width: 0 }}
-                                                    animate={{ width: `${occupancyPercentage}%` }}
+                                                    animate={{ width: `${roundedOccupancy ?? 0}%` }}
                                                     transition={{ duration: 0.8 }}
                                                 />
                                             </div>

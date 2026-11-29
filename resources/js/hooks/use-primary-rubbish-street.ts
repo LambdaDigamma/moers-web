@@ -1,14 +1,9 @@
+import { type RubbishStreet } from '@/types/waste';
 import { useEffect, useState } from 'react';
-
-export type PrimaryRubbishStreet = {
-    id: number;
-    name: string;
-    street_addition: string | null;
-};
 
 const storageKey = 'primary-rubbish-street';
 
-const readPrimaryRubbishStreet = (): PrimaryRubbishStreet | null => {
+const readPrimaryRubbishStreet = (): RubbishStreet | null => {
     if (typeof window === 'undefined') {
         return null;
     }
@@ -20,7 +15,7 @@ const readPrimaryRubbishStreet = (): PrimaryRubbishStreet | null => {
     }
 
     try {
-        return JSON.parse(rawValue) as PrimaryRubbishStreet;
+        return JSON.parse(rawValue) as RubbishStreet;
     } catch {
         window.localStorage.removeItem(storageKey);
 
@@ -29,7 +24,7 @@ const readPrimaryRubbishStreet = (): PrimaryRubbishStreet | null => {
 };
 
 export function usePrimaryRubbishStreet() {
-    const [primaryStreet, setPrimaryStreetState] = useState<PrimaryRubbishStreet | null>(null);
+    const [primaryStreet, setPrimaryStreetState] = useState<RubbishStreet | null>(null);
     const [isLoaded, setIsLoaded] = useState(false);
 
     useEffect(() => {
@@ -37,7 +32,7 @@ export function usePrimaryRubbishStreet() {
         setIsLoaded(true);
     }, []);
 
-    const setPrimaryStreet = (street: PrimaryRubbishStreet) => {
+    const setPrimaryStreet = (street: RubbishStreet) => {
         setPrimaryStreetState(street);
 
         if (typeof window !== 'undefined') {
