@@ -68,7 +68,7 @@ commits when this makes review easier.
 | T01 | Reproducible PHP-to-TS generation with correct Linux path casing | Complete | Parking type has no PHP source; regenerate and typecheck |
 | T02 | Architecture guards and CI checks for established boundaries | Ready after migrations | Guard failures proved with deliberate mutations; local passing checks |
 | S01 | Remove unused runtime abstractions | Ready | Full symbol/caller scan, route check, relevant contracts |
-| S02 | Remove unused event formatter/track DTOs and shallow auth wrapper | Ready | Verify dynamic discovery, regenerate types, build |
+| S02 | Remove unused event formatter/track DTOs and shallow auth wrapper | Complete | Verify dynamic discovery, regenerate types, build |
 | S03 | Simplify generated module scaffold | Needs evidence | Baseline providers/routes/commands/config/views and publication paths |
 | S04 | Single radio schedule owner | Ready after schedule baseline | Exact five-minute schedule count; retain execution times |
 | D01 | News import cadence | Approved: keep module configuration | Retain configurable cron; remove central hourly registration |
@@ -305,3 +305,18 @@ pass with 88 assertions, including exact pagination envelopes, language switchin
 on cached data, visibility scopes and place data. Root reviewed the key/query
 agreement and response compatibility. Pint and diff checks pass. Commit title:
 `fix(events): isolate organisation event cache by page`.
+
+
+### S02: Remove unused frontend scaffold and layout forwarding
+
+Removed the unused welcome/sidebar trees, old Echo bootstrap, orphan Ziggy
+output, unused time component and alternate auth scaffold. Public and auth
+layouts now contain their actual markup; all callers use these canonical layouts.
+Removed the unused random quote from shared props and its frontend type.
+
+Exact before/after rendered markup matched for the active layouts. Full
+TypeScript, focused lint/format, client and SSR build checks pass. Authentication
+checks pass 4 cases with 39 assertions, covering guest and authenticated shared
+props. Root checked imports, routes, active Echo setup and the final diff. No
+route or dependency changed. Commit title:
+`refactor(ui): remove unused scaffold and flatten active layouts`.
