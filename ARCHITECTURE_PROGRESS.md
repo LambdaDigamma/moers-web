@@ -445,3 +445,19 @@ The existing HomePage/PageBlock/PageBlockMedia/MediaUrl/generated-type set passe
 25 tests with 234 assertions. Root reviewed the removed source and discovery
 boundaries. Pint and diff checks pass. Commit title:
 `refactor(core): delete unused runtime scaffolds`.
+
+
+### T03c: Make feed and public-event fixtures deterministic
+
+Feed tests identify their created record instead of assuming the migration left
+an empty table. RSS tests require exactly the three configured/new feeds while
+preserving all pre-existing feed IDs. They query the translated external URL
+through its explicit German JSON key. Per-URL response sequences now exercise
+the second import's changed summary; repeated Http::fake calls had kept serving
+the first response. Public-event location fixtures include required coordinates.
+
+Fourteen unique cases are covered by the focused runs. The final RSS-only run
+passes 3 tests with 20 assertions; the other 11 cases passed in the preceding
+combined run. Root reviewed the unchanged content assertions and the sequence
+order. Pint and diff checks pass. Commit title:
+`test: isolate feed fixtures and exercise repeated imports`.

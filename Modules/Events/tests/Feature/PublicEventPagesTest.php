@@ -98,6 +98,8 @@ it('shows filtered public events with available filter options', function () {
         'street_name' => 'Kastell 3',
         'postalcode' => '47441',
         'postal_town' => 'Moers',
+        'lat' => 51.451,
+        'lng' => 6.628,
     ]);
 
     Event::factory()->published()->create([
