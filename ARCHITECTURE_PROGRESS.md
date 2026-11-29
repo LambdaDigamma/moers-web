@@ -55,7 +55,7 @@ commits when this makes review easier.
 | A01 | Record architecture, ownership, contracts, alternatives and task pool | Complete: c969838 | Check source references and links |
 | P01 | One parking history query/cache owner; retain endpoint envelopes | Complete | Both request orders, hourly aggregation/cutoff, empty history |
 | W01 | One waste street search scope across web/V1/V2 | Ready | German variants, year isolation, all-presence, envelopes and pagination |
-| E01 | Separate event stored-date normalization from metadata visibility | Ready | First save, hidden unrelated save, invalid end, public serialization |
+| E01 | Separate event stored-date normalization from metadata visibility | Complete | First save, hidden unrelated save, invalid end, public serialization |
 | E02 | Reuse shared controller base and ticket translation serializer | Ready | Existing event/admin/API and ticket contracts, locale cases |
 | L01 | Location owns formatted address | Ready | Complete/partial/empty addresses and venue return workflow |
 | N01 | Existing post content action owns read/write and empty document | Ready | Locale, legacy block names, order and editor body |
@@ -116,4 +116,21 @@ The old missing-reading rule failed the new regression test. All 13 frontend
 behavior tests pass on Node 22 and Node 24. Full TypeScript and focused ESLint
 checks pass. Root reviewed all consumer changes and unknown-value output. No
 layout/style change was made; browser appearance was not checked in this batch.
-Commit title: `refactor(parking): share availability rules and page contracts`.
+Commit title: `refactor(parking): share availability rules and page contracts` (`446e9bf`).
+
+
+### E01: Event storage is independent of visibility
+
+The saving hook now normalizes current stored attributes through the existing
+datetime casts. It no longer reads presentation accessors. Public visibility,
+timezones and the 06:00 next-day boundary remain unchanged. No new layer was
+added. The 12 new regressions failed in nine cases before the change.
+
+The clean focused set passes 57 tests with 298 assertions. Expanded checks pass
+70 tests and retain four known fixture/media/feed failures. The change resolves
+ten existing date failures: seven model cases, two festival import cases and the
+legacy public end-date case. Root reviewed the current-versus-original attribute
+choice and stored/presented separation. Pint and diff checks pass. Existing
+production values already erased require a separate data audit; no data recovery
+or migration was attempted. Commit title:
+`fix(events): normalize stored dates without visibility accessors`.
