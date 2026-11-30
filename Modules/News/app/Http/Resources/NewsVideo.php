@@ -5,6 +5,7 @@ namespace Modules\News\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Modules\News\Models\Post;
+use OpenApi\Attributes as OA;
 
 /**
  * The video of a post: the file in its `video` media collection, or the URL in
@@ -15,6 +16,18 @@ use Modules\News\Models\Post;
  *
  * @mixin Post
  */
+#[OA\Schema(
+    schema: 'NewsVideo',
+    required: ['url', 'poster_url', 'width', 'height', 'duration'],
+    properties: [
+        new OA\Property(property: 'url', type: 'string', format: 'uri'),
+        new OA\Property(property: 'poster_url', type: 'string', format: 'uri', nullable: true),
+        new OA\Property(property: 'width', type: 'integer', nullable: true),
+        new OA\Property(property: 'height', type: 'integer', nullable: true),
+        new OA\Property(property: 'duration', type: 'number', nullable: true, description: 'In seconds.'),
+    ],
+    type: 'object',
+)]
 class NewsVideo extends JsonResource
 {
     /**

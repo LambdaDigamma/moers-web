@@ -9,6 +9,7 @@ use Modules\News\Http\Resources\NewsArticle;
 use Modules\News\Http\Resources\NewsFeed;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
+use OpenApi\Attributes as OA;
 
 /**
  * The news tab of the moers festival apps: a feed of sections, and posts as typed blocks.
@@ -17,6 +18,26 @@ class FestivalNewsController extends Controller
 {
     private const LAYOUTS = ['hero', 'videos', 'list', 'grid'];
 
+    #[OA\Get(
+        path: '/v1/festival/news/feed',
+        operationId: 'festival.v1.news.feed',
+        summary: 'The news tab: configured sections of posts, in order.',
+        tags: ['Festival'],
+        security: [],
+        parameters: [
+            new OA\Parameter(ref: '#/components/parameters/MoersVersion'),
+            new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'OK',
+                headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')],
+                content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/NewsFeed')]),
+            ),
+            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+        ],
+    )]
     public function feed(): JsonResponse
     {
         $payload = Cache::remember(
@@ -28,6 +49,28 @@ class FestivalNewsController extends Controller
         return response()->json($payload);
     }
 
+    #[OA\Get(
+        path: '/v1/festival/news/{post}',
+        operationId: 'festival.v1.news.show',
+        summary: 'A published post with its body as typed blocks.',
+        tags: ['Festival'],
+        security: [],
+        parameters: [
+            new OA\Parameter(ref: '#/components/parameters/MoersVersion'),
+            new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
+            new OA\PathParameter(name: 'post', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'OK',
+                headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')],
+                content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/NewsArticle')]),
+            ),
+            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
+        ],
+    )]
     public function show(int $post): NewsArticle
     {
         $post = Post::query()

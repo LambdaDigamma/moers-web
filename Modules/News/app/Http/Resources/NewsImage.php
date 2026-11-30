@@ -6,6 +6,7 @@ use App\Models\Media;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Modules\News\Models\Post;
+use OpenApi\Attributes as OA;
 
 /**
  * A picture sized for phones: the phone conversion with its real size, or the original
@@ -13,6 +14,17 @@ use Modules\News\Models\Post;
  *
  * @mixin Media
  */
+#[OA\Schema(
+    schema: 'NewsImage',
+    required: ['url', 'width', 'height', 'alt'],
+    properties: [
+        new OA\Property(property: 'url', type: 'string', format: 'uri'),
+        new OA\Property(property: 'width', type: 'integer', nullable: true),
+        new OA\Property(property: 'height', type: 'integer', nullable: true),
+        new OA\Property(property: 'alt', type: 'string', nullable: true),
+    ],
+    type: 'object',
+)]
 class NewsImage extends JsonResource
 {
     /**

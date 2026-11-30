@@ -3,10 +3,13 @@
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ResolveApiVersion;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Middleware\SetCacheHeaders;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Lambdadigamma\LaravelApiLanguage\Http\Middleware\AcceptLanguageMiddleware;
 use Lambdadigamma\LaravelApiLanguage\Http\Middleware\ContentLanguageMiddleware;
 
@@ -33,7 +36,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(append: [
             AcceptLanguageMiddleware::class,
             ContentLanguageMiddleware::class,
+            ResolveApiVersion::class,
         ]);
+
+        $middleware->appendToPriorityList(SubstituteBindings::class, SetCacheHeaders::class);
+        $middleware->appendToPriorityList(SetCacheHeaders::class, ResolveApiVersion::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
