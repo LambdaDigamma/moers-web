@@ -10,7 +10,45 @@ use Illuminate\Support\Str;
 use Modules\Parking\Database\Factories\ParkingAreaFactory;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use OpenApi\Attributes as OA;
 
+#[OA\Schema(
+    schema: 'ParkingArea',
+    required: ['id', 'name', 'slug'],
+    properties: [
+        new OA\Property(property: 'id', type: 'integer'),
+        new OA\Property(property: 'name', type: 'string'),
+        new OA\Property(property: 'slug', type: 'string'),
+        new OA\Property(
+            property: 'location',
+            description: 'A GeoJSON point.',
+            required: ['type', 'coordinates'],
+            properties: [
+                new OA\Property(property: 'type', type: 'string', enum: ['Point']),
+                new OA\Property(property: 'coordinates', description: 'Longitude and latitude.', type: 'array', items: new OA\Items(type: 'number'), maxItems: 2, minItems: 2),
+            ],
+            type: 'object',
+            nullable: true,
+        ),
+        new OA\Property(property: 'current_opening_state', type: 'string', enum: ['open', 'closed', 'unknown'], nullable: true),
+        new OA\Property(property: 'capacity', type: 'integer', nullable: true),
+        new OA\Property(property: 'occupied_sites', type: 'integer', nullable: true),
+        new OA\Property(property: 'created_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', nullable: true),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'ParkingAreaOccupancy',
+    description: 'The average occupancy rate of a parking area within one hour.',
+    required: ['occupancy_rate', 'hour', 'hour_timestamp'],
+    properties: [
+        new OA\Property(property: 'occupancy_rate', type: 'number'),
+        new OA\Property(property: 'hour', type: 'number', description: 'The hour of the day, 0 to 23.'),
+        new OA\Property(property: 'hour_timestamp', type: 'string', description: 'The start of the hour.'),
+    ],
+    type: 'object',
+)]
 class ParkingArea extends Model implements HasMedia
 {
     use HasFactory;

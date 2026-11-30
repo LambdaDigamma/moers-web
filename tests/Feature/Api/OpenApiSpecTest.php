@@ -46,6 +46,37 @@ test('every festival api route is documented', function () {
         ->and(array_diff($routeNames, $operationIds))->toBe([]);
 });
 
+test('every named api route of the app and its modules is documented', function () {
+    $operationIds = collect(committedOpenApiSpec()['paths'])
+        ->flatMap(fn (array $operations): array => array_column($operations, 'operationId'))
+        ->all();
+
+    $routeNames = collect(app('router')->getRoutes()->getRoutes())
+        ->filter(fn (Route $route): bool => str_starts_with($route->uri(), 'api/'))
+        ->filter(fn (Route $route): bool => str_starts_with($route->getActionName(), 'App\\')
+            || (str_starts_with($route->getActionName(), 'Modules\\') && ! str_starts_with($route->getActionName(), 'Modules\\Management\\')))
+        ->map(fn (Route $route): ?string => $route->getName())
+        ->filter()
+        ->values()
+        ->all();
+
+    expect($routeNames)->toContain('api.v1.events.index', 'api.locations.show', 'v2.tracker.index')
+        ->and(array_values(array_diff($routeNames, $operationIds)))->toBe([]);
+});
+
+test('every documented operation belongs to a route', function () {
+    $routeNames = collect(app('router')->getRoutes()->getRoutes())
+        ->map(fn (Route $route): ?string => $route->getName())
+        ->filter()
+        ->all();
+
+    $operationIds = collect(committedOpenApiSpec()['paths'])
+        ->flatMap(fn (array $operations): array => array_column($operations, 'operationId'))
+        ->all();
+
+    expect(array_values(array_diff($operationIds, $routeNames)))->toBe([]);
+});
+
 test('the documented versions match the released versions', function () {
     $spec = committedOpenApiSpec();
 

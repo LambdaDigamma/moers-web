@@ -17,7 +17,8 @@ Route::group([
 ], function () {
 
     Route::group(['middleware' => 'cache.headers:public;max_age=0;must_revalidate;etag'], function () {
-        Route::get('organisations/{organisation:slug}/events', [OrganisationEventsController::class, 'index']);
+        Route::get('organisations/{organisation:slug}/events', [OrganisationEventsController::class, 'index'])
+            ->name('v1.organisations.events.index');
     });
 
     //        Route::get('events/{event:slug}', [OrganisationEventsController::class, 'show']);

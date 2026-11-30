@@ -8,7 +8,48 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media as BaseMedia;
 use Throwable;
+use OpenApi\Attributes as OA;
 
+#[OA\Schema(
+    schema: 'Media',
+    description: 'A file of the media library.',
+    required: ['id', 'collection_name', 'name', 'file_name', 'full_url'],
+    properties: [
+        new OA\Property(property: 'id', type: 'integer'),
+        new OA\Property(property: 'model_type', type: 'string'),
+        new OA\Property(property: 'model_id', type: 'integer'),
+        new OA\Property(property: 'uuid', type: 'string', format: 'uuid', nullable: true),
+        new OA\Property(property: 'collection_name', type: 'string'),
+        new OA\Property(property: 'name', type: 'string'),
+        new OA\Property(property: 'file_name', type: 'string'),
+        new OA\Property(property: 'mime_type', type: 'string', nullable: true),
+        new OA\Property(property: 'disk', type: 'string'),
+        new OA\Property(property: 'conversions_disk', type: 'string', nullable: true),
+        new OA\Property(property: 'size', type: 'integer', description: 'The file size in bytes.'),
+        new OA\Property(property: 'manipulations', description: 'Free-form image manipulations.'),
+        new OA\Property(property: 'custom_properties', type: 'object', additionalProperties: true),
+        new OA\Property(property: 'alt', type: 'string', nullable: true),
+        new OA\Property(property: 'credits', type: 'string', nullable: true),
+        new OA\Property(property: 'caption', type: 'string', nullable: true),
+        new OA\Property(property: 'generated_conversions', type: 'object', additionalProperties: new OA\AdditionalProperties(type: 'boolean')),
+        new OA\Property(property: 'responsive_images', description: 'Free-form responsive image variants, keyed by conversion.'),
+        new OA\Property(property: 'order_column', type: 'integer', nullable: true),
+        new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'updated_at', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'srcset', type: 'string', nullable: true),
+        new OA\Property(property: 'full_url', type: 'string', format: 'uri'),
+        new OA\Property(property: 'responsive_width', type: 'integer', nullable: true),
+        new OA\Property(property: 'responsive_height', type: 'integer', nullable: true),
+        new OA\Property(property: 'preview_url', type: 'string', nullable: true),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'MediaCollections',
+    description: 'The media of a model, keyed by collection name.',
+    type: 'object',
+    additionalProperties: new OA\AdditionalProperties(type: 'array', items: new OA\Items(ref: '#/components/schemas/Media')),
+)]
 class Media extends BaseMedia
 {
     use SerializeTranslations;

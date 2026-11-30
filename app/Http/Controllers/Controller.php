@@ -31,6 +31,19 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Server(url: '/api')]
 #[OA\Tag(name: 'Festival', description: 'The moers festival app.')]
+#[OA\Tag(name: 'Events', description: 'Events in Moers.')]
+#[OA\Tag(name: 'News', description: 'News feeds and posts.')]
+#[OA\Tag(name: 'Parking', description: 'Parking areas and their occupancy.')]
+#[OA\Tag(name: 'Waste', description: 'Streets and their waste pickup dates.')]
+#[OA\Tag(name: 'Multimedia', description: 'Radio broadcasts.')]
+#[OA\Tag(name: 'Locations', description: 'Points of interest.')]
+#[OA\Tag(name: 'Tracker', description: 'Registered tracking devices.')]
+#[OA\SecurityScheme(
+    securityScheme: 'sanctum',
+    type: 'http',
+    description: 'A Sanctum personal access token.',
+    scheme: 'bearer',
+)]
 #[OA\HeaderParameter(
     parameter: 'MoersVersion',
     name: 'Moers-Version',
@@ -57,6 +70,15 @@ use OpenApi\Attributes as OA;
                     new OA\Property(property: 'message', type: 'string', example: 'Unknown API version [1999-01-01].'),
                     new OA\Property(property: 'supported_versions', type: 'array', items: new OA\Items(type: 'string', format: 'date')),
                 ],
+            ),
+        ),
+        new OA\Response(
+            response: 'Unauthenticated',
+            description: 'The request has no valid access token.',
+            headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion')],
+            content: new OA\JsonContent(
+                required: ['message'],
+                properties: [new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.')],
             ),
         ),
         new OA\Response(

@@ -19,7 +19,43 @@ use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use OpenApi\Attributes as OA;
 
+#[OA\Schema(
+    schema: 'Post',
+    required: ['id', 'title', 'cta'],
+    properties: [
+        new OA\Property(property: 'id', type: 'integer'),
+        new OA\Property(property: 'title', type: 'string'),
+        new OA\Property(property: 'summary', type: 'string', nullable: true),
+        new OA\Property(property: 'slug', type: 'string', nullable: true),
+        new OA\Property(property: 'page_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'external_href', type: 'string', format: 'uri', nullable: true),
+        new OA\Property(property: 'extras', description: 'Free-form extra attributes.', nullable: true),
+        new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'updated_at', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'published_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'archived_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'deleted_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'cta', type: 'string', description: 'The call to action of the post.', example: 'read'),
+        new OA\Property(property: 'media', type: 'array', items: new OA\Items(ref: '#/components/schemas/Media')),
+        new OA\Property(property: 'media_collections', ref: '#/components/schemas/MediaCollections'),
+        new OA\Property(
+            property: 'publication',
+            description: 'How the post is placed in the feed. Only present when loaded through a feed.',
+            required: ['feed_id', 'post_id', 'order'],
+            properties: [
+                new OA\Property(property: 'feed_id', type: 'integer'),
+                new OA\Property(property: 'post_id', type: 'integer'),
+                new OA\Property(property: 'order', type: 'integer'),
+                new OA\Property(property: 'created_at', type: 'string', format: 'date-time', nullable: true),
+                new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', nullable: true),
+            ],
+            type: 'object',
+        ),
+    ],
+    type: 'object',
+)]
 class Post extends Model implements HasMedia
 {
     use Archivable;

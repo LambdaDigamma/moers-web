@@ -7,6 +7,745 @@ servers:
   -
     url: /api
 paths:
+  /v1/events:
+    get:
+      tags:
+        - Events
+      summary: 'Upcoming events, chronologically.'
+      operationId: api.v1.events.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: 'page[number]'
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        -
+          name: 'page[size]'
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                  - links
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Event'
+                  links:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DataPaginationLink'
+                  meta:
+                    $ref: '#/components/schemas/DataPaginationMeta'
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+      security: []
+  '/v1/events/{event}':
+    get:
+      tags:
+        - Events
+      summary: 'An event.'
+      operationId: api.v1.events.show
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: event
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+  '/v1/organisations/{organisation}/events':
+    get:
+      tags:
+        - Events
+      summary: 'The top-level events of an organisation, chronologically.'
+      operationId: v1.organisations.events.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: organisation
+          in: path
+          description: 'The slug of the organisation.'
+          required: true
+          schema:
+            type: string
+        -
+          name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                  - links
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrganisationEvent'
+                  links:
+                    $ref: '#/components/schemas/PaginationLinks'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+  /v1/locations:
+    get:
+      tags:
+        - Locations
+      summary: 'All locations with their media.'
+      operationId: api.locations.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Location'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+      security:
+        -
+          sanctum: []
+  '/v1/locations/{location}':
+    get:
+      tags:
+        - Locations
+      summary: 'A location with its media.'
+      operationId: api.locations.show
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: location
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security:
+        -
+          sanctum: []
+  /v1/radio-broadcasts:
+    get:
+      tags:
+        - Multimedia
+      summary: 'Upcoming radio broadcasts.'
+      operationId: api.v1.api.v1.radio-broadcasts.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - message
+                  - data
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RadioBroadcast'
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+      security: []
+  '/v1/radio-broadcasts/{radioBroadcast}':
+    get:
+      tags:
+        - Multimedia
+      summary: 'A radio broadcast.'
+      operationId: api.v1.api.v1.radio-broadcasts.show
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: radioBroadcast
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - message
+                  - data
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/RadioBroadcast'
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+  '/v1/feeds/{id}':
+    get:
+      tags:
+        - News
+      summary: 'A news feed with its latest posts.'
+      operationId: api.v1.feeds.show
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Feed'
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+  '/v1/feeds/{id}/posts':
+    get:
+      tags:
+        - News
+      summary: 'The posts of a news feed, newest first.'
+      operationId: api.v1.feeds.posts.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: 'page[number]'
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        -
+          name: 'page[size]'
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                  - links
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Post'
+                  links:
+                    $ref: '#/components/schemas/PaginationLinks'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+  '/v1/posts/{id}':
+    get:
+      tags:
+        - News
+      summary: 'A published post.'
+      description: 'Unpublished posts respond with `404` and `{"data": null}`.'
+      operationId: api.v1.posts.show
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Post'
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+  /v1/parking-areas:
+    get:
+      tags:
+        - Parking
+      summary: 'All parking areas, open ones first.'
+      operationId: api.v1.parking-areas.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    required:
+                      - parking_areas
+                    properties:
+                      parking_areas:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ParkingArea'
+                    type: object
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+      security: []
+  '/v1/parking-areas/{parkingArea}':
+    get:
+      tags:
+        - Parking
+      summary: 'A parking area with its recent occupancy.'
+      operationId: api.v1.parking-areas.show
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: parkingArea
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    required:
+                      - parking_area
+                      - past_occupancy
+                    properties:
+                      parking_area:
+                        $ref: '#/components/schemas/ParkingArea'
+                      past_occupancy:
+                        description: 'The hourly occupancy of the last 23 hours.'
+                        required:
+                          - max_capacity
+                          - data
+                        properties:
+                          max_capacity:
+                            type: integer
+                          data:
+                            required:
+                              - data
+                            properties:
+                              data:
+                                type: array
+                                items:
+                                  $ref: '#/components/schemas/ParkingAreaOccupancy'
+                            type: object
+                        type: object
+                    type: object
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+  /v1/parking/dashboard:
+    get:
+      tags:
+        - Parking
+      summary: 'The open parking areas.'
+      operationId: api.v1.parking-areas.dashboard
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    required:
+                      - parking_areas
+                    properties:
+                      parking_areas:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ParkingArea'
+                    type: object
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+      security: []
+  /v1/rubbish/streets:
+    get:
+      tags:
+        - Waste
+      summary: 'Streets of the current year, by name.'
+      operationId: api.v1.rubbish.streets.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: q
+          in: query
+          description: 'Filters streets by name. Umlauts and their transliterations match each other.'
+          required: false
+          schema:
+            type: string
+        -
+          name: all
+          in: query
+          description: 'When present, includes streets of past years.'
+          required: false
+          allowEmptyValue: true
+          schema:
+            type: boolean
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RubbishStreet'
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+      security: []
+  '/v1/rubbish/streets/{street}/pickups':
+    get:
+      tags:
+        - Waste
+      summary: 'The upcoming waste pickups of a street.'
+      operationId: api.v1.rubbish.streets.pickups.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: street
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RubbishPickupItem'
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+  /v2/rubbish/streets:
+    get:
+      tags:
+        - Waste
+      summary: 'Streets of the current year, by name, without an envelope.'
+      operationId: api.v2.rubbish.streets.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: q
+          in: query
+          description: 'Filters streets by name. Umlauts and their transliterations match each other.'
+          required: false
+          schema:
+            type: string
+        -
+          name: all
+          in: query
+          description: 'When present, includes streets of past years.'
+          required: false
+          allowEmptyValue: true
+          schema:
+            type: boolean
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RubbishStreet'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+      security: []
+  '/v2/rubbish/streets/{street}/pickups':
+    get:
+      tags:
+        - Waste
+      summary: 'The upcoming waste pickups of a street, without an envelope.'
+      operationId: api.v2.rubbish.streets.pickups.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: street
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RubbishPickupItem'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
   /v1/festival/events:
     get:
       tags:
@@ -681,8 +1420,563 @@ paths:
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+  /v2/tracker:
+    get:
+      tags:
+        - Tracker
+      summary: 'All registered trackers.'
+      operationId: v2.tracker.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tracker'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+      security: []
 components:
   schemas:
+    Event:
+      required:
+        - id
+        - name
+        - scheduleDisplay
+        - showsDateComponent
+        - showsTimeComponent
+        - isOnline
+        - isMultiDay
+        - artists
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        startDate:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        endDate:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        description:
+          type:
+            - string
+            - 'null'
+        excerpt:
+          type:
+            - string
+            - 'null'
+        teaser:
+          type:
+            - string
+            - 'null'
+        subtitle:
+          type:
+            - string
+            - 'null'
+        pageId:
+          type:
+            - integer
+            - 'null'
+        url:
+          type:
+            - string
+            - 'null'
+          format: uri
+        calendarUrl:
+          description: 'An iCalendar `data:` URL for the event.'
+          type:
+            - string
+            - 'null'
+        scheduleDisplay:
+          type: string
+          enum:
+            - hidden
+            - date
+            - date_time
+        showsDateComponent:
+          type: boolean
+        showsTimeComponent:
+          type: boolean
+        category:
+          type:
+            - string
+            - 'null'
+        collection:
+          type:
+            - string
+            - 'null'
+        attendanceMode:
+          type:
+            - string
+            - 'null'
+          enum:
+            - offline
+            - online
+            - mixed
+        isOnline:
+          type: boolean
+        isMultiDay:
+          type: boolean
+        artists:
+          type: array
+          items:
+            type: string
+        locationName:
+          type:
+            - string
+            - 'null'
+        street:
+          type:
+            - string
+            - 'null'
+        postcode:
+          type:
+            - string
+            - 'null'
+        city:
+          type:
+            - string
+            - 'null'
+        latitude:
+          type:
+            - number
+            - 'null'
+        longitude:
+          type:
+            - number
+            - 'null'
+        organisationName:
+          type:
+            - string
+            - 'null'
+        organisationSlug:
+          type:
+            - string
+            - 'null'
+        organisationLogoPath:
+          type:
+            - string
+            - 'null'
+        organizerStreet:
+          type:
+            - string
+            - 'null'
+        organizerPostcode:
+          type:
+            - string
+            - 'null'
+        organizerCity:
+          type:
+            - string
+            - 'null'
+        organizerPhone:
+          type:
+            - string
+            - 'null'
+        organizerEmail:
+          type:
+            - string
+            - 'null'
+        organizerWebsite:
+          type:
+            - string
+            - 'null'
+        headerImageUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+        createdAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updatedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        publishedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        cancelledAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        archivedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        deletedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        subEvents:
+          type:
+            - array
+            - 'null'
+          items:
+            $ref: '#/components/schemas/Event'
+        parentEvent:
+          oneOf:
+            -
+              $ref: '#/components/schemas/Event'
+            -
+              type: 'null'
+      type: object
+    DataPaginationLink:
+      required:
+        - url
+        - label
+        - active
+      properties:
+        url:
+          type:
+            - string
+            - 'null'
+          format: uri
+        label:
+          type: string
+        page:
+          type:
+            - integer
+            - 'null'
+        active:
+          type: boolean
+      type: object
+    DataPaginationMeta:
+      required:
+        - current_page
+        - last_page
+        - path
+        - per_page
+        - total
+      properties:
+        current_page:
+          type: integer
+        first_page_url:
+          type: string
+          format: uri
+        from:
+          type:
+            - integer
+            - 'null'
+        last_page:
+          type: integer
+        last_page_url:
+          type: string
+          format: uri
+        next_page_url:
+          type:
+            - string
+            - 'null'
+          format: uri
+        path:
+          type: string
+          format: uri
+        per_page:
+          type: integer
+        prev_page_url:
+          type:
+            - string
+            - 'null'
+          format: uri
+        to:
+          type:
+            - integer
+            - 'null'
+        total:
+          type: integer
+      type: object
+    OrganisationEvent:
+      description: 'An event of an organisation, as stored.'
+      required:
+        - id
+        - name
+        - organisation_id
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type:
+            - string
+            - 'null'
+        start_date:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        end_date:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        description:
+          type:
+            - string
+            - 'null'
+        page_id:
+          type:
+            - integer
+            - 'null'
+        url:
+          type:
+            - string
+            - 'null'
+          format: uri
+        category:
+          type:
+            - string
+            - 'null'
+        organisation_id:
+          type: integer
+        place_id:
+          type:
+            - integer
+            - 'null'
+        parent_event_id:
+          type:
+            - integer
+            - 'null'
+        platform_id:
+          type:
+            - integer
+            - 'null'
+        extras:
+          type:
+            - object
+            - 'null'
+          additionalProperties: true
+        scheduled_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        created_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        published_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        cancelled_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        archived_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        attendance_mode:
+          type: string
+          enum:
+            - offline
+            - online
+            - mixed
+        duration:
+          description: 'The duration in minutes.'
+          type:
+            - integer
+            - 'null'
+        is_online:
+          type: boolean
+        collection:
+          type:
+            - string
+            - 'null'
+        artists:
+          type: array
+          items:
+            type: string
+        is_multi_day:
+          type: boolean
+        place:
+          oneOf:
+            -
+              $ref: '#/components/schemas/Location'
+            -
+              type: 'null'
+        media_collections:
+          $ref: '#/components/schemas/MediaCollections'
+      type: object
+    Location:
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+        lat:
+          type:
+            - number
+            - 'null'
+        lng:
+          type:
+            - number
+            - 'null'
+        name:
+          type: string
+        street_name:
+          type:
+            - string
+            - 'null'
+        street_number:
+          type:
+            - string
+            - 'null'
+        address_addition:
+          type:
+            - string
+            - 'null'
+        postalcode:
+          type:
+            - string
+            - 'null'
+        postal_town:
+          type:
+            - string
+            - 'null'
+        country_code:
+          type:
+            - string
+            - 'null'
+        opening_hours:
+          description: 'Free-form opening hours.'
+        tags:
+          type:
+            - array
+            - 'null'
+          items:
+            type: string
+        url:
+          type:
+            - string
+            - 'null'
+          format: uri
+        phone:
+          type:
+            - string
+            - 'null'
+        extras:
+          type:
+            - object
+            - 'null'
+          additionalProperties: true
+        validated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        created_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/Media'
+        media_collections:
+          $ref: '#/components/schemas/MediaCollections'
+      type: object
+    RadioBroadcast:
+      required:
+        - id
+        - uid
+      properties:
+        id:
+          type: integer
+        uid:
+          type: string
+        title:
+          type:
+            - string
+            - 'null'
+        description:
+          type:
+            - string
+            - 'null'
+        starts_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        ends_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        url:
+          type:
+            - string
+            - 'null'
+          format: uri
+        attach:
+          description: 'An attached file, e.g. a recording.'
+          type:
+            - string
+            - 'null'
+        created_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      type: object
     NewsArticle:
       description: 'A post with its body as a list of typed blocks.'
       required:
@@ -947,6 +2241,391 @@ components:
           type:
             - number
             - 'null'
+      type: object
+    Feed:
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        identifier:
+          type:
+            - string
+            - 'null'
+        extras:
+          description: 'Free-form extra attributes.'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        posts:
+          description: 'The latest ten posts.'
+          type: array
+          items:
+            $ref: '#/components/schemas/Post'
+      type: object
+    Post:
+      required:
+        - id
+        - title
+        - cta
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        summary:
+          type:
+            - string
+            - 'null'
+        slug:
+          type:
+            - string
+            - 'null'
+        page_id:
+          type:
+            - integer
+            - 'null'
+        external_href:
+          type:
+            - string
+            - 'null'
+          format: uri
+        extras:
+          description: 'Free-form extra attributes.'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        published_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        archived_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        cta:
+          description: 'The call to action of the post.'
+          type: string
+          example: read
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/Media'
+        media_collections:
+          $ref: '#/components/schemas/MediaCollections'
+        publication:
+          description: 'How the post is placed in the feed. Only present when loaded through a feed.'
+          required:
+            - feed_id
+            - post_id
+            - order
+          properties:
+            feed_id:
+              type: integer
+            post_id:
+              type: integer
+            order:
+              type: integer
+            created_at:
+              type:
+                - string
+                - 'null'
+              format: date-time
+            updated_at:
+              type:
+                - string
+                - 'null'
+              format: date-time
+          type: object
+      type: object
+    ParkingArea:
+      required:
+        - id
+        - name
+        - slug
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        location:
+          description: 'A GeoJSON point.'
+          required:
+            - type
+            - coordinates
+          properties:
+            type:
+              type: string
+              enum:
+                - Point
+            coordinates:
+              description: 'Longitude and latitude.'
+              type: array
+              items:
+                type: number
+              maxItems: 2
+              minItems: 2
+          type:
+            - object
+            - 'null'
+        current_opening_state:
+          type:
+            - string
+            - 'null'
+          enum:
+            - open
+            - closed
+            - unknown
+        capacity:
+          type:
+            - integer
+            - 'null'
+        occupied_sites:
+          type:
+            - integer
+            - 'null'
+        created_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      type: object
+    ParkingAreaOccupancy:
+      description: 'The average occupancy rate of a parking area within one hour.'
+      required:
+        - occupancy_rate
+        - hour
+        - hour_timestamp
+      properties:
+        occupancy_rate:
+          type: number
+        hour:
+          description: 'The hour of the day, 0 to 23.'
+          type: number
+        hour_timestamp:
+          description: 'The start of the hour.'
+          type: string
+      type: object
+    RubbishPickupItem:
+      required:
+        - date
+        - type
+      properties:
+        date:
+          description: 'The day of the pickup.'
+          type: string
+        type:
+          type: string
+          enum:
+            - residual
+            - organic
+            - paper
+            - plastic
+            - cuttings
+      type: object
+    RubbishStreet:
+      required:
+        - id
+        - name
+        - residual_tour
+        - organic_tour
+        - paper_tour
+        - plastic_tour
+        - cuttings_tour
+        - year
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        street_addition:
+          type:
+            - string
+            - 'null'
+        residual_tour:
+          type: integer
+        organic_tour:
+          type: integer
+        paper_tour:
+          type: integer
+        plastic_tour:
+          type: integer
+        cuttings_tour:
+          type: integer
+        year:
+          type: integer
+        created_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      type: object
+    Media:
+      description: 'A file of the media library.'
+      required:
+        - id
+        - collection_name
+        - name
+        - file_name
+        - full_url
+      properties:
+        id:
+          type: integer
+        model_type:
+          type: string
+        model_id:
+          type: integer
+        uuid:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        collection_name:
+          type: string
+        name:
+          type: string
+        file_name:
+          type: string
+        mime_type:
+          type:
+            - string
+            - 'null'
+        disk:
+          type: string
+        conversions_disk:
+          type:
+            - string
+            - 'null'
+        size:
+          description: 'The file size in bytes.'
+          type: integer
+        manipulations:
+          description: 'Free-form image manipulations.'
+        custom_properties:
+          type: object
+          additionalProperties: true
+        alt:
+          type:
+            - string
+            - 'null'
+        credits:
+          type:
+            - string
+            - 'null'
+        caption:
+          type:
+            - string
+            - 'null'
+        generated_conversions:
+          type: object
+          additionalProperties:
+            type: boolean
+        responsive_images:
+          description: 'Free-form responsive image variants, keyed by conversion.'
+        order_column:
+          type:
+            - integer
+            - 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        srcset:
+          type:
+            - string
+            - 'null'
+        full_url:
+          type: string
+          format: uri
+        responsive_width:
+          type:
+            - integer
+            - 'null'
+        responsive_height:
+          type:
+            - integer
+            - 'null'
+        preview_url:
+          type:
+            - string
+            - 'null'
+      type: object
+    MediaCollections:
+      description: 'The media of a model, keyed by collection name.'
+      type: object
+      additionalProperties:
+        type: array
+        items:
+          $ref: '#/components/schemas/Media'
+    Tracker:
+      required:
+        - id
+        - device_id
+        - is_enabled
+      properties:
+        id:
+          type: integer
+        device_id:
+          type: string
+        name:
+          type:
+            - string
+            - 'null'
+        description:
+          type:
+            - string
+            - 'null'
+        is_enabled:
+          type: boolean
+        type:
+          type:
+            - string
+            - 'null'
+        created_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
       type: object
     FestivalMedia:
       required:
@@ -1680,6 +3359,21 @@ components:
                   type: string
                   format: date
             type: object
+    Unauthenticated:
+      description: 'The request has no valid access token.'
+      headers:
+        Moers-Version:
+          $ref: '#/components/headers/MoersVersion'
+      content:
+        application/json:
+          schema:
+            required:
+              - message
+            properties:
+              message:
+                type: string
+                example: Unauthenticated.
+            type: object
     NotFound:
       description: 'The resource does not exist.'
       headers:
@@ -1719,7 +3413,33 @@ components:
         enum:
           - de
           - en
+  securitySchemes:
+    sanctum:
+      type: http
+      description: 'A Sanctum personal access token.'
+      scheme: bearer
 tags:
   -
     name: Festival
     description: 'The moers festival app.'
+  -
+    name: Events
+    description: 'Events in Moers.'
+  -
+    name: News
+    description: 'News feeds and posts.'
+  -
+    name: Parking
+    description: 'Parking areas and their occupancy.'
+  -
+    name: Waste
+    description: 'Streets and their waste pickup dates.'
+  -
+    name: Multimedia
+    description: 'Radio broadcasts.'
+  -
+    name: Locations
+    description: 'Points of interest.'
+  -
+    name: Tracker
+    description: 'Registered tracking devices.'

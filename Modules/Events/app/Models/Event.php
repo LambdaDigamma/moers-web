@@ -29,7 +29,45 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Translatable\HasTranslations;
+use OpenApi\Attributes as OA;
 
+#[OA\Schema(
+    schema: 'OrganisationEvent',
+    description: 'An event of an organisation, as stored.',
+    required: ['id', 'name', 'organisation_id'],
+    properties: [
+        new OA\Property(property: 'id', type: 'integer'),
+        new OA\Property(property: 'name', type: 'string'),
+        new OA\Property(property: 'slug', type: 'string', nullable: true),
+        new OA\Property(property: 'start_date', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'end_date', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'description', type: 'string', nullable: true),
+        new OA\Property(property: 'page_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'url', type: 'string', format: 'uri', nullable: true),
+        new OA\Property(property: 'category', type: 'string', nullable: true),
+        new OA\Property(property: 'organisation_id', type: 'integer'),
+        new OA\Property(property: 'place_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'parent_event_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'platform_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'extras', type: 'object', additionalProperties: true, nullable: true),
+        new OA\Property(property: 'scheduled_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'created_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'published_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'cancelled_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'archived_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'deleted_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'attendance_mode', type: 'string', enum: ['offline', 'online', 'mixed']),
+        new OA\Property(property: 'duration', type: 'integer', description: 'The duration in minutes.', nullable: true),
+        new OA\Property(property: 'is_online', type: 'boolean'),
+        new OA\Property(property: 'collection', type: 'string', nullable: true),
+        new OA\Property(property: 'artists', type: 'array', items: new OA\Items(type: 'string')),
+        new OA\Property(property: 'is_multi_day', type: 'boolean'),
+        new OA\Property(property: 'place', nullable: true, oneOf: [new OA\Schema(ref: '#/components/schemas/Location')]),
+        new OA\Property(property: 'media_collections', ref: '#/components/schemas/MediaCollections'),
+    ],
+    type: 'object',
+)]
 class Event extends Model implements HasMedia
 {
     use Archivable;
