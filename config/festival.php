@@ -12,6 +12,52 @@ return [
     'news' => [
         'source_feed_id' => is_numeric($festivalNewsFeedId) ? (int) $festivalNewsFeedId : null,
         'page_slug_sections' => ['n', 'news', 'neuigkeiten'],
+
+        /*
+         * Seconds the composed feed of the news tab is kept in the cache.
+         */
+        'cache_seconds' => (int) env('FESTIVAL_NEWS_CACHE_SECONDS', 60),
+
+        /*
+         * The sections of the news tab, top to bottom. Each one shows the posts of the feed
+         * with the given identifier and is left out while that feed has no posts to show.
+         *
+         * layout: hero, videos, list or grid.
+         * order: "newest" (default) or "manual" (publications.order first, then newest).
+         * title: the feed name unless given here; null shows no title.
+         */
+        'sections' => [
+            [
+                'id' => 'featured',
+                'feed' => 'moers-festival-featured',
+                'layout' => 'hero',
+                'order' => 'manual',
+                'limit' => 6,
+                'title' => null,
+            ],
+            [
+                'id' => 'recaps',
+                'feed' => 'moers-festival-recaps',
+                'layout' => 'videos',
+                'limit' => 12,
+            ],
+            [
+                'id' => 'latest',
+                'feed' => 'moers-festival-news',
+                'layout' => 'list',
+                'limit' => 20,
+            ],
+            [
+                'id' => 'instagram',
+                'feed' => 'moers-festival-instagram',
+                'layout' => 'grid',
+                'limit' => 18,
+                'link' => [
+                    'title' => '@moersfestival',
+                    'url' => 'https://www.instagram.com/moersfestival/',
+                ],
+            ],
+        ],
     ],
 
     'pagination' => [

@@ -161,7 +161,7 @@ class FestivalCompatController extends Controller
     {
         $posts = $this->festivalNewsPostsQuery()
             ->with(['media'])
-            ->chronological()
+            ->newestFirst()
             ->jsonPaginate($this->feedPostsPerPage());
 
         return $this->paginatedResponse(
@@ -178,7 +178,9 @@ class FestivalCompatController extends Controller
                 ->with([
                     'posts' => fn ($query) => $query
                         ->with(['media'])
-                        ->chronological()
+                        ->reorder()
+                        ->newestFirst()
+                        ->orderByPivot('order')
                         ->jsonPaginate($this->feedPostsPerPage()),
                 ])->firstOrFail()
         );
@@ -192,7 +194,9 @@ class FestivalCompatController extends Controller
                 ->firstOrFail()
                 ->posts()
                 ->with(['media'])
-                ->chronological()
+                ->reorder()
+                ->newestFirst()
+                ->orderByPivot('order')
                 ->jsonPaginate(config('festival.pagination.feed_posts'))
         );
     }

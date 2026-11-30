@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use LaravelArchivable\Archivable;
 use LaravelPublishable\Publishable;
 use Modules\News\Database\Factories\PostFactory;
+use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -28,6 +29,8 @@ class Post extends Model implements HasMedia
     use SerializeMedia;
     use SerializeTranslations;
     use SoftDeletes;
+
+    public const PHONE_CONVERSION = 'phone';
 
     protected $table = 'posts';
 
@@ -69,7 +72,29 @@ class Post extends Model implements HasMedia
                     ->addMediaConversion('opengraph')
                     ->width(1200)
                     ->height(630);
+                $this->addPhoneConversion();
             });
+
+        $this->addMediaCollection('video')
+            ->singleFile()
+            ->acceptsMimeTypes(['video/mp4', 'video/quicktime']);
+
+        $this->addMediaCollection('video_poster')
+            ->singleFile()
+            ->registerMediaConversions(function (Media $media) {
+                $this->addPhoneConversion();
+            });
+    }
+
+    /**
+     * The picture apps load: at most 1200 px wide, never upscaled.
+     * Its real size is stored on the media by StoreMediaDimensions.
+     */
+    private function addPhoneConversion(): void
+    {
+        $this
+            ->addMediaConversion(self::PHONE_CONVERSION)
+            ->fit(Fit::Max, 1200, 2400);
     }
 
     public function registerMediaConversions(?Media $media = null): void
@@ -95,6 +120,18 @@ class Post extends Model implements HasMedia
             return $query
                 ->orderByRaw('-published_at ASC');
         }
+    }
+
+    /**
+     * Orders the query newest first. Posts without a published date go last.
+     */
+    public function scopeNewestFirst(Builder $query): Builder
+    {
+        if (config('database.default') === 'pgsql') {
+            return $query->orderByRaw('published_at DESC NULLS LAST');
+        }
+
+        return $query->orderByDesc('published_at');
     }
 
     // MARK: - Accessors and Mutators -
