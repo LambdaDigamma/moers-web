@@ -1,0 +1,36 @@
+<?php
+
+namespace Modules\News\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StorePostContentImageRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->isAdmin() ?? false;
+    }
+
+    /**
+     * @return array<string, array<int, string>>
+     */
+    public function rules(): array
+    {
+        return [
+            'image' => ['required', 'image', 'mimes:jpeg,png,webp,gif', 'max:10240'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'image.required' => 'Bitte waehle ein Bild aus.',
+            'image.image' => 'Es koennen nur Bilddateien eingefuegt werden.',
+            'image.mimes' => 'Erlaubt sind JPEG, PNG, WebP und GIF.',
+            'image.max' => 'Das Bild darf maximal 10 MB gross sein.',
+        ];
+    }
+}

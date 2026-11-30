@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\News\Http\Controllers\Admin\PostActionController;
+use Modules\News\Http\Controllers\Admin\PostContentImageController;
 use Modules\News\Http\Controllers\Admin\PostController as AdminPostController;
 use Modules\News\Http\Controllers\Admin\PublishedPostsController;
 use Modules\News\Http\Controllers\FeedController;
@@ -29,6 +30,7 @@ Route::group([
     Route::get('/posts/{anypost}/edit', [PostController::class, 'edit'])->name('posts.edit');
     Route::post('/posts', [PostController::class, 'store'])->name('posts.store');
     Route::put('/posts/{anypost}', [PostController::class, 'update'])->name('posts.update');
+    Route::post('/posts/{anypost}/content-images', [PostContentImageController::class, 'store'])->name('posts.content-images.store');
     Route::post('/posts/{anypost}/publish', [PublishedPostsController::class, 'publish'])->name('posts.publish');
     Route::post('/posts/{anypost}/unpublish', [PublishedPostsController::class, 'unpublish'])->name('posts.unpublish');
     Route::post('/posts/{anypost}/archive', [PostActionController::class, 'archive'])->name('posts.archive');

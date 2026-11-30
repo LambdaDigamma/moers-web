@@ -29,6 +29,7 @@ test('authenticated non admins cannot access post management routes', function (
     get(route('posts.edit', $post))->assertForbidden();
     post(route('posts.store'))->assertForbidden();
     put(route('posts.update', $post))->assertForbidden();
+    post(route('posts.content-images.store', $post))->assertForbidden();
     post(route('posts.publish', $post))->assertForbidden();
     post(route('posts.unpublish', $post))->assertForbidden();
     post(route('posts.archive', $post))->assertForbidden();
@@ -238,3 +239,94 @@ test('admin users can edit draft posts with draft page content', function () {
             ->component('posts/edit-post')
             ->where('initialContent', $document));
 });
+
+test('admin users can upload pictures for the image blocks of a post', function () {
+    $post = Post::factory()->create();
+
+    actingAs(UserFactory::new()->admin()->create());
+
+    $response = post(route('posts.content-images.store', $post), [
+        'image' => UploadedFile::fake()->image('stage.jpg', 1600, 900),
+    ], ['Accept' => 'application/json'])
+        ->assertCreated()
+        ->assertJsonStructure(['id', 'url']);
+
+    $media = $post->refresh()->getFirstMedia(Post::CONTENT_IMAGES_COLLECTION);
+
+    expect($media?->id)->toBe($response->json('id'))
+        ->and($media?->file_name)->toBe('stage.jpg');
+});
+
+test('content pictures must be images', function () {
+    $post = Post::factory()->create();
+
+    actingAs(UserFactory::new()->admin()->create());
+
+    post(route('posts.content-images.store', $post), [
+        'image' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf'),
+    ], ['Accept' => 'application/json'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('image');
+});
+
+test('admin users can save typed blocks in the body of a post', function () {
+    app()->setLocale('de');
+
+    $post = Post::factory()->create(['title' => ['de' => 'Bericht']]);
+    $first = $post->addMedia(UploadedFile::fake()->image('one.jpg'))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
+    $second = $post->addMedia(UploadedFile::fake()->image('two.jpg'))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
+
+    $document = [
+        'type' => 'doc',
+        'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Einleitung.']]],
+            ['type' => 'imageBlock', 'attrs' => ['mediaId' => $first->id, 'src' => $first->getFullUrl(), 'caption' => 'Auf der Bühne']],
+            ['type' => 'galleryBlock', 'attrs' => ['images' => [['mediaId' => $first->id, 'src' => null], ['mediaId' => $second->id, 'src' => null]]]],
+            ['type' => 'quoteBlock', 'attrs' => ['text' => 'Improvisiert!', 'source' => 'Das Festival']],
+            ['type' => 'linkBlock', 'attrs' => ['url' => 'https://moers-festival.de', 'title' => null]],
+        ],
+    ];
+
+    actingAs(UserFactory::new()->admin()->create());
+
+    put(route('posts.update', $post), [
+        'title' => 'Bericht',
+        'content' => $document,
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    get(route('posts.edit', $post))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('initialContent.content.1.type', 'imageBlock')
+            ->where('initialContent.content.1.attrs.mediaId', $first->id)
+            ->where('initialContent.content.3.attrs.text', 'Improvisiert!')
+            ->where('initialContent.content.4.attrs.url', 'https://moers-festival.de'));
+});
+
+test('typed blocks are validated when a post is saved', function (array $node, string $errorKey) {
+    $post = Post::factory()->create();
+    $otherPost = Post::factory()->create();
+    $foreignImage = $otherPost->addMedia(UploadedFile::fake()->image('foreign.jpg'))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
+
+    if (($node['attrs']['mediaId'] ?? null) === 'foreign') {
+        $node['attrs']['mediaId'] = $foreignImage->id;
+    }
+
+    actingAs(UserFactory::new()->admin()->create());
+
+    put(route('posts.update', $post), [
+        'title' => 'Bericht',
+        'content' => [
+            'type' => 'doc',
+            'content' => [
+                ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Text.']]],
+                $node,
+            ],
+        ],
+    ])->assertSessionHasErrors($errorKey);
+})->with([
+    'an image of another post' => [['type' => 'imageBlock', 'attrs' => ['mediaId' => 'foreign']], 'content.content.1.attrs.mediaId'],
+    'an image without a picture' => [['type' => 'imageBlock', 'attrs' => ['mediaId' => null]], 'content.content.1.attrs.mediaId'],
+    'a gallery with one picture' => [['type' => 'galleryBlock', 'attrs' => ['images' => [['mediaId' => 1]]]], 'content.content.1.attrs.images'],
+    'a quote without text' => [['type' => 'quoteBlock', 'attrs' => ['text' => '', 'source' => 'Jemand']], 'content.content.1.attrs.text'],
+    'a link without a web address' => [['type' => 'linkBlock', 'attrs' => ['url' => 'javascript:alert(1)']], 'content.content.1.attrs.url'],
+]);

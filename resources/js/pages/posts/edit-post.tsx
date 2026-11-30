@@ -1,4 +1,5 @@
 import { DefaultContainer } from '@/components/default-container';
+import type { UploadedContentImage } from '@/components/post-content-nodes';
 import { RichTextEditor } from '@/components/rich-text-editor';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -103,6 +104,36 @@ function statusBadges(post: EditablePost | null) {
 
 const fieldError = (errors: Partial<Record<keyof PostFormData | string, string>>, field: string) =>
     errors[field as keyof PostFormData] ?? Object.entries(errors).find(([key]) => key.startsWith(`${field}.`))?.[1];
+
+function xsrfToken(): string {
+    const cookie = document.cookie.split('; ').find((entry) => entry.startsWith('XSRF-TOKEN='));
+
+    return cookie ? decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) : '';
+}
+
+async function uploadContentImage(postId: number, file: File): Promise<UploadedContentImage> {
+    const body = new FormData();
+    body.append('image', file);
+
+    const response = await fetch(route('posts.content-images.store', postId), {
+        method: 'POST',
+        body,
+        credentials: 'same-origin',
+        headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-XSRF-TOKEN': xsrfToken(),
+        },
+    });
+
+    if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+
+        throw new Error(payload?.errors?.image?.[0] ?? payload?.message ?? `${file.name} konnte nicht hochgeladen werden.`);
+    }
+
+    return response.json();
+}
 
 function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
     const [headerPreviewUrl, setHeaderPreviewUrl] = useState<string | null>(
@@ -303,13 +334,17 @@ function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
                         <Card>
                             <CardHeader>
                                 <CardTitle>Inhalt</CardTitle>
-                                <CardDescription>Der Text wird als Page-Block gespeichert und über die Pages API ausgeliefert.</CardDescription>
+                                <CardDescription>
+                                    Text mit Bildern, Galerien, Zitaten und Links. Die Apps zeigen jeden Block in seiner eigenen Darstellung.
+                                    {post ? null : ' Bilder kannst Du nach dem ersten Speichern einfügen.'}
+                                </CardDescription>
                             </CardHeader>
                             <CardContent>
                                 <RichTextEditor
                                     value={form.data.content}
                                     onChange={(content) => form.setData('content', content)}
                                     invalid={Boolean(contentError)}
+                                    onUploadImage={post ? (file) => uploadContentImage(post.id, file) : undefined}
                                 />
                                 {contentError ? <ErrorMessage className="mt-3">{contentError}</ErrorMessage> : null}
                             </CardContent>

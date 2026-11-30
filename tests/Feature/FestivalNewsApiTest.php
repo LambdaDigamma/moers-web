@@ -276,6 +276,42 @@ test('a post is served as typed blocks built from its page', function () {
         ->and($response->json('data.blocks.5'))->toBe(['type' => 'link', 'title' => 'YouTube', 'url' => 'https://www.youtube.com/watch?v=abc123']);
 });
 
+test('the typed blocks of the post editor are served as blocks of their own', function () {
+    $page = Page::factory()->published()->create(['slug' => ['en' => 'festival26/news/typed']]);
+    $post = Post::factory()->published()->create(['page_id' => $page->id]);
+    $stage = $post->addMedia(UploadedFile::fake()->image('stage.jpg', 800, 600))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
+    $crowd = $post->addMedia(UploadedFile::fake()->image('crowd.jpg', 800, 600))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
+    $foreign = Post::factory()->create()->addMedia(UploadedFile::fake()->image('foreign.jpg'))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
+
+    PageBlock::factory()->published()->create([
+        'page_id' => $page->id,
+        'type' => 'tiptap-text',
+        'order' => 1,
+        'data' => ['en' => ['text' => festivalNewsDocument([
+            festivalNewsParagraph('Intro.'),
+            ['type' => 'imageBlock', 'attrs' => ['mediaId' => $stage->id, 'src' => 'https://editor.preview/stage.jpg', 'caption' => ' On stage ']],
+            ['type' => 'galleryBlock', 'attrs' => ['images' => [['mediaId' => $stage->id], ['mediaId' => $crowd->id], ['mediaId' => $foreign->id]]]],
+            festivalNewsParagraph('Between.'),
+            ['type' => 'quoteBlock', 'attrs' => ['text' => 'Improvise!', 'source' => '']],
+            ['type' => 'linkBlock', 'attrs' => ['url' => 'https://www.moers-festival.de/programm', 'title' => null]],
+            ['type' => 'linkBlock', 'attrs' => ['url' => 'javascript:alert(1)', 'title' => 'Bad']],
+            ['type' => 'imageBlock', 'attrs' => ['mediaId' => $foreign->id]],
+            ['type' => 'quoteBlock', 'attrs' => ['text' => '  ']],
+        ])]],
+    ]);
+
+    $response = getJson("https://moers.app/api/v1/festival/news/{$post->id}")->assertSuccessful();
+
+    expect($response->json('data.blocks.*.type'))->toBe(['text', 'image', 'gallery', 'text', 'quote', 'link'])
+        ->and($response->json('data.blocks.1.image.url'))->toStartWith('https://moers.app/')
+        ->and($response->json('data.blocks.1.image.width'))->toBe(800)
+        ->and($response->json('data.blocks.1.caption'))->toBe('On stage')
+        ->and($response->json('data.blocks.2.images'))->toHaveCount(2)
+        ->and($response->json('data.blocks.3.text'))->toBe(festivalNewsDocument([festivalNewsParagraph('Between.')]))
+        ->and($response->json('data.blocks.4'))->toBe(['type' => 'quote', 'text' => 'Improvise!', 'source' => null])
+        ->and($response->json('data.blocks.5'))->toBe(['type' => 'link', 'title' => 'moers-festival.de', 'url' => 'https://www.moers-festival.de/programm']);
+});
+
 test('a post without a page yields its summary as one text block', function () {
     $post = Post::factory()->published()->create([
         'title' => ['en' => 'Caption'],

@@ -4,7 +4,9 @@ namespace Modules\News\Actions;
 
 use App\Blocks\VimeoVideo;
 use App\Blocks\YoutubeVideo;
+use App\Models\Media;
 use App\Models\PageBlock;
+use Illuminate\Support\Collection;
 use Modules\News\Http\Resources\NewsImage;
 use Modules\News\Models\Post;
 
@@ -12,11 +14,28 @@ use Modules\News\Models\Post;
  * Turns the body of a post into the typed blocks the apps render: `text` (a ProseMirror
  * document), `image`, `gallery`, `quote` and `link`.
  *
- * The body is the page linked to the post. Block quotes inside a text become `quote`
- * blocks, so a text block never holds one. A post without a page body yields its summary.
+ * The body is the page linked to the post. The editor places typed nodes at the top level of
+ * a text (`imageBlock`, `galleryBlock`, `quoteBlock`, `linkBlock`); each becomes a block of its
+ * own and splits the text around it. Block quotes of older texts become `quote` blocks the
+ * same way, so a text block never holds one. A post without a page body yields its summary.
  */
 class BuildPostBlocks
 {
+    public const IMAGE_NODE = 'imageBlock';
+
+    public const GALLERY_NODE = 'galleryBlock';
+
+    public const QUOTE_NODE = 'quoteBlock';
+
+    public const LINK_NODE = 'linkBlock';
+
+    /**
+     * The pictures of the post the image and gallery nodes refer to, by media id.
+     *
+     * @var Collection<int, Media>
+     */
+    private Collection $contentImages;
+
     /*
      * The image block is named here rather than through App\Blocks\ImageCollection: that class
      * needs Media Library Pro, which is not installed, and cannot be loaded.
@@ -30,7 +49,9 @@ class BuildPostBlocks
      */
     public function execute(Post $post): array
     {
-        $post->loadMissing(['page.blocks.media']);
+        $post->loadMissing(['page.blocks.media', 'media']);
+
+        $this->contentImages = $post->getMedia(Post::CONTENT_IMAGES_COLLECTION)->keyBy('id');
 
         $blocks = collect($post->page?->blocks ?? [])
             ->flatMap(fn (PageBlock $block): array => $this->blocksForPageBlock($block))
@@ -93,7 +114,7 @@ class BuildPostBlocks
     }
 
     /**
-     * Splits a document at its block quotes.
+     * Splits a document at its typed nodes and block quotes.
      *
      * @param  array<string, mixed>  $document
      * @return array<int, array<string, mixed>>
@@ -108,14 +129,23 @@ class BuildPostBlocks
                 continue;
             }
 
-            if (($node['type'] ?? null) !== 'blockquote') {
+            $typedBlock = match ($node['type'] ?? null) {
+                'blockquote' => $this->quoteBlock($node),
+                self::QUOTE_NODE => $this->quoteNodeBlock($this->attributes($node)),
+                self::IMAGE_NODE => $this->imageNodeBlock($this->attributes($node)),
+                self::GALLERY_NODE => $this->galleryNodeBlock($this->attributes($node)),
+                self::LINK_NODE => $this->linkNodeBlock($this->attributes($node)),
+                default => false,
+            };
+
+            if ($typedBlock === false) {
                 $nodes[] = $node;
 
                 continue;
             }
 
             $blocks[] = $this->textBlock($nodes);
-            $blocks[] = $this->quoteBlock($node);
+            $blocks[] = $typedBlock;
             $nodes = [];
         }
 
@@ -165,6 +195,105 @@ class BuildPostBlocks
         }
 
         return ['type' => 'quote', 'text' => $lines->implode("\n"), 'source' => $source];
+    }
+
+    /**
+     * @param  array<string, mixed>  $node
+     * @return array<string, mixed>
+     */
+    private function attributes(array $node): array
+    {
+        return is_array($node['attrs'] ?? null) ? $node['attrs'] : [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>|null
+     */
+    private function quoteNodeBlock(array $attributes): ?array
+    {
+        $text = $this->trimmedString($attributes['text'] ?? null);
+
+        if ($text === null) {
+            return null;
+        }
+
+        return ['type' => 'quote', 'text' => $text, 'source' => $this->trimmedString($attributes['source'] ?? null)];
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>|null
+     */
+    private function imageNodeBlock(array $attributes): ?array
+    {
+        $image = $this->contentImage($attributes['mediaId'] ?? null);
+
+        if ($image === null) {
+            return null;
+        }
+
+        return ['type' => 'image', 'image' => $image, 'caption' => $this->trimmedString($attributes['caption'] ?? null)];
+    }
+
+    /**
+     * A gallery with a single remaining picture is served as an image.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>|null
+     */
+    private function galleryNodeBlock(array $attributes): ?array
+    {
+        $images = collect(is_array($attributes['images'] ?? null) ? $attributes['images'] : [])
+            ->map(fn (mixed $image): ?NewsImage => is_array($image) ? $this->contentImage($image['mediaId'] ?? null) : null)
+            ->filter()
+            ->values();
+
+        if ($images->count() > 1) {
+            return ['type' => 'gallery', 'images' => $images->all()];
+        }
+
+        if ($images->count() === 1) {
+            return ['type' => 'image', 'image' => $images->first(), 'caption' => null];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>|null
+     */
+    private function linkNodeBlock(array $attributes): ?array
+    {
+        $url = $this->trimmedString($attributes['url'] ?? null);
+
+        if ($url === null || ! in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
+            return null;
+        }
+
+        $title = $this->trimmedString($attributes['title'] ?? null)
+            ?? preg_replace('/^www\./', '', (string) parse_url($url, PHP_URL_HOST));
+
+        return ['type' => 'link', 'title' => $title, 'url' => $url];
+    }
+
+    private function contentImage(mixed $mediaId): ?NewsImage
+    {
+        if (! is_numeric($mediaId)) {
+            return null;
+        }
+
+        return NewsImage::fromMedia($this->contentImages->get((int) $mediaId));
+    }
+
+    private function trimmedString(mixed $value): ?string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        return trim($value);
     }
 
     /**

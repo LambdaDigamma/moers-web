@@ -32,6 +32,11 @@ class Post extends Model implements HasMedia
 
     public const PHONE_CONVERSION = 'phone';
 
+    /**
+     * Pictures placed in the body by the image and gallery nodes of the editor.
+     */
+    public const CONTENT_IMAGES_COLLECTION = 'content_images';
+
     protected $table = 'posts';
 
     protected $guarded = ['*', 'id'];
@@ -72,6 +77,12 @@ class Post extends Model implements HasMedia
                     ->addMediaConversion('opengraph')
                     ->width(1200)
                     ->height(630);
+                $this->addPhoneConversion();
+            });
+
+        $this->addMediaCollection(self::CONTENT_IMAGES_COLLECTION)
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+            ->registerMediaConversions(function (Media $media) {
                 $this->addPhoneConversion();
             });
 

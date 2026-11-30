@@ -1,19 +1,63 @@
+import { postContentNodeNames, postContentNodes, type UploadContentImage, uploadImages } from '@/components/post-content-nodes';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { EditorContent, type JSONContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { Bold, Heading2, Italic, List, ListOrdered, type LucideIcon, Pilcrow, Redo2, Undo2 } from 'lucide-react';
+import {
+    Bold,
+    GalleryHorizontal,
+    Heading2,
+    ImagePlus,
+    Italic,
+    Link2,
+    List,
+    ListOrdered,
+    LoaderCircle,
+    type LucideIcon,
+    Pilcrow,
+    Quote,
+    Redo2,
+    Undo2,
+} from 'lucide-react';
+import { ChangeEvent, useRef, useState } from 'react';
 
 type RichTextEditorProps = {
     value: JSONContent;
     onChange: (value: JSONContent) => void;
     invalid?: boolean;
+    /**
+     * Stores a picture for the image and gallery blocks. Without it those blocks cannot be inserted.
+     */
+    onUploadImage?: UploadContentImage;
 };
 
-export function RichTextEditor({ value, onChange, invalid = false }: RichTextEditorProps) {
+const acceptedImageTypes = 'image/jpeg,image/png,image/webp,image/gif';
+
+export function RichTextEditor({ value, onChange, invalid = false, onUploadImage }: RichTextEditorProps) {
+    const uploadImageRef = useRef(onUploadImage);
+    uploadImageRef.current = onUploadImage;
+    const imageInputRef = useRef<HTMLInputElement>(null);
+    const galleryInputRef = useRef<HTMLInputElement>(null);
+    const [uploading, setUploading] = useState(false);
+    const [uploadError, setUploadError] = useState<string | null>(null);
+    const canUploadImages = Boolean(onUploadImage);
+
     const editor = useEditor({
-        extensions: [StarterKit],
+        extensions: [
+            StarterKit,
+            ...postContentNodes(
+                onUploadImage
+                    ? (file) => {
+                          if (!uploadImageRef.current) {
+                              return Promise.reject(new Error('Bilder können erst nach dem ersten Speichern eingefügt werden.'));
+                          }
+
+                          return uploadImageRef.current(file);
+                      }
+                    : null,
+            ),
+        ],
         content: value,
         immediatelyRender: false,
         editorProps: {
@@ -30,6 +74,36 @@ export function RichTextEditor({ value, onChange, invalid = false }: RichTextEdi
         command();
         editor?.commands.focus();
     };
+
+    const insertImages = async (event: ChangeEvent<HTMLInputElement>, asGallery: boolean) => {
+        const files = Array.from(event.target.files ?? []);
+        event.target.value = '';
+
+        if (!editor || !uploadImageRef.current || files.length === 0) {
+            return;
+        }
+
+        setUploading(true);
+        setUploadError(null);
+
+        try {
+            const images = await uploadImages(uploadImageRef.current, files);
+            const content =
+                asGallery && images.length > 1
+                    ? [{ type: postContentNodeNames.gallery, attrs: { images } }]
+                    : images.map((image) => ({ type: postContentNodeNames.image, attrs: { mediaId: image.mediaId, src: image.src } }));
+
+            editor.chain().focus().insertContent(content).run();
+        } catch (error) {
+            setUploadError(error instanceof Error ? error.message : 'Das Bild konnte nicht hochgeladen werden.');
+        } finally {
+            setUploading(false);
+        }
+    };
+
+    const insertBlock = (type: string) => run(() => editor?.chain().focus().insertContent({ type }).run() ?? false);
+
+    const uploadHint = canUploadImages ? undefined : 'Bilder können nach dem ersten Speichern eingefügt werden';
 
     const toolbarButtonClass = (isActive = false) =>
         cn(
@@ -135,6 +209,53 @@ export function RichTextEditor({ value, onChange, invalid = false }: RichTextEdi
                     onClick: () => run(() => editor?.chain().focus().toggleOrderedList().run() ?? false),
                     disabled: !editor,
                 })}
+                <div
+                    className="bg-border mx-1 h-6 w-px"
+                    aria-hidden="true"
+                />
+                {toolbarButton({
+                    label: uploadHint ?? 'Bild einfügen',
+                    icon: uploading ? LoaderCircle : ImagePlus,
+                    onClick: () => imageInputRef.current?.click(),
+                    disabled: !editor || !canUploadImages || uploading,
+                })}
+                {toolbarButton({
+                    label: uploadHint ?? 'Galerie einfügen',
+                    icon: GalleryHorizontal,
+                    onClick: () => galleryInputRef.current?.click(),
+                    disabled: !editor || !canUploadImages || uploading,
+                })}
+                {toolbarButton({
+                    label: 'Zitat einfügen',
+                    icon: Quote,
+                    onClick: () => insertBlock(postContentNodeNames.quote),
+                    disabled: !editor,
+                })}
+                {toolbarButton({
+                    label: 'Link einfügen',
+                    icon: Link2,
+                    onClick: () => insertBlock(postContentNodeNames.link),
+                    disabled: !editor,
+                })}
+                <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept={acceptedImageTypes}
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    onChange={(event) => insertImages(event, false)}
+                />
+                <input
+                    ref={galleryInputRef}
+                    type="file"
+                    accept={acceptedImageTypes}
+                    multiple
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    onChange={(event) => insertImages(event, true)}
+                />
                 <div className="ml-auto flex gap-1">
                     {toolbarButton({
                         label: 'Rückgängig',
@@ -150,6 +271,14 @@ export function RichTextEditor({ value, onChange, invalid = false }: RichTextEdi
                     })}
                 </div>
             </div>
+            {uploadError ? (
+                <p
+                    className="border-border text-destructive border-b px-4 py-2 text-xs"
+                    role="alert"
+                >
+                    {uploadError}
+                </p>
+            ) : null}
             <EditorContent
                 editor={editor}
                 className="max-w-none [&_.ProseMirror_h2]:mt-6 [&_.ProseMirror_h2]:text-xl [&_.ProseMirror_h2]:font-semibold [&_.ProseMirror_li]:ml-5 [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_p]:my-3 [&_.ProseMirror_strong]:font-semibold [&_.ProseMirror_ul]:list-disc"
