@@ -266,7 +266,7 @@ test('a post is served as typed blocks built from its page', function () {
         'en' => ['text' => festivalNewsDocument([festivalNewsParagraph('Draft block.')])],
     ]]);
 
-    $post = Post::factory()->published()->create(['title' => ['en' => 'Festival Update'], 'page_id' => $page->id]);
+    $post = festivalPost(festivalFeed(FestivalFeed::News->value), ['title' => ['en' => 'Festival Update'], 'page_id' => $page->id]);
 
     $response = getJson("https://moers.app/api/v2/festival/news/{$post->id}")
         ->assertSuccessful()
@@ -288,7 +288,7 @@ test('a post is served as typed blocks built from its page', function () {
 
 test('the typed blocks of the post editor are served as blocks of their own', function () {
     $page = Page::factory()->published()->create(['slug' => ['en' => 'festival26/news/typed']]);
-    $post = Post::factory()->published()->create(['page_id' => $page->id]);
+    $post = festivalPost(festivalFeed(FestivalFeed::News->value), ['page_id' => $page->id]);
     $stage = $post->addMedia(UploadedFile::fake()->image('stage.jpg', 800, 600))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
     $crowd = $post->addMedia(UploadedFile::fake()->image('crowd.jpg', 800, 600))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
     $foreign = Post::factory()->create()->addMedia(UploadedFile::fake()->image('foreign.jpg'))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
@@ -330,7 +330,7 @@ test('the typed blocks of the post editor are served as blocks of their own', fu
 });
 
 test('a post without a page yields its summary as one text block', function () {
-    $post = Post::factory()->published()->create([
+    $post = festivalPost(festivalFeed(FestivalFeed::Instagram->value), [
         'title' => ['en' => 'Caption'],
         'summary' => ['en' => "First line.\n\nSecond line."],
     ]);
@@ -343,9 +343,12 @@ test('a post without a page yields its summary as one text block', function () {
         ]]);
 });
 
-test('unpublished and unknown posts are not found', function () {
-    $post = Post::factory()->notPublished()->create();
+test('unpublished, unknown and non-festival posts are not found', function () {
+    $draft = Post::factory()->notPublished()->create();
+    festivalFeed(FestivalFeed::News->value)->posts()->attach($draft->id);
+    $city = festivalPost(festivalFeed('rheinische-post'));
 
-    getJson("/api/v2/festival/news/{$post->id}")->assertNotFound();
+    getJson("/api/v2/festival/news/{$draft->id}")->assertNotFound();
+    getJson("/api/v2/festival/news/{$city->id}")->assertNotFound();
     getJson('/api/v2/festival/news/999999')->assertNotFound();
 });

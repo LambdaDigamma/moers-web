@@ -5,6 +5,7 @@ namespace Modules\Festival\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
+use Modules\Festival\FestivalFeed;
 use Modules\Festival\Http\Resources\NewsArticleResource;
 use Modules\Festival\Http\Resources\NewsFeedResource;
 use Modules\Festival\News\NewsSections;
@@ -38,7 +39,7 @@ class NewsController extends Controller
     #[OA\Get(
         path: '/v2/festival/news/{post}',
         operationId: 'festival.v2.news.show',
-        summary: 'A published post with its body.',
+        summary: 'A published post of a festival feed, with its body.',
         tags: ['News'],
         parameters: [new OA\PathParameter(name: 'post', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
@@ -50,6 +51,11 @@ class NewsController extends Controller
     )]
     public function show(int $post): NewsArticleResource
     {
-        return new NewsArticleResource(Post::query()->with(['media', 'page.blocks.media'])->findOrFail($post));
+        return new NewsArticleResource(
+            Post::query()
+                ->whereHas('feeds', fn ($feeds) => $feeds->whereIn('identifier', FestivalFeed::identifiers()))
+                ->with(['media', 'page.blocks.media'])
+                ->findOrFail($post)
+        );
     }
 }

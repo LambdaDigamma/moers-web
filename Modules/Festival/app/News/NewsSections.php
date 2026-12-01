@@ -68,6 +68,7 @@ final class NewsSections
         $layout = $section['layout'];
 
         return $layout->constrain($feed->posts()->getQuery())
+            ->select('posts.*')
             ->reorder()
             ->when(
                 $section['manual_order'] ?? false,

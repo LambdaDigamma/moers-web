@@ -343,6 +343,7 @@ test('admin users can attach a video file with its measured size and a poster', 
 
     post(route('posts.store'), [
         'title' => 'Tagesrückblick',
+        'feed_ids' => [Feed::query()->byIdentifier('moers-festival-recaps')->sole()->id],
         'video' => postVideoFile(),
         'video_width' => 1080,
         'video_height' => 1920,
@@ -369,7 +370,7 @@ test('admin users can attach a video file with its measured size and a poster', 
             ->where('post.video.has_poster', true)
             ->etc());
 
-    put(route('posts.update', $post), ['title' => 'Tagesrückblick', 'video_width' => 720, 'video_height' => 1280, 'video_duration' => 34.5])
+    put(route('posts.update', $post), ['title' => 'Tagesrückblick', 'feed_ids' => $post->feeds->pluck('id')->all(), 'video_width' => 720, 'video_height' => 1280, 'video_duration' => 34.5])
         ->assertSessionHasNoErrors();
 
     expect($post->refresh()->getFirstMedia('video')?->getCustomProperty('width'))->toBe(720);

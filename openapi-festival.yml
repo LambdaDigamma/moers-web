@@ -249,7 +249,7 @@ paths:
     get:
       tags:
         - News
-      summary: 'A published post with its body.'
+      summary: 'A published post of a festival feed, with its body.'
       operationId: festival.v2.news.show
       parameters:
         -
