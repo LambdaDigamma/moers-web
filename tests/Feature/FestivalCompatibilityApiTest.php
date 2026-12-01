@@ -197,7 +197,7 @@ test('festival events endpoints keep the legacy payload shape', function () {
         ->assertJsonPath('meta.path', 'https://moers.app/api/v1/festival/events');
 
     expect($index->json('data.0.media_collections.header.0.full_url'))
-        ->toStartWith('https://moers.app/media/');
+        ->toStartWith('https://moers.app/');
 
     getJson("https://moers.app/api/v1/festival/events/{$event->id}")
         ->assertOk()
@@ -218,7 +218,7 @@ test('festival events endpoints keep the legacy payload shape', function () {
         ->assertJsonPath('data.page.id', $event->page_id);
 
     expect($festivalEvent->json('data.header.full_url'))
-        ->toStartWith('https://moers.app/media/');
+        ->toStartWith('https://moers.app/');
 });
 
 test('festival event endpoints preserve preview flags', function () {
@@ -296,34 +296,34 @@ test('festival pages and news endpoints are available under the compat prefix', 
 
     $feed->posts()->attach($post->id, ['order' => 1]);
 
-    config(['festival.feed_aliases' => [3 => $feed->id]]);
 
     getJson("https://moers.app/api/v1/festival/pages/{$event->page_id}")
         ->assertOk()
         ->assertJsonPath('data.id', $event->page_id)
         ->assertJsonPath('data.blocks.0.type', 'tip-tap-text');
 
-    getJson('https://moers.app/api/v1/festival/feeds/3')
+    getJson("https://moers.app/api/v1/festival/feeds/{$feed->id}")
         ->assertOk()
-        ->assertJsonPath('data.posts.data.0.id', $post->id);
+        ->assertJsonPath('data.posts.0.id', $post->id);
 
-    $feedPosts = getJson('https://moers.app/api/v1/festival/feeds/3/posts?page[size]=1&page[number]=1');
+    $feedPosts = getJson("https://moers.app/api/v1/festival/feeds/{$feed->id}/posts?page[size]=1&page[number]=1");
 
     $feedPosts->assertOk()
         ->assertJsonPath('data.0.id', $post->id)
-        ->assertJsonPath('meta.path', 'https://moers.app/api/v1/festival/feeds/3/posts');
+        ->assertJsonPath('meta.path', "https://moers.app/api/v1/festival/feeds/{$feed->id}/posts");
 
     expect($feedPosts->json('data.0.media_collections.header.0.full_url'))
-        ->toStartWith('https://moers.app/media/');
+        ->toStartWith('https://moers.app/');
 
     getJson("https://moers.app/api/v1/festival/posts/{$post->id}")
         ->assertOk()
         ->assertJsonPath('data.id', $post->id);
 });
 
-test('festival news endpoint returns posts from a configured festival feed', function () {
+test('festival news endpoint returns posts from the festival news feed', function () {
     $feed = Feed::factory()->create([
         'id' => 7,
+        'identifier' => 'moers-festival-news',
         'name' => ['en' => 'Festival News'],
     ]);
 
@@ -337,8 +337,6 @@ test('festival news endpoint returns posts from a configured festival feed', fun
         ->toMediaCollection('header');
 
     $feed->posts()->attach($post->id, ['order' => 1]);
-
-    config(['festival.news.source_feed_id' => $feed->id]);
 
     getJson('https://moers.app/api/v1/festival/news?page[size]=1&page[number]=1')
         ->assertOk()

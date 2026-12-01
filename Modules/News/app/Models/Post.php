@@ -73,6 +73,13 @@ class Post extends Model implements HasMedia
      */
     public const CONTENT_IMAGES_COLLECTION = 'content_images';
 
+    /**
+     * Collections only the typed news endpoints serve. They are left out of the plain model
+     * JSON of the older endpoints: app versions in the stores decode every media of a post and
+     * fail on the whole list when one has a type they do not know, such as a video.
+     */
+    public const APP_ONLY_COLLECTIONS = ['video', 'video_poster', self::CONTENT_IMAGES_COLLECTION];
+
     protected $table = 'posts';
 
     protected $guarded = ['*', 'id'];
@@ -200,10 +207,22 @@ class Post extends Model implements HasMedia
     public function toArray(): array
     {
         $attributes = parent::toArray();
+        $legacyMedia = $this->media
+            ->reject(fn (Media $media): bool => in_array($media->collection_name, self::APP_ONLY_COLLECTIONS, true))
+            ->values();
+
+        if (array_key_exists('media', $attributes)) {
+            $attributes['media'] = $legacyMedia->toArray();
+        }
 
         return array_merge(
             $attributes,
-            $this->serializeMediaCollections(),
+            [
+                'media_collections' => $legacyMedia
+                    ->filter(fn (Media $media): bool => $media->existsOnDisk())
+                    ->groupBy('collection_name')
+                    ->toArray(),
+            ],
             $this->serializeTranslations(),
         );
     }
