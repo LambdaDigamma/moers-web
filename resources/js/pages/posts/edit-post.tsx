@@ -15,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { JSONContent } from '@tiptap/react';
-import { Archive, ImagePlus, LoaderCircle, Radio, RotateCcw, Save, Send, Trash2, Undo2 } from 'lucide-react';
+import { Archive, ImagePlus, LoaderCircle, Radio, RotateCcw, Save, Send, Trash2, Undo2, Video } from 'lucide-react';
 import { ChangeEvent, FormEvent, ReactNode, useMemo, useState } from 'react';
 
 type AvailableFeed = {
@@ -39,6 +39,16 @@ type EditablePost = {
     media_collections: {
         header?: App.Data.MediaData[];
     };
+    video: {
+        source: 'file' | 'url';
+        file_name: string | null;
+        url: string;
+        poster_url: string | null;
+        has_poster: boolean;
+        width: number | null;
+        height: number | null;
+        duration: number | null;
+    } | null;
 };
 
 type PostFormData = {
@@ -51,6 +61,14 @@ type PostFormData = {
     content: JSONContent;
     header_image: File | null;
     remove_header_image: boolean;
+    video: File | null;
+    video_url: string;
+    video_width: string;
+    video_height: string;
+    video_duration: string;
+    remove_video: boolean;
+    video_poster: File | null;
+    remove_video_poster: boolean;
 };
 
 type EditPostProps = {
@@ -105,6 +123,33 @@ function statusBadges(post: EditablePost | null) {
 const fieldError = (errors: Partial<Record<keyof PostFormData | string, string>>, field: string) =>
     errors[field as keyof PostFormData] ?? Object.entries(errors).find(([key]) => key.startsWith(`${field}.`))?.[1];
 
+type VideoMetadata = { width: number; height: number; duration: number };
+
+/**
+ * Reads the pixel size and length of a video in the browser. The server stores what the
+ * form submits, as it has no tool to read them. Resolves with null when the browser cannot
+ * play the source, which is the case for HLS streams outside Safari.
+ */
+function measureVideo(source: string): Promise<VideoMetadata | null> {
+    return new Promise((resolve) => {
+        const video = document.createElement('video');
+
+        video.preload = 'metadata';
+        video.onloadedmetadata = () =>
+            resolve(
+                video.videoWidth > 0 && video.videoHeight > 0
+                    ? {
+                          width: video.videoWidth,
+                          height: video.videoHeight,
+                          duration: Number.isFinite(video.duration) ? Math.round(video.duration * 10) / 10 : 0,
+                      }
+                    : null,
+            );
+        video.onerror = () => resolve(null);
+        video.src = source;
+    });
+}
+
 function xsrfToken(): string {
     const cookie = document.cookie.split('; ').find((entry) => entry.startsWith('XSRF-TOKEN='));
 
@@ -149,23 +194,52 @@ function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
         content: initialContent,
         header_image: null,
         remove_header_image: false,
+        video: null,
+        video_url: post?.video?.source === 'url' ? post.video.url : '',
+        video_width: post?.video?.width?.toString() ?? '',
+        video_height: post?.video?.height?.toString() ?? '',
+        video_duration: post?.video?.duration?.toString() ?? '',
+        remove_video: false,
+        video_poster: null,
+        remove_video_poster: false,
     });
+    const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(post?.video?.url ?? null);
+    const [videoFileName, setVideoFileName] = useState<string | null>(post?.video?.file_name ?? null);
+    const [posterPreviewUrl, setPosterPreviewUrl] = useState<string | null>(post?.video?.poster_url ?? null);
+    const [hasPoster, setHasPoster] = useState<boolean>(post?.video?.has_poster ?? false);
 
     const selectedFeedIds = useMemo(() => new Set(form.data.feed_ids), [form.data.feed_ids]);
     const contentError = fieldError(form.errors, 'content');
     const headerError = fieldError(form.errors, 'header_image');
+    const videoError =
+        fieldError(form.errors, 'video') ??
+        form.errors.video_url ??
+        form.errors.video_width ??
+        form.errors.video_height ??
+        form.errors.video_duration ??
+        form.errors.video_poster;
+
+    const clearUploads = () =>
+        form.setData((data) => ({
+            ...data,
+            video: null,
+            video_poster: null,
+            remove_video: false,
+            remove_video_poster: false,
+        }));
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
         if (!post) {
-            form.post(route('posts.store'), { forceFormData: true });
+            form.post(route('posts.store'), { forceFormData: true, onSuccess: clearUploads });
             return;
         }
 
         form.transform((data) => ({ ...data, _method: 'put' }));
         form.post(route('posts.update', post.id), {
             forceFormData: true,
+            onSuccess: clearUploads,
             onFinish: () => form.transform((data) => data),
         });
     };
@@ -206,6 +280,120 @@ function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
             ...data,
             header_image: null,
             remove_header_image: true,
+        }));
+    };
+
+    const applyVideoMetadata = (metadata: VideoMetadata | null) => {
+        if (!metadata) {
+            return;
+        }
+
+        form.setData((data) => ({
+            ...data,
+            video_width: metadata.width.toString(),
+            video_height: metadata.height.toString(),
+            video_duration: metadata.duration.toString(),
+        }));
+    };
+
+    const handleVideoSelection = (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0] ?? null;
+
+        if (!file) {
+            return;
+        }
+
+        if (videoPreviewUrl?.startsWith('blob:')) {
+            URL.revokeObjectURL(videoPreviewUrl);
+        }
+
+        const previewUrl = URL.createObjectURL(file);
+
+        setVideoPreviewUrl(previewUrl);
+        setVideoFileName(file.name);
+        form.setData((data) => ({
+            ...data,
+            video: file,
+            video_url: '',
+            video_width: '',
+            video_height: '',
+            video_duration: '',
+            remove_video: false,
+        }));
+        void measureVideo(previewUrl).then(applyVideoMetadata);
+        event.target.value = '';
+    };
+
+    const handleVideoUrl = (url: string) => {
+        if (videoPreviewUrl?.startsWith('blob:')) {
+            URL.revokeObjectURL(videoPreviewUrl);
+        }
+
+        const hasUrl = url.trim() !== '';
+
+        if (hasUrl || form.data.video) {
+            setVideoPreviewUrl(hasUrl ? url : null);
+            setVideoFileName(null);
+        }
+
+        form.setData((data) => ({
+            ...data,
+            video: hasUrl ? null : data.video,
+            video_url: url,
+            remove_video: hasUrl ? false : data.remove_video,
+        }));
+    };
+
+    const removeVideo = () => {
+        if (videoPreviewUrl?.startsWith('blob:')) {
+            URL.revokeObjectURL(videoPreviewUrl);
+        }
+
+        setVideoPreviewUrl(null);
+        setVideoFileName(null);
+        form.setData((data) => ({
+            ...data,
+            video: null,
+            video_url: '',
+            video_width: '',
+            video_height: '',
+            video_duration: '',
+            remove_video: true,
+        }));
+    };
+
+    const handlePosterSelection = (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0] ?? null;
+
+        if (!file) {
+            return;
+        }
+
+        if (posterPreviewUrl?.startsWith('blob:')) {
+            URL.revokeObjectURL(posterPreviewUrl);
+        }
+
+        setPosterPreviewUrl(URL.createObjectURL(file));
+        setHasPoster(true);
+        form.setData((data) => ({
+            ...data,
+            video_poster: file,
+            remove_video_poster: false,
+        }));
+        event.target.value = '';
+    };
+
+    const removePoster = () => {
+        if (posterPreviewUrl?.startsWith('blob:')) {
+            URL.revokeObjectURL(posterPreviewUrl);
+        }
+
+        setPosterPreviewUrl(null);
+        setHasPoster(false);
+        form.setData((data) => ({
+            ...data,
+            video_poster: null,
+            remove_video_poster: true,
         }));
     };
 
@@ -471,6 +659,169 @@ function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
                                     ) : null}
                                 </div>
                                 {headerError ? <ErrorMessage>{headerError}</ErrorMessage> : null}
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Video</CardTitle>
+                                <CardDescription>
+                                    Für Rückblicke und Clips in der App: eine MP4- oder MOV-Datei, oder die URL eines Streams (HLS).
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex flex-col gap-3">
+                                {videoPreviewUrl ? (
+                                    <div className="border-border overflow-hidden rounded-md border bg-black">
+                                        <video
+                                            key={videoPreviewUrl}
+                                            src={videoPreviewUrl}
+                                            poster={posterPreviewUrl ?? undefined}
+                                            controls
+                                            playsInline
+                                            preload="metadata"
+                                            className="mx-auto max-h-80 w-full"
+                                            onLoadedMetadata={(event) => {
+                                                if (form.data.video_width === '' && event.currentTarget.videoWidth > 0) {
+                                                    applyVideoMetadata({
+                                                        width: event.currentTarget.videoWidth,
+                                                        height: event.currentTarget.videoHeight,
+                                                        duration: Number.isFinite(event.currentTarget.duration)
+                                                            ? Math.round(event.currentTarget.duration * 10) / 10
+                                                            : 0,
+                                                    });
+                                                }
+                                            }}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className="bg-muted/40 text-muted-foreground flex aspect-[16/9] items-center justify-center rounded-md border border-dashed px-4 text-center text-sm">
+                                        Kein Video
+                                    </div>
+                                )}
+                                {videoFileName ? <p className="text-muted-foreground truncate text-sm">{videoFileName}</p> : null}
+
+                                <input
+                                    id="post-video"
+                                    name="video"
+                                    type="file"
+                                    accept="video/mp4,video/quicktime"
+                                    className="sr-only"
+                                    onChange={handleVideoSelection}
+                                />
+                                <input
+                                    id="post-video-poster"
+                                    name="video_poster"
+                                    type="file"
+                                    accept="image/*"
+                                    className="sr-only"
+                                    onChange={handlePosterSelection}
+                                />
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        size="sm"
+                                    >
+                                        <label
+                                            htmlFor="post-video"
+                                            className="cursor-pointer"
+                                        >
+                                            <Video data-icon="inline-start" />
+                                            Video wählen
+                                        </label>
+                                    </Button>
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        size="sm"
+                                    >
+                                        <label
+                                            htmlFor="post-video-poster"
+                                            className="cursor-pointer"
+                                        >
+                                            <ImagePlus data-icon="inline-start" />
+                                            Vorschaubild
+                                        </label>
+                                    </Button>
+                                    {hasPoster ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={removePoster}
+                                        >
+                                            <Trash2 data-icon="inline-start" />
+                                            Vorschaubild entfernen
+                                        </Button>
+                                    ) : null}
+                                    {videoPreviewUrl ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={removeVideo}
+                                        >
+                                            <Trash2 data-icon="inline-start" />
+                                            Video entfernen
+                                        </Button>
+                                    ) : null}
+                                </div>
+
+                                <Field data-invalid={Boolean(form.errors.video_url) || undefined}>
+                                    <Label htmlFor="post-video-url">Video-URL</Label>
+                                    <Input
+                                        id="post-video-url"
+                                        name="video_url"
+                                        type="url"
+                                        placeholder="https://…/master.m3u8"
+                                        value={form.data.video_url}
+                                        onChange={(event) => handleVideoUrl(event.target.value)}
+                                        invalid={Boolean(form.errors.video_url)}
+                                        aria-invalid={Boolean(form.errors.video_url)}
+                                    />
+                                </Field>
+
+                                <div className="grid grid-cols-3 gap-3">
+                                    <Field>
+                                        <Label htmlFor="post-video-width">Breite (px)</Label>
+                                        <Input
+                                            id="post-video-width"
+                                            name="video_width"
+                                            type="number"
+                                            min={1}
+                                            value={form.data.video_width}
+                                            onChange={(event) => form.setData('video_width', event.target.value)}
+                                        />
+                                    </Field>
+                                    <Field>
+                                        <Label htmlFor="post-video-height">Höhe (px)</Label>
+                                        <Input
+                                            id="post-video-height"
+                                            name="video_height"
+                                            type="number"
+                                            min={1}
+                                            value={form.data.video_height}
+                                            onChange={(event) => form.setData('video_height', event.target.value)}
+                                        />
+                                    </Field>
+                                    <Field>
+                                        <Label htmlFor="post-video-duration">Dauer (s)</Label>
+                                        <Input
+                                            id="post-video-duration"
+                                            name="video_duration"
+                                            type="number"
+                                            min={0}
+                                            step="0.1"
+                                            value={form.data.video_duration}
+                                            onChange={(event) => form.setData('video_duration', event.target.value)}
+                                        />
+                                    </Field>
+                                </div>
+                                <Description>
+                                    Größe und Dauer werden aus dem Video gelesen. Bei einem Stream, den der Browser nicht abspielt, bitte von Hand
+                                    eintragen.
+                                </Description>
+                                {videoError ? <ErrorMessage>{videoError}</ErrorMessage> : null}
                             </CardContent>
                         </Card>
 
