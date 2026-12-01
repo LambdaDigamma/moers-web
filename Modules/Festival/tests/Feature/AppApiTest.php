@@ -48,7 +48,8 @@ test('the app config is per platform', function () {
         'android' => ['force_update' => false, 'enable_closing' => true],
     ]]);
 
-    getJson('/api/v2/festival/app-config?platform=ios')->assertSuccessful()->assertExactJson(['data' => ['force_update' => true, 'enable_closing' => false]]);
+    $ios = getJson('/api/v2/festival/app-config?platform=ios')->assertSuccessful()->assertExactJson(['data' => ['force_update' => true, 'enable_closing' => false]]);
+    expect($ios->baseResponse->getVary())->toContain('Moers-Version', 'Accept-Language');
     getJson('/api/v2/festival/app-config?platform=android')->assertSuccessful()->assertExactJson(['data' => ['force_update' => false, 'enable_closing' => true]]);
     getJson('/api/v2/festival/app-config?platform=windows')->assertUnprocessable()->assertJsonValidationErrors('platform');
     getJson('/api/v2/festival/app-config')->assertUnprocessable()->assertJsonValidationErrors('platform');

@@ -10,7 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Pins the request to the dated API version from the version header (the oldest version when
- * absent) and downgrades latest-shape JSON responses to that version.
+ * absent) and downgrades latest-shape JSON responses to that version. Responses vary by the
+ * version and by the requested language, so caches keep one copy per combination.
  *
  * Runs inside SetCacheHeaders (see the middleware priority in bootstrap/app.php), so ETags are
  * computed from the downgraded payload.
@@ -40,7 +41,7 @@ class ResolveApiVersion
         }
 
         $response->headers->set($header, (string) $version);
-        $response->setVary($header, false);
+        $response->setVary([$header, 'Accept-Language'], false);
 
         return $response;
     }
