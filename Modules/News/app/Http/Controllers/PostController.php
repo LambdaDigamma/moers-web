@@ -11,6 +11,7 @@ use Inertia\Response;
 use Modules\News\Actions\SyncPostPageContent;
 use Modules\News\Http\Requests\StorePostRequest;
 use Modules\News\Http\Requests\UpdatePostRequest;
+use Modules\News\Http\Resources\NewsVideo;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 
@@ -73,6 +74,7 @@ class PostController extends Controller
             $post->save();
 
             $this->syncHeaderMedia($post, $request);
+            $this->syncVideo($post, $request);
             $this->syncFeeds($post, $request->validated('feed_ids', []));
             $syncPostPageContent->execute($post, $request->validated('feed_ids', []), $request->validated('content'));
 
@@ -114,6 +116,7 @@ class PostController extends Controller
             $anypost->save();
 
             $this->syncHeaderMedia($anypost, $request);
+            $this->syncVideo($anypost, $request);
             $this->syncFeeds($anypost, $request->validated('feed_ids', []));
             $syncPostPageContent->execute($anypost, $request->validated('feed_ids', []), $request->validated('content'));
         });
@@ -175,6 +178,59 @@ class PostController extends Controller
             $post
                 ->addMedia($request->file('header_image'))
                 ->toMediaCollection('header');
+        }
+    }
+
+    /**
+     * Stores the video of the post: an uploaded file in the `video` collection, or the URL of
+     * a stream hosted elsewhere in `extras.video`. Width, height and duration are measured by
+     * the browser of the editor, as the server has no tool to read them from the file.
+     */
+    private function syncVideo(Post $post, Request $request): void
+    {
+        $metadata = array_filter([
+            'width' => $request->filled('video_width') ? $request->integer('video_width') : null,
+            'height' => $request->filled('video_height') ? $request->integer('video_height') : null,
+            'duration' => $request->filled('video_duration') ? $request->float('video_duration') : null,
+        ], fn (int|float|null $value): bool => $value !== null);
+
+        $extras = $post->extras ?? collect();
+        $externalVideo = $extras->get('video');
+
+        if ($request->boolean('remove_video') || $request->hasFile('video') || $request->filled('video_url')) {
+            $post->clearMediaCollection('video');
+            $externalVideo = null;
+        }
+
+        if ($request->hasFile('video')) {
+            $post
+                ->addMedia($request->file('video'))
+                ->withCustomProperties($metadata)
+                ->toMediaCollection('video');
+        } elseif ($request->filled('video_url')) {
+            $externalVideo = ['url' => $request->string('video_url')->toString(), ...$metadata];
+        } elseif ($metadata !== [] && ($video = $post->getFirstMedia('video')) !== null) {
+            foreach ($metadata as $name => $value) {
+                $video->setCustomProperty($name, $value);
+            }
+
+            $video->save();
+        }
+
+        if ($externalVideo !== $extras->get('video')) {
+            $externalVideo === null ? $extras->forget('video') : $extras->put('video', $externalVideo);
+            $post->extras = $extras;
+            $post->save();
+        }
+
+        if ($request->boolean('remove_video_poster')) {
+            $post->clearMediaCollection('video_poster');
+        }
+
+        if ($request->hasFile('video_poster')) {
+            $post
+                ->addMedia($request->file('video_poster'))
+                ->toMediaCollection('video_poster');
         }
     }
 
@@ -256,6 +312,27 @@ class PostController extends Controller
     }
 
     /**
+     * @return array{source: string, file_name: string|null, url: string, poster_url: string|null, has_poster: bool, width: int|null, height: int|null, duration: float|null}|null
+     */
+    private function editableVideo(Post $post): ?array
+    {
+        $video = NewsVideo::fromPost($post)?->resolve();
+
+        if ($video === null) {
+            return null;
+        }
+
+        $file = $post->getFirstMedia('video');
+
+        return [
+            'source' => $file === null ? 'url' : 'file',
+            'file_name' => $file?->file_name,
+            'has_poster' => $post->getFirstMedia('video_poster') !== null,
+            ...$video,
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function editablePost(Post $post): array
@@ -273,6 +350,7 @@ class PostController extends Controller
             'is_imported' => $post->extras?->has('rss_identity') ?? false,
             'selected_feed_ids' => $post->feeds->pluck('id')->values()->all(),
             'media_collections' => $post->toArray()['media_collections'] ?? [],
+            'video' => $this->editableVideo($post),
         ];
     }
 

@@ -27,6 +27,14 @@ class UpsertPostRequest extends FormRequest
             'content' => ['nullable', 'array'],
             'header_image' => ['nullable', 'image', 'max:10240'],
             'remove_header_image' => ['sometimes', 'boolean'],
+            'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/quicktime', 'max:'.$this->maxVideoKilobytes()],
+            'video_url' => ['nullable', 'url:http,https', 'max:2048', 'prohibits:video'],
+            'video_width' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'video_height' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'video_duration' => ['nullable', 'numeric', 'min:0', 'max:86400'],
+            'remove_video' => ['sometimes', 'boolean'],
+            'video_poster' => ['nullable', 'image', 'max:10240'],
+            'remove_video_poster' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -127,6 +135,14 @@ class UpsertPostRequest extends FormRequest
         ];
     }
 
+    /**
+     * The media library rejects larger files, so the form does too.
+     */
+    private function maxVideoKilobytes(): int
+    {
+        return (int) floor((int) config('media-library.max_file_size') / 1024);
+    }
+
     public function messages(): array
     {
         return [
@@ -135,6 +151,12 @@ class UpsertPostRequest extends FormRequest
             'slug.regex' => 'Der Slug darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten.',
             'header_image.image' => 'Es koennen nur Bilddateien als Header verwendet werden.',
             'header_image.max' => 'Das Header-Bild darf maximal 10 MB gross sein.',
+            'video.mimetypes' => 'Das Video muss eine MP4- oder MOV-Datei sein.',
+            'video.max' => 'Das Video darf maximal '.(int) floor($this->maxVideoKilobytes() / 1024).' MB gross sein.',
+            'video_url.url' => 'Bitte gib eine gueltige Video-URL mit http oder https an.',
+            'video_url.prohibits' => 'Bitte gib entweder eine Videodatei oder eine Video-URL an.',
+            'video_poster.image' => 'Es koennen nur Bilddateien als Vorschaubild verwendet werden.',
+            'video_poster.max' => 'Das Vorschaubild darf maximal 10 MB gross sein.',
         ];
     }
 }

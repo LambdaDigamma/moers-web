@@ -330,3 +330,114 @@ test('typed blocks are validated when a post is saved', function (array $node, s
     'a quote without text' => [['type' => 'quoteBlock', 'attrs' => ['text' => '', 'source' => 'Jemand']], 'content.content.1.attrs.text'],
     'a link without a web address' => [['type' => 'linkBlock', 'attrs' => ['url' => 'javascript:alert(1)']], 'content.content.1.attrs.url'],
 ]);
+
+function postVideoFile(string $name = 'recap.mp4'): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent($name, "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free")->mimeType('video/mp4');
+}
+
+test('admin users can attach a video file with its measured size and a poster', function () {
+    actingAs(UserFactory::new()->admin()->create());
+
+    post(route('posts.store'), [
+        'title' => 'Tagesrückblick',
+        'video' => postVideoFile(),
+        'video_width' => 1080,
+        'video_height' => 1920,
+        'video_duration' => 34.5,
+        'video_poster' => UploadedFile::fake()->image('poster.jpg', 1080, 1920),
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $post = Post::query()->withNotPublished()->sole();
+    $video = $post->getFirstMedia('video');
+
+    expect($video?->file_name)->toBe('recap.mp4')
+        ->and($video->getCustomProperty('width'))->toBe(1080)
+        ->and($video->getCustomProperty('height'))->toBe(1920)
+        ->and($video->getCustomProperty('duration'))->toBe(34.5)
+        ->and($post->getFirstMedia('video_poster')?->file_name)->toBe('poster.jpg');
+
+    get(route('posts.edit', $post))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('post.video.source', 'file')
+            ->where('post.video.file_name', 'recap.mp4')
+            ->where('post.video.width', 1080)
+            ->where('post.video.height', 1920)
+            ->where('post.video.duration', 34.5)
+            ->where('post.video.has_poster', true)
+            ->etc());
+
+    put(route('posts.update', $post), ['title' => 'Tagesrückblick', 'video_width' => 720, 'video_height' => 1280, 'video_duration' => 34.5])
+        ->assertSessionHasNoErrors();
+
+    expect($post->refresh()->getFirstMedia('video')?->getCustomProperty('width'))->toBe(720);
+
+    $post->publish();
+
+    getJson("/api/v1/festival/news/{$post->id}")
+        ->assertSuccessful()
+        ->assertJsonPath('data.item.kind', 'video')
+        ->assertJsonPath('data.item.video.width', 720)
+        ->assertJsonPath('data.item.video.height', 1280)
+        ->assertJsonPath('data.item.video.duration', 34.5);
+});
+
+test('a video url replaces the video file, and the video can be removed', function () {
+    actingAs(UserFactory::new()->admin()->create());
+
+    $post = Post::factory()->create(['title' => ['de' => 'Rückblick'], 'extras' => ['type' => 'instagram']]);
+    $post->addMedia(postVideoFile())->toMediaCollection('video');
+    $post->addMedia(UploadedFile::fake()->image('poster.jpg'))->toMediaCollection('video_poster');
+
+    put(route('posts.update', $post), [
+        'title' => 'Rückblick',
+        'video_url' => 'https://stream.example.com/recap/master.m3u8',
+        'video_width' => 1080,
+        'video_height' => 1920,
+        'video_duration' => 61,
+    ])->assertSessionHasNoErrors();
+
+    $post = Post::query()->withNotPublished()->findOrFail($post->id);
+
+    expect($post->getMedia('video'))->toHaveCount(0)
+        ->and($post->extras->get('type'))->toBe('instagram')
+        ->and($post->extras->get('video'))->toBe([
+            'url' => 'https://stream.example.com/recap/master.m3u8',
+            'width' => 1080,
+            'height' => 1920,
+            'duration' => 61,
+        ]);
+
+    get(route('posts.edit', $post))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('post.video.source', 'url')
+            ->where('post.video.url', 'https://stream.example.com/recap/master.m3u8')
+            ->etc());
+
+    put(route('posts.update', $post), ['title' => 'Rückblick', 'remove_video' => true, 'remove_video_poster' => true])
+        ->assertSessionHasNoErrors();
+
+    $post = Post::query()->withNotPublished()->findOrFail($post->id);
+
+    expect($post->extras->has('video'))->toBeFalse()
+        ->and($post->extras->get('type'))->toBe('instagram')
+        ->and($post->getMedia('video_poster'))->toHaveCount(0);
+
+    get(route('posts.edit', $post))
+        ->assertInertia(fn (Assert $page) => $page->where('post.video', null)->etc());
+});
+
+test('the video of a post is validated', function (array $input, string $errorKey) {
+    actingAs(UserFactory::new()->admin()->create());
+
+    post(route('posts.store'), ['title' => 'Rückblick', ...$input])
+        ->assertSessionHasErrors($errorKey);
+
+    expect(Post::query()->withNotPublished()->count())->toBe(0);
+})->with([
+    'not a video' => [fn () => ['video' => UploadedFile::fake()->image('picture.jpg')], 'video'],
+    'file and url' => [fn () => ['video' => postVideoFile(), 'video_url' => 'https://example.com/a.m3u8'], 'video_url'],
+    'no web url' => [fn () => ['video_url' => 'ftp://example.com/a.mp4'], 'video_url'],
+    'negative width' => [fn () => ['video_url' => 'https://example.com/a.mp4', 'video_width' => -1], 'video_width'],
+    'poster is no picture' => [fn () => ['video_poster' => postVideoFile('poster.mp4')], 'video_poster'],
+]);
