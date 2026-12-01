@@ -346,7 +346,7 @@ test('festival news endpoint returns posts from the festival news feed', functio
 
 test('festival news endpoint returns page-backed festival posts without touching old feeds', function () {
     Feed::factory()->create([
-        'id' => 3,
+        'id' => 30,
         'name' => ['en' => 'NRZ'],
     ]);
 
@@ -355,7 +355,7 @@ test('festival news endpoint returns page-backed festival posts without touching
         'summary' => ['en' => 'Should stay out of the festival endpoint'],
     ]);
 
-    Feed::findOrFail(3)->posts()->attach($genericPost->id, ['order' => 1]);
+    Feed::findOrFail(30)->posts()->attach($genericPost->id, ['order' => 1]);
 
     $festivalPost = createFestivalNewsPost();
 

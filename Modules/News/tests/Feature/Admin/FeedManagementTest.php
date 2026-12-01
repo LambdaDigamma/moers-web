@@ -38,7 +38,7 @@ test('admin users can create update soft delete and restore feeds', function () 
         'identifier' => 'stadtmeldungen',
     ])->assertRedirect();
 
-    $feed = Feed::query()->sole();
+    $feed = Feed::query()->byIdentifier('stadtmeldungen')->sole();
 
     expect($feed->name)->toBe('Stadtmeldungen')
         ->and($feed->identifier)->toBe('stadtmeldungen');

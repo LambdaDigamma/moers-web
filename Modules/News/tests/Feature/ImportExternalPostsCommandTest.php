@@ -24,6 +24,8 @@ it('imports external rss posts and updates existing entries', function () {
         ],
     ]);
 
+    $feedsBefore = Feed::query()->count();
+
     Http::fake([
         'https://example.test/rp.rss' => Http::response(<<<'XML'
             <rss version="2.0">
@@ -81,9 +83,9 @@ it('imports external rss posts and updates existing entries', function () {
         ->assertExitCode(0);
 
     expect(Post::query()->count())->toBe(4)
-        ->and(Feed::query()->count())->toBe(3);
+        ->and(Feed::query()->count())->toBe($feedsBefore + 3);
 
-    $post = Post::query()->firstWhere('external_href', 'https://rp.example.test/fahrradstation');
+    $post = Post::query()->firstWhere('external_href->'.app()->getLocale(), 'https://rp.example.test/fahrradstation');
 
     expect($post)->not->toBeNull()
         ->and($post->title)->toBe('Moers bekommt neue Fahrradstation')
@@ -114,7 +116,7 @@ it('imports external rss posts and updates existing entries', function () {
     $this->artisan('posts:import-external')->assertExitCode(0);
 
     expect(Post::query()->count())->toBe(4)
-        ->and(Feed::query()->count())->toBe(3)
+        ->and(Feed::query()->count())->toBe($feedsBefore + 3)
         ->and($post->fresh()->summary)->toBe('Die Station startet bereits im März.');
 });
 

@@ -88,8 +88,10 @@ class FestivalNewsController extends Controller
             ->get()
             ->keyBy('identifier');
 
+        $shownPostIds = [];
+
         return $sections
-            ->map(function (array $section) use ($feeds): ?array {
+            ->map(function (array $section) use ($feeds, &$shownPostIds): ?array {
                 $feed = $feeds->get($section['feed']);
 
                 if (! $feed instanceof Feed) {
@@ -97,6 +99,8 @@ class FestivalNewsController extends Controller
                 }
 
                 $link = $section['link'] ?? null;
+                $posts = $this->posts($feed, $section, $shownPostIds);
+                $shownPostIds = [...$shownPostIds, ...$posts->pluck('id')->all()];
 
                 return [
                     'id' => $section['id'],
@@ -105,7 +109,7 @@ class FestivalNewsController extends Controller
                     'link' => is_array($link) && isset($link['title'], $link['url'])
                         ? ['title' => (string) $link['title'], 'url' => (string) $link['url']]
                         : null,
-                    'posts' => $this->posts($feed, $section),
+                    'posts' => $posts,
                 ];
             })
             ->filter(fn (?array $section): bool => $section !== null && $section['posts']->isNotEmpty())
@@ -115,12 +119,13 @@ class FestivalNewsController extends Controller
     /**
      * The posts of a section: newest first, or in the manual order of the feed when the
      * section asks for it. Posts the layout cannot show (a clip without a video, a card
-     * or tile without a picture) are left out.
+     * or tile without a picture) are left out, and so are posts an earlier section shows.
      *
      * @param  array<string, mixed>  $section
+     * @param  array<int, int>  $shownPostIds
      * @return Collection<int, Post>
      */
-    private function posts(Feed $feed, array $section): Collection
+    private function posts(Feed $feed, array $section, array $shownPostIds): Collection
     {
         $limit = max(1, (int) ($section['limit'] ?? 10));
 
@@ -130,6 +135,7 @@ class FestivalNewsController extends Controller
                 ($section['order'] ?? 'newest') === 'manual',
                 fn ($query) => $query->orderByRaw('publications.'.$query->getGrammar()->wrap('order').' asc nulls last')
             )
+            ->whereNotIn('posts.id', $shownPostIds)
             ->newestFirst()
             ->orderByDesc('posts.id')
             ->with(['media'])

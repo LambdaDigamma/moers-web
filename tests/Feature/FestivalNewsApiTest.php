@@ -193,7 +193,29 @@ test('the news feed builds its sections from feeds in the configured order', fun
         ->and($response->json('data.sections.2.items.0.image.height'))->toBe(900);
 });
 
-test('the news feed is empty without feeds', function () {
+test('a post is shown once, in the first section that has it', function () {
+    $featured = festivalNewsFeed('moers-festival-featured');
+    $news = festivalNewsFeed('moers-festival-news');
+
+    $both = festivalNewsPost($news, ['published_at' => now()]);
+    $featured->posts()->attach($both->id, ['order' => 1]);
+    $both->addMedia(UploadedFile::fake()->image('picture.jpg'))->toMediaCollection('header');
+
+    $older = festivalNewsPost($news, ['published_at' => now()->subDay()]);
+    $oldest = festivalNewsPost($news, ['published_at' => now()->subDays(2)]);
+
+    $response = getJson('/api/v1/festival/news/feed')->assertSuccessful();
+
+    expect($response->json('data.sections.0.items.*.id'))->toBe([$both->id])
+        ->and($response->json('data.sections.1.items.*.id'))->toBe([$older->id, $oldest->id]);
+});
+
+test('the section feeds exist after migrating', function () {
+    expect(Feed::query()->byIdentifier('moers-festival-featured')->sole()->getTranslation('name', 'de'))->toBe('Highlights')
+        ->and(Feed::query()->byIdentifier('moers-festival-recaps')->sole()->getTranslation('name', 'en'))->toBe('Daily recaps');
+});
+
+test('the news feed is empty without posts', function () {
     getJson('/api/v1/festival/news/feed')
         ->assertSuccessful()
         ->assertExactJson(['data' => ['sections' => []]]);
