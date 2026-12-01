@@ -19,19 +19,6 @@ Route::group([
         Route::get('organisations/{organisation:slug}/events', [OrganisationEventsController::class, 'index'])
             ->name('v1.organisations.events.index');
     });
-
-    //        Route::get('events/{event:slug}', [OrganisationEventsController::class, 'show']);
-
-    //    Route::get('/v1/organisations/{organisation:slug}/events/{event:slug}/bulk-download');
-    //    Route::get('/v1/organisations/{organisation:slug}/posts');
-
-    // Should also return the events at the location (used for the map of the events)
-    //    Route::get('/v1/organisations/{organisation:slug}/events/{event:slug}/locations');
-    //    Route::get('/v1/locations/{location:slug}');
-
-    //    Route::get('/v1/posts/{post:id}');
-    //    Route::get('/v1/pages/{page:id}');
-
 });
 
 Route::group([
@@ -83,8 +70,6 @@ Route::group([
     Route::get('news', [FestivalCompatController::class, 'newsIndex'])
         ->middleware('cache.headers:public;max_age=300;etag')
         ->name('news.index');
-
-
 
     Route::get('feeds/{id}', [FestivalCompatController::class, 'feedShow'])
         ->middleware('cache.headers:public;max_age=300;etag')

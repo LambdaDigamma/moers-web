@@ -12,8 +12,8 @@ use Illuminate\Support\Carbon;
 use Modules\Events\Models\Event;
 use Modules\Events\Models\LivestreamSchedule;
 use Modules\Locations\Models\Location;
-use Modules\News\Http\Resources\Feed as FeedResource;
-use Modules\News\Http\Resources\PostCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Resources\Json\ResourceCollection;
 use Modules\Festival\FestivalEdition;
 use Modules\Festival\FestivalFeed;
 use Modules\News\Models\Feed;
@@ -128,7 +128,7 @@ class FestivalCompatController extends Controller
             'data' => [
                 'header' => $this->serializer->headerForEvent($event),
                 'event' => $eventPayload,
-                'page' => $event->page ? $this->serializer->page($event->page) : null,
+                'page' => $event->page?->toArray(),
                 'place' => $event->place ? $this->serializer->place($event->place) : null,
             ],
         ]);
@@ -316,9 +316,9 @@ class FestivalCompatController extends Controller
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
-    public function feedShow(string|int $id): FeedResource
+    public function feedShow(string|int $id): JsonResource
     {
-        return new FeedResource(
+        return new JsonResource(
             Feed::query()
                 ->byIdOrIdentifier($id)
                 ->with([
@@ -347,9 +347,9 @@ class FestivalCompatController extends Controller
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
-    public function feedPostsIndex(string|int $id): PostCollection
+    public function feedPostsIndex(string|int $id): ResourceCollection
     {
-        return new PostCollection(
+        return new ResourceCollection(
             Feed::query()
                 ->byIdOrIdentifier($id)
                 ->firstOrFail()
@@ -373,29 +373,13 @@ class FestivalCompatController extends Controller
         ],
         responses: [
             new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPost')])),
-            new OA\Response(
-                response: 404,
-                description: 'The post does not exist, or it is not published yet.',
-                content: new OA\JsonContent(oneOf: [
-                    new OA\Schema(ref: '#/components/schemas/Error'),
-                    new OA\Schema(description: 'An unpublished post.', required: ['data'], properties: [new OA\Property(property: 'data', type: 'null')], type: 'object'),
-                ]),
-            ),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
     public function postShow(int $id): JsonResponse
     {
-        $post = Post::query()
-            ->whereKey($id)
-            ->with(['media'])
-            ->firstOrFail();
-
-        if (! $post->isPublished()) {
-            return response()->json(['data' => null], 404);
-        }
-
         return response()->json([
-            'data' => $post,
+            'data' => Post::query()->with(['media'])->findOrFail($id),
         ]);
     }
 

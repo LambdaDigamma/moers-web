@@ -30,7 +30,6 @@ class PageBlock extends Model implements HasMedia
 {
     use Expirable;
     use HasFactory;
-    use HasFactory;
     use Hideable;
     use InteractsWithMedia;
     use Publishable;

@@ -211,12 +211,7 @@ class Post extends Model implements HasMedia
 
         return array_merge(
             $attributes,
-            [
-                'media_collections' => $legacyMedia
-                    ->filter(fn (Media $media): bool => $media->existsOnDisk())
-                    ->groupBy('collection_name')
-                    ->toArray(),
-            ],
+            $this->serializeMediaCollections($legacyMedia),
             $this->serializeTranslations(),
         );
     }

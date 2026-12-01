@@ -1507,24 +1507,7 @@ paths:
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
-          description: 'The post does not exist, or it is not published yet.'
-          headers:
-            Moers-Version:
-              $ref: '#/components/headers/MoersVersion'
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  -
-                    $ref: '#/components/schemas/Error'
-                  -
-                    description: 'An unpublished post.'
-                    required:
-                      - data
-                    properties:
-                      data:
-                        type: 'null'
-                    type: object
+          $ref: '#/components/responses/NotFound'
       deprecated: true
       security: []
       x-moers-cache:

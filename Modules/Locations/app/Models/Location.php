@@ -17,7 +17,6 @@ use Modules\Locations\Database\factories\LocationFactory;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Spatie\Translatable\HasTranslations;
 use OpenApi\Attributes as OA;
 
 #[OA\Schema(
@@ -51,7 +50,6 @@ use OpenApi\Attributes as OA;
 class Location extends Model implements HasMedia
 {
     use HasFactory;
-    use HasTranslations;
     use InteractsWithMedia;
     use RegistersPhoneConversion;
     use SerializeMedia;

@@ -29,7 +29,6 @@ use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Spatie\Translatable\HasTranslations;
 
 #[OA\Schema(
     schema: 'OrganisationEvent',
@@ -72,7 +71,6 @@ class Event extends Model implements HasMedia
 {
     use Archivable;
     use HasFactory;
-    use HasTranslations;
     use InteractsWithMedia;
     use Publishable;
     use RegistersPhoneConversion;

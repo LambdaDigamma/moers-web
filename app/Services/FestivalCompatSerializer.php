@@ -315,11 +315,6 @@ class FestivalCompatSerializer
         return $this->placeFromArray($location->toArray());
     }
 
-    public function page(Page $page): array
-    {
-        return $page->toArray();
-    }
-
     public function headerForEvent(Event $event): array
     {
         $pageHeader = $event->page?->getFirstMedia('header');
