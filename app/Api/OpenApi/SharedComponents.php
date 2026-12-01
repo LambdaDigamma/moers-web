@@ -8,12 +8,6 @@ use OpenApi\Attributes as OA;
  * Parameters, headers, responses and schemas every API document shares. Scanned by each
  * document in config/l5-swagger.php; the class itself is never used.
  */
-#[OA\SecurityScheme(
-    securityScheme: 'sanctum',
-    type: 'http',
-    description: 'A Sanctum personal access token.',
-    scheme: 'bearer',
-)]
 #[OA\HeaderParameter(
     parameter: 'MoersVersion',
     name: 'Moers-Version',
@@ -47,15 +41,6 @@ use OpenApi\Attributes as OA;
                     new OA\Property(property: 'message', type: 'string', example: 'Unknown API version [1999-01-01].'),
                     new OA\Property(property: 'supported_versions', type: 'array', items: new OA\Items(type: 'string', format: 'date')),
                 ],
-            ),
-        ),
-        new OA\Response(
-            response: 'Unauthenticated',
-            description: 'The request has no valid access token.',
-            headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion')],
-            content: new OA\JsonContent(
-                required: ['message'],
-                properties: [new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.')],
             ),
         ),
         new OA\Response(

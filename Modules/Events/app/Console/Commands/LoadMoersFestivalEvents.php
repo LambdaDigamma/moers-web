@@ -6,7 +6,7 @@ use App\Blocks\TipTapTextWithMedia;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Modules\Festival\FestivalEdition;
+use App\Festival\FestivalEdition;
 use Modules\Events\Actions\CreateMoersFestivalCollectionEvent;
 use Modules\Events\Actions\CreateMoersFestivalOrganisationIfNeeded;
 use Modules\Events\Enums\ScheduleDisplay;

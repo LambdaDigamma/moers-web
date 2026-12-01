@@ -1,6 +1,6 @@
 <?php
 
-use Modules\Festival\FestivalFeed;
+use App\Festival\FestivalFeed;
 use Modules\Festival\News\NewsSectionLayout;
 
 return [

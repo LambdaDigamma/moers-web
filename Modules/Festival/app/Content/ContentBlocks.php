@@ -143,11 +143,9 @@ use OpenApi\Attributes as OA;
 final class ContentBlocks
 {
     /**
-     * The pictures the image and gallery nodes may refer to, by media id.
-     *
-     * @var Collection<int, Media>
+     * @param  Collection<int, Media>  $contentImages  The pictures the image and gallery nodes may refer to, by media id.
      */
-    private Collection $contentImages;
+    private function __construct(private readonly Collection $contentImages) {}
 
     /*
      * The image block is named here rather than through App\Blocks\ImageCollection: that class
@@ -162,9 +160,9 @@ final class ContentBlocks
      *
      * @return list<array<string, mixed>>
      */
-    public function forPage(?Page $page): array
+    public static function forPage(?Page $page): array
     {
-        return $this->build($page, new Collection);
+        return (new self(new Collection))->build($page);
     }
 
     /**
@@ -173,9 +171,10 @@ final class ContentBlocks
      *
      * @return list<array<string, mixed>>
      */
-    public function forPost(Post $post): array
+    public static function forPost(Post $post): array
     {
-        $blocks = $this->build($post->page, $post->getMedia(Post::CONTENT_IMAGES_COLLECTION)->keyBy('id'));
+        $builder = new self($post->getMedia(Post::CONTENT_IMAGES_COLLECTION)->keyBy('id'));
+        $blocks = $builder->build($post->page);
 
         if ($blocks !== []) {
             return $blocks;
@@ -183,17 +182,14 @@ final class ContentBlocks
 
         $summary = trim((string) $post->summary);
 
-        return $summary === '' ? [] : [$this->textBlock($this->paragraphs($summary))];
+        return $summary === '' ? [] : [$builder->textBlock($builder->paragraphs($summary))];
     }
 
     /**
-     * @param  Collection<int, Media>  $contentImages
      * @return list<array<string, mixed>>
      */
-    private function build(?Page $page, Collection $contentImages): array
+    private function build(?Page $page): array
     {
-        $this->contentImages = $contentImages;
-
         return collect($page?->blocks ?? [])
             ->flatMap(fn (PageBlock $block): array => $this->blocksForPageBlock($block))
             ->values()

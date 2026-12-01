@@ -72,7 +72,9 @@ class StoreMediaDimensions
             $disk = $conversionName === '' ? $media->disk : ($media->conversions_disk ?: $media->disk);
             $contents = Storage::disk($disk)->get($media->getPathRelativeToRoot($conversionName));
             $size = is_string($contents) ? getimagesizefromstring($contents) : false;
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            report($exception);
+
             return null;
         }
 

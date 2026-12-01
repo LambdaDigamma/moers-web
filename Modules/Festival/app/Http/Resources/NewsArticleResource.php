@@ -31,7 +31,7 @@ class NewsArticleResource extends JsonResource
     {
         return [
             'item' => new NewsItemResource($this->resource),
-            'blocks' => app(ContentBlocks::class)->forPost($this->resource),
+            'blocks' => ContentBlocks::forPost($this->resource),
         ];
     }
 }

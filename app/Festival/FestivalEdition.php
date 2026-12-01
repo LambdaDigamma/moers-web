@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Festival;
+namespace App\Festival;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -20,11 +20,6 @@ final readonly class FestivalEdition
     public static function current(): self
     {
         return new self((string) config('festival.current_collection'));
-    }
-
-    public static function ofYear(int $year): self
-    {
-        return new self('moers-festival-'.$year);
     }
 
     /**

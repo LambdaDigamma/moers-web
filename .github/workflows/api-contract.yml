@@ -34,5 +34,5 @@ jobs:
         with:
           base: ${{ runner.temp }}/base.yml
           revision: openapi-festival.yml
-          fail-on: ERR
+          fail-on: WARN
           review: false

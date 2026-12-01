@@ -1,6 +1,5 @@
 <?php
 
-use Modules\Events\Enums\ScheduleDisplay;
 use App\Models\Page;
 use App\Models\PageBlock;
 use Illuminate\Http\UploadedFile;
@@ -8,7 +7,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Modules\Events\Models\Event;
 use Modules\Locations\Models\Location;
-use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\getJson;
 
@@ -77,11 +75,12 @@ test('an event of the current festival can be loaded on its own', function () {
     $other = festivalEvent(collection: 'moers-festival-2025');
 
     getJson("/api/v2/festival/events/{$event->id}")->assertSuccessful()->assertJsonPath('data.title', 'Opening Night');
-    getJson("/api/v2/festival/events/{$other->id}")->assertNotFound()->assertJsonStructure(['message']);
+    getJson("/api/v2/festival/events/{$other->id}")->assertNotFound()->assertExactJson(['message' => 'Not Found']);
 });
 
-test('the documented schedule display values are the ones events have', function () {
-    $documented = Yaml::parseFile(base_path('openapi-festival.yml'))['components']['schemas']['Event']['properties']['schedule_display']['enum'];
+test('an unscheduled event does not reveal its venue yet', function () {
+    $venue = Location::factory()->create(['lat' => 51.4, 'lng' => 6.6]);
+    $event = festivalEvent(['place_id' => $venue->id, 'start_date' => null]);
 
-    expect($documented)->toEqualCanonicalizing(array_column(ScheduleDisplay::cases(), 'value'));
+    getJson("/api/v2/festival/events/{$event->id}")->assertSuccessful()->assertJsonPath('data.venue_id', null);
 });

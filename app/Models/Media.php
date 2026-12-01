@@ -105,6 +105,15 @@ class Media extends BaseMedia
         return parent::getUrl($conversionName);
     }
 
+    /**
+     * The absolute URL of the file or a generated conversion, trusting the database instead of
+     * asking the storage whether the file exists.
+     */
+    public function storedFullUrl(string $conversionName = ''): string
+    {
+        return url(parent::getUrl($conversionName));
+    }
+
     public function getFullUrl(string $conversionName = ''): string
     {
         $url = $this->getUrl($conversionName);

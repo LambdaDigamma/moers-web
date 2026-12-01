@@ -35,7 +35,7 @@ test('the stream lists the current festival events of the next schedule', functi
 });
 
 test('without a schedule the stream starts at the configured date', function () {
-    config(['festival.stream.url' => null, 'festival.stream.start_date' => '2030-05-22 18:00:00']);
+    config(['festival.stream.url' => '', 'festival.stream.start_date' => '2030-05-22 18:00:00']);
 
     getJson('/api/v2/festival/stream')
         ->assertSuccessful()

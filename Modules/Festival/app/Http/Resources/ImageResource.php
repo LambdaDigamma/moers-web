@@ -26,15 +26,11 @@ use OpenApi\Attributes as OA;
 class ImageResource extends JsonResource
 {
     /**
-     * A resource for the media, or null when it is no picture or its file is missing.
+     * A resource for the media, or null when it is no picture.
      */
     public static function fromMedia(?Media $media): ?self
     {
-        if ($media === null || ! str_starts_with((string) $media->mime_type, 'image/')) {
-            return null;
-        }
-
-        return self::urlFor($media) === '' ? null : new self($media);
+        return $media !== null && str_starts_with((string) $media->mime_type, 'image/') ? new self($media) : null;
     }
 
     /**
@@ -42,7 +38,7 @@ class ImageResource extends JsonResource
      */
     public static function urlFor(Media $media): string
     {
-        return $media->getFullUrl(self::conversionFor($media));
+        return $media->storedFullUrl(self::conversionFor($media));
     }
 
     /**
@@ -67,6 +63,6 @@ class ImageResource extends JsonResource
 
     private static function conversionFor(Media $media): string
     {
-        return $media->existsOnDisk(Media::PHONE_CONVERSION) ? Media::PHONE_CONVERSION : '';
+        return $media->hasGeneratedConversion(Media::PHONE_CONVERSION) ? Media::PHONE_CONVERSION : '';
     }
 }

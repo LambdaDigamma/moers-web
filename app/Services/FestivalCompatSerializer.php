@@ -6,7 +6,7 @@ use App\Models\Page;
 use Modules\Events\Enums\ScheduleDisplay;
 use Modules\Events\Models\Event;
 use Modules\Locations\Models\Location;
-use Modules\Festival\FestivalEdition;
+use App\Festival\FestivalEdition;
 use OpenApi\Attributes as OA;
 use stdClass;
 

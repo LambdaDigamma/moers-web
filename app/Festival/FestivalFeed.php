@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Festival;
+namespace App\Festival;
 
 /**
  * The news feeds of the festival. Posts in any of them are festival news: they get a festival

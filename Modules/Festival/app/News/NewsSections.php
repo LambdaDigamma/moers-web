@@ -3,7 +3,7 @@
 namespace Modules\Festival\News;
 
 use Illuminate\Support\Collection;
-use Modules\Festival\FestivalFeed;
+use App\Festival\FestivalFeed;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 
@@ -49,7 +49,7 @@ final class NewsSections
                 id: $section['id'],
                 layout: $section['layout'],
                 title: array_key_exists('title', $section) ? $this->localized($section['title']) : $feed->name,
-                link: $section['link'] ?? null,
+                link: isset($section['link']) ? ['title' => (string) $section['link']['title'], 'url' => (string) $section['link']['url']] : null,
                 posts: $posts,
             ));
         }
@@ -79,7 +79,9 @@ final class NewsSections
             ->orderByDesc('posts.id')
             ->with(['media'])
             ->limit($section['limit'])
-            ->get();
+            ->get()
+            ->filter(fn (Post $post): bool => $layout->shows($post))
+            ->values();
     }
 
     /**

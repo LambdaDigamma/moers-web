@@ -79,6 +79,16 @@ test('the festival document holds exactly the v2 festival routes', function () {
         ->and($operationIds)->toBe($routeNames);
 });
 
+test('every documented path is the URI of its route', function (string $documentation) {
+    $routes = app('router')->getRoutes();
+
+    foreach (committedOpenApiSpec($documentation)['paths'] as $path => $operations) {
+        foreach ($operations as $operation) {
+            expect('api'.$path)->toBe($routes->getByName($operation['operationId'])?->uri(), "Path of {$operation['operationId']}");
+        }
+    }
+})->with(array_keys(OPEN_API_DOCUMENTS));
+
 test('the v1 festival operations are deprecated', function () {
     $operations = collect(committedOpenApiSpec()['paths'])
         ->flatMap(fn (array $operations): array => array_values($operations))

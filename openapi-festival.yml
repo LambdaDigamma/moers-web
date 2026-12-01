@@ -664,6 +664,7 @@ components:
           items:
             type: string
         venue_id:
+          description: 'Null until the event is scheduled.'
           type:
             - integer
             - 'null'
@@ -969,21 +970,6 @@ components:
                   type: string
                   format: date
             type: object
-    Unauthenticated:
-      description: 'The request has no valid access token.'
-      headers:
-        Moers-Version:
-          $ref: '#/components/headers/MoersVersion'
-      content:
-        application/json:
-          schema:
-            required:
-              - message
-            properties:
-              message:
-                type: string
-                example: Unauthenticated.
-            type: object
     NotModified:
       description: 'The response matching `If-None-Match` is still current; reuse the cached copy.'
       headers:
@@ -1073,11 +1059,6 @@ components:
         enum:
           - de
           - en
-  securitySchemes:
-    sanctum:
-      type: http
-      description: 'A Sanctum personal access token.'
-      scheme: bearer
 tags:
   -
     name: Events

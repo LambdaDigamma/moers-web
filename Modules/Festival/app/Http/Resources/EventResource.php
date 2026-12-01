@@ -28,7 +28,7 @@ use OpenApi\Attributes as OA;
         ),
         new OA\Property(property: 'open_end', description: 'The end date is only an estimate.', type: 'boolean'),
         new OA\Property(property: 'artists', type: 'array', items: new OA\Items(type: 'string')),
-        new OA\Property(property: 'venue_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'venue_id', description: 'Null until the event is scheduled.', type: 'integer', nullable: true),
         new OA\Property(property: 'image', ref: '#/components/schemas/Image', description: 'Left out when the event has no picture.'),
         new OA\Property(property: 'url', description: 'The page of the event on the festival website.', type: 'string', format: 'uri', nullable: true),
         new OA\Property(property: 'body', type: 'array', items: new OA\Items(ref: '#/components/schemas/ContentBlock')),
@@ -53,10 +53,10 @@ class EventResource extends JsonResource
             'schedule_display' => $this->scheduleDisplayMode()->value,
             'open_end' => (bool) $this->extras?->get('open_end', false),
             'artists' => is_array($artists) ? array_values(array_filter($artists, 'is_string')) : [],
-            'venue_id' => $this->place_id,
+            'venue_id' => $this->announcesVenue() ? $this->place_id : null,
             'image' => $this->whenNotNull(ImageResource::fromMedia($this->getFirstMedia(Event::HEADER_MEDIA_COLLECTION))),
             'url' => $this->page?->resource_url,
-            'body' => app(ContentBlocks::class)->forPage($this->page),
+            'body' => ContentBlocks::forPage($this->page),
         ];
     }
 }

@@ -65,6 +65,5 @@ test('posts of the featured and recaps feeds are festival news for app versions 
     $highlight = festivalPost(festivalFeed('moers-festival-featured'), ['published_at' => now()->subDay()]);
     $city = festivalPost(festivalFeed('rheinische-post'));
 
-    expect(getJson('/api/v1/festival/news')->assertSuccessful()->json('data.*.id'))->toBe([$recap->id, $highlight->id])
-        ->not->toContain($city->id);
+    expect(getJson('/api/v1/festival/news')->assertSuccessful()->json('data.*.id'))->toBe([$recap->id, $highlight->id]);
 });

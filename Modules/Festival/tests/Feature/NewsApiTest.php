@@ -7,7 +7,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Modules\Festival\FestivalFeed;
+use App\Festival\FestivalFeed;
 use Modules\Festival\News\NewsSectionLayout;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
@@ -164,9 +164,7 @@ test('the news feed builds its sections from feeds in the configured order', fun
         ->and($response->json('data.sections.*.layout'))->toBe(['hero', 'list', 'grid'])
         ->and($response->json('data.sections.*.title'))->toBe([null, 'News', 'Instagram'])
         ->and($response->json('data.sections.0.items.*.id'))->toBe([$pinnedFirst->id, $pinnedSecond->id])
-        ->and($response->json('data.sections.0.items.*.id'))->not->toContain($withoutPicture->id)
         ->and($response->json('data.sections.1.items.*.id'))->toBe([$newest->id, $middle->id])
-        ->and($response->json('data.sections.1.items.*.id'))->not->toContain($old->id)
         ->and($response->json('data.sections.1.items.0.kind'))->toBe('article')
         ->and($response->json('data.sections.1.items.0'))->not->toHaveKeys(['image', 'video'])
         ->and($response->json('data.sections.1.items.0.url'))->toBe("https://moers.app/news/{$newest->id}")

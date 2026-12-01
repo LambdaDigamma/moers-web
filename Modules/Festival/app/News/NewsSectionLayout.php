@@ -3,6 +3,8 @@
 namespace Modules\Festival\News;
 
 use Illuminate\Contracts\Database\Eloquent\Builder;
+use Modules\Festival\Http\Resources\ImageResource;
+use Modules\Festival\Http\Resources\VideoResource;
 use Modules\News\Models\Post;
 
 /**
@@ -23,7 +25,20 @@ enum NewsSectionLayout: string
     case Grid = 'grid';
 
     /**
-     * Limits a post query to the posts this layout can show.
+     * Whether the layout can draw the post: decided by the same rules that produce the item's
+     * `video` and `image`.
+     */
+    public function shows(Post $post): bool
+    {
+        return match ($this) {
+            self::Videos => VideoResource::ofPost($post) !== null,
+            self::Hero, self::Grid => ImageResource::fromMedia($post->getFirstMedia(Post::HEADER_COLLECTION)) !== null,
+            self::List => true,
+        };
+    }
+
+    /**
+     * Limits a post query to candidates for `shows()`, so the database does most of the work.
      */
     public function constrain(Builder $posts): Builder
     {

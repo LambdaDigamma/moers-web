@@ -4,7 +4,7 @@ namespace Modules\Festival\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Modules\Festival\FestivalEdition;
+use App\Festival\FestivalEdition;
 use Modules\Festival\Http\Resources\VenueResource;
 use OpenApi\Attributes as OA;
 

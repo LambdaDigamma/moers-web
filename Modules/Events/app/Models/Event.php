@@ -705,6 +705,14 @@ class Event extends Model implements HasMedia
         return false;
     }
 
+    /**
+     * Whether the venue may be shown: it is announced together with the date.
+     */
+    public function announcesVenue(): bool
+    {
+        return $this->getRawOriginal('start_date') !== null;
+    }
+
     public static function newFactory(): EventFactory
     {
         return EventFactory::new();
@@ -714,7 +722,7 @@ class Event extends Model implements HasMedia
     {
         $attributes = parent::toArray();
 
-        if ($this->getRawOriginal('start_date') === null) {
+        if (! $this->announcesVenue()) {
             $attributes['place'] = null;
             $attributes['place_id'] = null;
         }

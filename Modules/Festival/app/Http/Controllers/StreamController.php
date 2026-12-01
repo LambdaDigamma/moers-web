@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Modules\Events\Models\LivestreamSchedule;
-use Modules\Festival\FestivalEdition;
+use App\Festival\FestivalEdition;
 use Modules\Festival\Http\Resources\StreamResource;
 use OpenApi\Attributes as OA;
 
@@ -33,7 +33,7 @@ class StreamController extends Controller
         $configuredStart = config('festival.stream.start_date');
 
         return new StreamResource(
-            url: config('festival.stream.url'),
+            url: config('festival.stream.url') ?: null,
             startsAt: $schedule?->start_date ?? (is_string($configuredStart) && $configuredStart !== '' ? Carbon::parse($configuredStart) : null),
             eventIds: $schedule === null ? [] : $edition->events()
                 ->whereIn('id', $schedule->events()->select('events.id'))
