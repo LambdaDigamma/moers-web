@@ -104,7 +104,6 @@ test('the news feed matches the contract the ios app decodes', function () {
                     'id' => 'recaps',
                     'layout' => 'videos',
                     'title' => 'Daily recaps',
-                    'link' => null,
                     'items' => [[
                         'id' => $post->id,
                         'kind' => 'video',
@@ -168,7 +167,7 @@ test('the news feed builds its sections from feeds in the configured order', fun
         ->and($response->json('data.sections.1.items.*.id'))->toBe([$newest->id, $middle->id])
         ->and($response->json('data.sections.1.items.*.id'))->not->toContain($old->id)
         ->and($response->json('data.sections.1.items.0.kind'))->toBe('article')
-        ->and($response->json('data.sections.1.items.0.image'))->toBeNull()
+        ->and($response->json('data.sections.1.items.0'))->not->toHaveKeys(['image', 'video'])
         ->and($response->json('data.sections.1.items.0.url'))->toBe("https://moers.app/news/{$newest->id}")
         ->and($response->json('data.sections.2.link'))->toBe(['title' => '@moersfestival', 'url' => 'https://www.instagram.com/moersfestival/'])
         ->and($response->json('data.sections.2.items.0'))->toMatchArray([

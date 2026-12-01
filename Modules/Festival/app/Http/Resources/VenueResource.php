@@ -13,7 +13,7 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     schema: 'Venue',
     description: 'A place where festival events happen.',
-    required: ['id', 'name', 'street_name', 'street_number', 'address_addition', 'postal_code', 'postal_town', 'coordinate', 'image'],
+    required: ['id', 'name', 'street_name', 'street_number', 'address_addition', 'postal_code', 'postal_town', 'coordinate'],
     properties: [
         new OA\Property(property: 'id', type: 'integer'),
         new OA\Property(property: 'name', type: 'string'),
@@ -23,7 +23,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'postal_code', type: 'string', nullable: true),
         new OA\Property(property: 'postal_town', type: 'string', nullable: true),
         new OA\Property(property: 'coordinate', ref: '#/components/schemas/Coordinate'),
-        new OA\Property(property: 'image', ref: '#/components/schemas/Image', nullable: true),
+        new OA\Property(property: 'image', ref: '#/components/schemas/Image', description: 'Left out when the venue has no picture.'),
     ],
     type: 'object',
 )]
@@ -54,7 +54,7 @@ class VenueResource extends JsonResource
             'postal_code' => $this->nonEmpty($this->postalcode),
             'postal_town' => $this->nonEmpty($this->postal_town),
             'coordinate' => ['latitude' => (float) $this->lat, 'longitude' => (float) $this->lng],
-            'image' => ImageResource::fromMedia($this->getFirstMedia(Location::HEADER_MEDIA_COLLECTION)),
+            'image' => $this->whenNotNull(ImageResource::fromMedia($this->getFirstMedia(Location::HEADER_MEDIA_COLLECTION))),
         ];
     }
 

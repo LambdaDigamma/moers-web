@@ -13,13 +13,13 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     schema: 'NewsSection',
     description: 'A section of the news tab, drawn with its layout.',
-    required: ['id', 'layout', 'title', 'items', 'link'],
+    required: ['id', 'layout', 'title', 'items'],
     properties: [
         new OA\Property(property: 'id', type: 'string', example: 'featured'),
         new OA\Property(property: 'layout', type: 'string', enum: ['hero', 'videos', 'list', 'grid']),
         new OA\Property(property: 'title', type: 'string', nullable: true),
         new OA\Property(property: 'items', type: 'array', items: new OA\Items(ref: '#/components/schemas/NewsItem')),
-        new OA\Property(property: 'link', ref: '#/components/schemas/Link', nullable: true),
+        new OA\Property(property: 'link', ref: '#/components/schemas/Link', description: 'A link for the section header, e.g. the Instagram profile. Left out when there is none.'),
     ],
     type: 'object',
 )]
@@ -45,7 +45,7 @@ class NewsSectionResource extends JsonResource
             'layout' => $this->layout->value,
             'title' => $this->title,
             'items' => NewsItemResource::collection($this->posts),
-            'link' => $this->link,
+            'link' => $this->whenNotNull($this->link),
         ];
     }
 }

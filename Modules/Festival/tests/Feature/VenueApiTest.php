@@ -49,7 +49,8 @@ test('the venues of the current festival are listed with address and position', 
             'coordinate' => ['latitude' => 51.451, 'longitude' => 6.624],
         ])
         ->and($response->json('data.0.image.width'))->toBe(800)
-        ->and($response->json('data.1'))->toMatchArray(['coordinate' => ['latitude' => 51.45, 'longitude' => 6.62], 'image' => null, 'street_name' => null]);
+        ->and($response->json('data.1'))->toMatchArray(['coordinate' => ['latitude' => 51.45, 'longitude' => 6.62], 'street_name' => null])
+        ->and($response->json('data.1'))->not->toHaveKey('image');
 });
 
 test('a venue of the current festival can be loaded on its own', function () {

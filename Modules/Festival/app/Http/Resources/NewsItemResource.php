@@ -14,15 +14,15 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     schema: 'NewsItem',
     description: 'A post as the news tab shows it.',
-    required: ['id', 'kind', 'title', 'summary', 'published_at', 'image', 'video', 'url'],
+    required: ['id', 'kind', 'title', 'summary', 'published_at', 'url'],
     properties: [
         new OA\Property(property: 'id', type: 'integer'),
         new OA\Property(property: 'kind', type: 'string', enum: ['article', 'video', 'instagram']),
         new OA\Property(property: 'title', type: 'string'),
         new OA\Property(property: 'summary', type: 'string', nullable: true),
         new OA\Property(property: 'published_at', type: 'string', format: 'date-time', nullable: true),
-        new OA\Property(property: 'image', ref: '#/components/schemas/Image', nullable: true),
-        new OA\Property(property: 'video', ref: '#/components/schemas/Video', nullable: true),
+        new OA\Property(property: 'image', ref: '#/components/schemas/Image', description: 'Left out when the post has no picture.'),
+        new OA\Property(property: 'video', ref: '#/components/schemas/Video', description: 'Left out when the post has no video.'),
         new OA\Property(property: 'url', description: 'Where the post lives on the web: the Instagram post or the page on the festival website.', type: 'string', format: 'uri'),
     ],
     type: 'object',
@@ -54,8 +54,8 @@ class NewsItemResource extends JsonResource
             'title' => $title,
             'summary' => $summary === '' ? null : $summary,
             'published_at' => $this->published_at?->toIso8601ZuluString(),
-            'image' => ImageResource::fromMedia($this->getFirstMedia(Post::HEADER_COLLECTION)),
-            'video' => $video,
+            'image' => $this->whenNotNull(ImageResource::fromMedia($this->getFirstMedia(Post::HEADER_COLLECTION))),
+            'video' => $this->whenNotNull($video),
             'url' => $this->external_href ?: route('news.show', ['anypost' => $this->id]),
         ];
     }

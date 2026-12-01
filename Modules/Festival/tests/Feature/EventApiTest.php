@@ -68,7 +68,8 @@ test('the events of the current festival are listed chronologically with their b
             ['type' => 'text', 'text' => ['type' => 'doc', 'content' => [['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => 'About']]]]]],
             ['type' => 'text', 'text' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Big band.', 'marks' => [['type' => 'bold']]]]]]]],
         ])
-        ->and($response->json('data.1'))->toMatchArray(['venue_id' => null, 'image' => null, 'url' => null, 'body' => [], 'artists' => [], 'schedule_display' => 'date_time']);
+        ->and($response->json('data.1'))->toMatchArray(['venue_id' => null, 'url' => null, 'body' => [], 'artists' => [], 'schedule_display' => 'date_time'])
+        ->and($response->json('data.1'))->not->toHaveKey('image');
 });
 
 test('an event of the current festival can be loaded on its own', function () {

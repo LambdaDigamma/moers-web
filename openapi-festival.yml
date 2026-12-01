@@ -632,7 +632,6 @@ components:
         - open_end
         - artists
         - venue_id
-        - image
         - url
         - body
       properties:
@@ -669,11 +668,8 @@ components:
             - integer
             - 'null'
         image:
-          oneOf:
-            -
-              $ref: '#/components/schemas/Image'
-            -
-              type: 'null'
+          $ref: '#/components/schemas/Image'
+          description: 'Left out when the event has no picture.'
         url:
           description: 'The page of the event on the festival website.'
           type:
@@ -758,8 +754,6 @@ components:
         - title
         - summary
         - published_at
-        - image
-        - video
         - url
       properties:
         id:
@@ -782,17 +776,11 @@ components:
             - 'null'
           format: date-time
         image:
-          oneOf:
-            -
-              $ref: '#/components/schemas/Image'
-            -
-              type: 'null'
+          $ref: '#/components/schemas/Image'
+          description: 'Left out when the post has no picture.'
         video:
-          oneOf:
-            -
-              $ref: '#/components/schemas/Video'
-            -
-              type: 'null'
+          $ref: '#/components/schemas/Video'
+          description: 'Left out when the post has no video.'
         url:
           description: 'Where the post lives on the web: the Instagram post or the page on the festival website.'
           type: string
@@ -805,7 +793,6 @@ components:
         - layout
         - title
         - items
-        - link
       properties:
         id:
           type: string
@@ -826,11 +813,8 @@ components:
           items:
             $ref: '#/components/schemas/NewsItem'
         link:
-          oneOf:
-            -
-              $ref: '#/components/schemas/Link'
-            -
-              type: 'null'
+          $ref: '#/components/schemas/Link'
+          description: 'A link for the section header, e.g. the Instagram profile. Left out when there is none.'
       type: object
     Link:
       required:
@@ -878,7 +862,6 @@ components:
         - postal_code
         - postal_town
         - coordinate
-        - image
       properties:
         id:
           type: integer
@@ -907,11 +890,8 @@ components:
         coordinate:
           $ref: '#/components/schemas/Coordinate'
         image:
-          oneOf:
-            -
-              $ref: '#/components/schemas/Image'
-            -
-              type: 'null'
+          $ref: '#/components/schemas/Image'
+          description: 'Left out when the venue has no picture.'
       type: object
     Coordinate:
       description: 'A WGS 84 position.'
