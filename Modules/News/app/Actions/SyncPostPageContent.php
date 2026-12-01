@@ -5,6 +5,8 @@ namespace Modules\News\Actions;
 use App\Models\Page;
 use App\Models\PageBlock;
 use Illuminate\Support\Str;
+use Modules\Festival\FestivalEdition;
+use Modules\Festival\FestivalFeed;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 
@@ -15,17 +17,6 @@ class SyncPostPageContent
     private const LEGACY_BODY_BLOCK_TYPES = [
         'tiptap-text',
         'tip-tap-text',
-    ];
-
-    /**
-     * The feeds of the moers festival. Their posts are festival news: they get a festival
-     * page slug and are listed by the festival news endpoints.
-     */
-    public const FESTIVAL_FEED_IDENTIFIERS = [
-        'moers-festival-news',
-        'moers-festival-instagram',
-        'moers-festival-featured',
-        'moers-festival-recaps',
     ];
 
     /**
@@ -192,7 +183,7 @@ class SyncPostPageContent
             ->toString();
 
         if ($this->hasFestivalFeed($feedIds)) {
-            return $this->legacyFestivalCollection().'/news/'.$postSlug;
+            return FestivalEdition::current()->shortName().'/news/'.$postSlug;
         }
 
         return 'news/'.$postSlug;
@@ -209,23 +200,12 @@ class SyncPostPageContent
             ->withTrashed()
             ->whereIn('id', $feedIds)
             ->where(function ($query) use ($sourceFeedId) {
-                $query->whereIn('identifier', self::FESTIVAL_FEED_IDENTIFIERS);
+                $query->whereIn('identifier', FestivalFeed::identifiers());
 
                 if (is_int($sourceFeedId)) {
                     $query->orWhereKey($sourceFeedId);
                 }
             })
             ->exists();
-    }
-
-    private function legacyFestivalCollection(): string
-    {
-        $collection = (string) config('festival.current_collection');
-
-        if (preg_match('/^moers-festival-(\d{4})$/', $collection, $matches) === 1) {
-            return 'festival'.substr($matches[1], -2);
-        }
-
-        return trim($collection, '/');
     }
 }

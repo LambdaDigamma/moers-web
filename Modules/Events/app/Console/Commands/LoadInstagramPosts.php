@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Modules\Festival\FestivalFeed;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 use SimpleXMLElement;
@@ -57,12 +58,12 @@ class LoadInstagramPosts extends Command
             $count = 0;
 
             // Resolve the feed by identifier
-            $feed = Feed::query()->byIdentifier('moers-festival-instagram')->first();
+            $feed = Feed::query()->byIdentifier(FestivalFeed::Instagram->value)->first();
 
             if (! $feed) {
                 $this->warn('Moers Festival Instagram feed not found by identifier. Creating it...');
                 $feed = Feed::create([
-                    'identifier' => 'moers-festival-instagram',
+                    'identifier' => FestivalFeed::Instagram->value,
                     'name' => [
                         'en' => 'Instagram',
                         'de' => 'Instagram',

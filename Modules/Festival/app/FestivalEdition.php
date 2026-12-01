@@ -3,6 +3,7 @@
 namespace Modules\Festival;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Modules\Events\Models\Event;
 use Modules\Locations\Models\Location;
 
@@ -65,10 +66,14 @@ final readonly class FestivalEdition
     }
 
     /**
-     * @param  Builder<Event>  $query
-     * @return Builder<Event>
+     * Limits an event query or relation to the imported events of the edition.
+     *
+     * @template TQuery of Builder|Relation
+     *
+     * @param  TQuery  $query
+     * @return TQuery
      */
-    private function constrainEvents(Builder $query): Builder
+    public function constrainEvents(Builder|Relation $query): Builder|Relation
     {
         return $query
             ->where('extras->collection', $this->collection)

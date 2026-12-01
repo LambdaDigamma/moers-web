@@ -6,6 +6,7 @@ use App\Models\Page;
 use Modules\Events\Enums\ScheduleDisplay;
 use Modules\Events\Models\Event;
 use Modules\Locations\Models\Location;
+use Modules\Festival\FestivalEdition;
 use OpenApi\Attributes as OA;
 use stdClass;
 
@@ -336,22 +337,10 @@ class FestivalCompatSerializer
         return $this->defaultHeader();
     }
 
-    public function legacyCollectionName(?string $collection): ?string
-    {
-        if ($collection === null) {
-            return null;
-        }
-
-        if (preg_match('/^moers-festival-(\d{4})$/', $collection, $matches) === 1) {
-            return 'festival'.substr($matches[1], -2);
-        }
-
-        return $collection;
-    }
-
     public function eventFromArray(array $payload): array
     {
-        $legacyCollection = $this->legacyCollectionName($payload['collection'] ?? null);
+        $collection = $payload['collection'] ?? null;
+        $legacyCollection = is_string($collection) ? (new FestivalEdition($collection))->shortName() : null;
 
         if (array_key_exists('collection', $payload)) {
             $payload['collection'] = $legacyCollection;

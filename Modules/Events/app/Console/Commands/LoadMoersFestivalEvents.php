@@ -6,6 +6,7 @@ use App\Blocks\TipTapTextWithMedia;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Modules\Festival\FestivalEdition;
 use Modules\Events\Actions\CreateMoersFestivalCollectionEvent;
 use Modules\Events\Actions\CreateMoersFestivalOrganisationIfNeeded;
 use Modules\Events\Enums\ScheduleDisplay;
@@ -273,15 +274,15 @@ class LoadMoersFestivalEvents extends Command
 
     private function currentFestivalYear(): int
     {
-        $configuredCollection = config('festival.current_collection');
+        $edition = FestivalEdition::current();
 
-        if (is_string($configuredCollection) && preg_match('/(\d{4})$/', $configuredCollection, $matches) === 1) {
-            return (int) $matches[1];
+        if ($edition->year() !== null) {
+            return $edition->year();
         }
 
         $fallbackYear = Carbon::now()->year;
 
-        $this->warn("Could not parse the current festival year from '".strval($configuredCollection)."'. Falling back to {$fallbackYear}.");
+        $this->warn("Could not parse the current festival year from '{$edition->collection}'. Falling back to {$fallbackYear}.");
 
         return $fallbackYear;
     }
@@ -567,7 +568,7 @@ class LoadMoersFestivalEvents extends Command
         $this->info('Found '.count($externalIds).' external ids');
 
         $eventsToDelete = Event::query()
-            ->where('extras->collection', '=', config('festival.current_collection'))
+            ->where('extras->collection', '=', FestivalEdition::current()->collection)
             ->where('organisation_id', '=', $organisation->id)
             ->whereNotIn('extras->external_id', $externalIds)
             ->where(function ($query) {

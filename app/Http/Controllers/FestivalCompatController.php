@@ -14,7 +14,8 @@ use Modules\Events\Models\LivestreamSchedule;
 use Modules\Locations\Models\Location;
 use Modules\News\Http\Resources\Feed as FeedResource;
 use Modules\News\Http\Resources\PostCollection;
-use Modules\News\Actions\SyncPostPageContent;
+use Modules\Festival\FestivalEdition;
+use Modules\Festival\FestivalFeed;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 use OpenApi\Attributes as OA;
@@ -148,7 +149,7 @@ class FestivalCompatController extends Controller
         $locations = $this->festivalLocationsQuery()
             ->with([
                 'media',
-                'events' => fn (Relation $query) => $this->applyCurrentFestivalConstraint($query)
+                'events' => fn (Relation $query) => FestivalEdition::current()->constrainEvents($query)
                     ->with(['media', 'place.media'])
                     ->chronological(),
             ])
@@ -181,7 +182,7 @@ class FestivalCompatController extends Controller
             ->whereKey($id)
             ->with([
                 'media',
-                'events' => fn (Relation $query) => $this->applyCurrentFestivalConstraint($query)
+                'events' => fn (Relation $query) => FestivalEdition::current()->constrainEvents($query)
                     ->with(['media', 'place.media'])
                     ->chronological(),
             ])
@@ -205,7 +206,7 @@ class FestivalCompatController extends Controller
     public function mapVenuesIndex(): JsonResponse
     {
         $locations = Location::query()
-            ->whereHas('events', fn (Builder $query) => $this->applyCurrentFestivalConstraint($query)->activeOrUpcoming())
+            ->whereHas('events', fn (Builder $query) => FestivalEdition::current()->constrainEvents($query)->activeOrUpcoming())
             ->with('media')
             ->orderBy('id')
             ->get()
@@ -235,10 +236,10 @@ class FestivalCompatController extends Controller
     {
         $location = Location::query()
             ->whereKey($id)
-            ->whereHas('events', fn (Builder $query) => $this->applyCurrentFestivalConstraint($query)->activeOrUpcoming())
+            ->whereHas('events', fn (Builder $query) => FestivalEdition::current()->constrainEvents($query)->activeOrUpcoming())
             ->with([
                 'media',
-                'events' => fn (Relation $query) => $this->applyCurrentFestivalConstraint($query)
+                'events' => fn (Relation $query) => FestivalEdition::current()->constrainEvents($query)
                     ->activeOrUpcoming()
                     ->with(['media', 'place.media'])
                     ->chronological(),
@@ -432,7 +433,7 @@ class FestivalCompatController extends Controller
     {
         $schedule = LivestreamSchedule::query()
             ->with([
-                'events' => fn (Relation $query) => $this->applyCurrentFestivalConstraint($query)
+                'events' => fn (Relation $query) => FestivalEdition::current()->constrainEvents($query)
                     ->with(['place.media', 'media'])
                     ->chronological(),
             ])
@@ -464,27 +465,12 @@ class FestivalCompatController extends Controller
 
     private function festivalEventsQuery(): Builder
     {
-        return $this->applyCurrentFestivalConstraint(Event::query())
-            ->chronological();
+        return FestivalEdition::current()->events()->chronological();
     }
 
     private function festivalLocationsQuery(): Builder
     {
-        return Location::query()
-            ->whereHas('events', fn (Builder $query) => $this->applyCurrentFestivalConstraint($query))
-            ->orderBy('id');
-    }
-
-    private function applyCurrentFestivalConstraint(Builder|Relation $query): Builder|Relation
-    {
-        return $query
-            ->where('extras->collection', $this->currentCollection())
-            ->whereNotNull('extras->external_id');
-    }
-
-    private function currentCollection(): string
-    {
-        return config('festival.current_collection');
+        return FestivalEdition::current()->venues()->orderBy('id');
     }
 
     /**
@@ -503,47 +489,22 @@ class FestivalCompatController extends Controller
 
     private function festivalNewsPostsQuery(): Builder
     {
-        $identifiers = SyncPostPageContent::FESTIVAL_FEED_IDENTIFIERS;
         $pageSlugPatterns = $this->festivalNewsPageSlugPatterns();
 
-        return Post::query()
-            ->where(function (Builder $query) use ($identifiers, $pageSlugPatterns) {
-                $hasConstraint = false;
-
-                if ($identifiers !== []) {
-                    $hasConstraint = true;
-                    $query->whereHas('feeds', fn (Builder $feedQuery) => $feedQuery->whereIn('identifier', $identifiers));
+        return Post::query()->where(fn (Builder $query) => $query
+            ->whereHas('feeds', fn (Builder $feedQuery) => $feedQuery->whereIn('identifier', FestivalFeed::identifiers()))
+            ->when($pageSlugPatterns !== [], fn (Builder $query) => $query->orWhereHas('page', fn (Builder $pageQuery) => $pageQuery->where(function (Builder $localizedSlugQuery) use ($pageSlugPatterns) {
+                foreach (['de', 'en'] as $locale) {
+                    foreach ($pageSlugPatterns as $pattern) {
+                        $localizedSlugQuery->orWhere("slug->{$locale}", 'like', $pattern);
+                    }
                 }
-
-                if ($pageSlugPatterns !== []) {
-                    $method = $hasConstraint ? 'orWhereHas' : 'whereHas';
-
-                    $query->{$method}('page', function (Builder $pageQuery) use ($pageSlugPatterns) {
-                        $pageQuery->where(function (Builder $localizedSlugQuery) use ($pageSlugPatterns) {
-                            foreach (['de', 'en'] as $locale) {
-                                foreach ($pageSlugPatterns as $pattern) {
-                                    $localizedSlugQuery->orWhere("slug->{$locale}", 'like', $pattern);
-                                }
-                            }
-                        });
-                    });
-
-                    $hasConstraint = true;
-                }
-
-                if (! $hasConstraint) {
-                    $query->whereRaw('1 = 0');
-                }
-            });
+            }))));
     }
 
     private function festivalNewsPageSlugPatterns(): array
     {
-        $legacyCollection = $this->serializer->legacyCollectionName($this->currentCollection());
-
-        if ($legacyCollection === null) {
-            return [];
-        }
+        $legacyCollection = FestivalEdition::current()->shortName();
 
         return collect(config('festival.news.page_slug_sections', []))
             ->filter(fn (mixed $section) => is_string($section) && $section !== '')
@@ -574,7 +535,7 @@ class FestivalCompatController extends Controller
                 'current_page' => $paginator->currentPage(),
                 'from' => $paginator->firstItem(),
                 'last_page' => $paginator->lastPage(),
-                'links' => method_exists($paginator, 'linkCollection') ? $paginator->linkCollection()->toArray() : [],
+                'links' => $paginator->linkCollection()->toArray(),
                 'path' => $paginator->path(),
                 'per_page' => $paginator->perPage(),
                 'to' => $paginator->lastItem(),
