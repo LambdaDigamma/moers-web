@@ -5,7 +5,7 @@ namespace Modules\News\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator as ValidatorFactory;
 use Illuminate\Validation\Validator;
-use Modules\News\Actions\BuildPostBlocks;
+use Modules\News\Content\PostContentNode;
 use Modules\News\Models\Post;
 
 class UpsertPostRequest extends FormRequest
@@ -83,23 +83,23 @@ class UpsertPostRequest extends FormRequest
     private function typedNodeRules(string $type, array $contentImageIds): array
     {
         return match ($type) {
-            BuildPostBlocks::IMAGE_NODE => [
+            PostContentNode::Image->value => [
                 'mediaId' => ['required', 'integer', 'in:'.implode(',', $contentImageIds)],
                 'caption' => ['nullable', 'string', 'max:500'],
             ],
-            BuildPostBlocks::GALLERY_NODE => [
+            PostContentNode::Gallery->value => [
                 'images' => ['required', 'array', 'min:2', 'max:30'],
                 'images.*.mediaId' => ['required', 'integer', 'in:'.implode(',', $contentImageIds)],
             ],
-            BuildPostBlocks::QUOTE_NODE => [
+            PostContentNode::Quote->value => [
                 'text' => ['required', 'string', 'max:1000'],
                 'source' => ['nullable', 'string', 'max:250'],
             ],
-            BuildPostBlocks::LINK_NODE => [
+            PostContentNode::Link->value => [
                 'url' => ['required', 'url:http,https', 'max:2048'],
                 'title' => ['nullable', 'string', 'max:250'],
             ],
-            BuildPostBlocks::VIDEO_NODE => [
+            PostContentNode::Video->value => [
                 'url' => ['required', 'url:http,https', 'max:2048'],
                 'caption' => ['nullable', 'string', 'max:500'],
                 'width' => ['nullable', 'integer', 'min:1', 'max:10000'],

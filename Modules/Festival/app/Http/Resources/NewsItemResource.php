@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\News\Http\Resources;
+namespace Modules\Festival\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -9,12 +9,11 @@ use Modules\News\Models\Post;
 use OpenApi\Attributes as OA;
 
 /**
- * A post as the apps show it in the news tab.
- *
  * @mixin Post
  */
 #[OA\Schema(
     schema: 'NewsItem',
+    description: 'A post as the news tab shows it.',
     required: ['id', 'kind', 'title', 'summary', 'published_at', 'image', 'video', 'url'],
     properties: [
         new OA\Property(property: 'id', type: 'integer'),
@@ -22,13 +21,13 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'title', type: 'string'),
         new OA\Property(property: 'summary', type: 'string', nullable: true),
         new OA\Property(property: 'published_at', type: 'string', format: 'date-time', nullable: true),
-        new OA\Property(property: 'image', nullable: true, oneOf: [new OA\Schema(ref: '#/components/schemas/NewsImage')]),
-        new OA\Property(property: 'video', nullable: true, oneOf: [new OA\Schema(ref: '#/components/schemas/NewsVideo')]),
-        new OA\Property(property: 'url', type: 'string', format: 'uri'),
+        new OA\Property(property: 'image', ref: '#/components/schemas/Image', nullable: true),
+        new OA\Property(property: 'video', ref: '#/components/schemas/Video', nullable: true),
+        new OA\Property(property: 'url', description: 'Where the post lives on the web: the Instagram post or the page on the festival website.', type: 'string', format: 'uri'),
     ],
     type: 'object',
 )]
-class NewsItem extends JsonResource
+class NewsItemResource extends JsonResource
 {
     /**
      * @param  Request  $request
@@ -37,7 +36,7 @@ class NewsItem extends JsonResource
     public function toArray($request): array
     {
         $isInstagram = $this->extras?->get('type') === 'instagram';
-        $video = NewsVideo::fromPost($this->resource);
+        $video = VideoResource::ofPost($this->resource);
         $title = trim((string) $this->title);
         $summary = trim((string) $this->summary);
 
@@ -54,8 +53,8 @@ class NewsItem extends JsonResource
             },
             'title' => $title,
             'summary' => $summary === '' ? null : $summary,
-            'published_at' => $this->published_at?->toIso8601String(),
-            'image' => NewsImage::fromMedia($this->getFirstMedia('header')),
+            'published_at' => $this->published_at?->toIso8601ZuluString(),
+            'image' => ImageResource::fromMedia($this->getFirstMedia(Post::HEADER_COLLECTION)),
             'video' => $video,
             'url' => $this->external_href ?: route('news.show', ['anypost' => $this->id]),
         ];

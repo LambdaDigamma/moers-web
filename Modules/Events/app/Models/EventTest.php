@@ -384,116 +384,20 @@ test('date casts', function () {
     $this->assertEquals($event->fresh()->start_date::class, "Illuminate\Support\Carbon");
 });
 
-it('test event with collection meta publication after now (not authorized) => null', function () {
-
-    travelTo(Carbon::parse('2021-12-30'));
-
-    $this->assertGuest();
-
-    $event = Event::factory()->create([
-        'start_date' => '2022-06-05 13:00:00',
-        'end_date' => '2022-06-05 15:00:00',
-        'extras' => [
-            'collection' => 'festival21',
-        ],
-    ]);
-
-    $this->assertNull($event->start_date);
-    $this->assertNull($event->end_date);
-
-});
-
-it('test event with collection meta publication after now (authorized) => date', function () {
-
-    travelTo(Carbon::parse('2021-12-30'));
-
-    $this->actingAs(User::factory()->superAdmin()->create());
-    $this->assertAuthenticated();
-
-    $event = Event::factory()->create([
-        'start_date' => '2022-06-05 13:00:00',
-        'end_date' => '2022-06-05 15:00:00',
-        'extras' => [
-            'collection' => 'festival21',
-        ],
-    ]);
-
-    //    dd($event);
-    //    expect($event->start_date)->not->toBeNull();
-    //    expect($event->end_date)->not->toBeNull();
-
-    //    $this->assertNotNull($event->start_date);
-    //    $this->assertNotNull($event->end_date);
-
-});
-
-it('test event with collection meta publication before now (not authorized) => date', function () {
-
-    travelTo(Carbon::parse('2022-01-01 01:00:00'));
-
-    $this->assertGuest();
-
-    $event = Event::factory()->create([
-        'start_date' => '2022-06-05 13:00:00',
-        'end_date' => '2022-06-05 15:00:00',
-        'extras' => [
-            'collection' => 'festival21',
-        ],
-    ]);
-
-    $this->assertNotNull($event->start_date);
-    $this->assertNotNull($event->end_date);
-
-});
-
-it('test event with collection meta publication before now (authorized) => date', function () {
-
-    travelTo(Carbon::parse('2022-01-01 01:00:00'));
-
-    $this->actingAs(User::factory()->superAdmin()->create());
-    $this->assertAuthenticated();
-
-    $event = Event::factory()->create([
-        'start_date' => '2022-06-05 13:00:00',
-        'end_date' => '2022-06-05 15:00:00',
-        'extras' => [
-            'collection' => 'festival21',
-        ],
-    ]);
-
-    $this->assertNotNull($event->start_date);
-    $this->assertNotNull($event->end_date);
-
-});
-
-it('test festival22 event with collection meta publication before now (unauthorized) => null', function () {
-
-    travelTo(Carbon::parse('2022-05-05 11:59:00', 'Europe/Berlin'));
-
-    $this->assertGuest();
+test('an unscheduled event hides its place in the payload', function () {
     $place = Location::factory()->create(['lat' => 51.966, 'lng' => 7.619]);
-    $event = Event::factory()->create([
-        'start_date' => '2022-06-05 13:00:00',
-        'end_date' => '2022-06-05 15:00:00',
-        'extras' => [
-            'collection' => 'festival22',
-        ],
-        'place_id' => $place->id,
-    ]);
+    $unscheduled = Event::factory()->create(['place_id' => $place->id])->load('place');
+    $scheduled = Event::factory()->create(['place_id' => $place->id, 'start_date' => '2022-06-05 13:00:00'])->load('place');
 
-    $event->load('place');
+    expect($unscheduled->toArray())->toMatchArray(['place' => null, 'place_id' => null])
+        ->and($scheduled->toArray()['place_id'])->toBe($place->id)
+        ->and($scheduled->toArray()['place']['id'])->toBe($place->id);
+});
 
-    $this->assertNull($event->start_date);
-    $this->assertNull($event->end_date);
-    $this->assertNull($event->toArray()['place']);
-    $this->assertNull($event->toArray()['place_id']);
+test('an event keeps the end date it is created with', function () {
+    $event = Event::factory()->create(['start_date' => '2022-06-05 13:00:00', 'end_date' => '2022-06-05 15:00:00']);
 
-    travelTo(Carbon::parse('2022-05-05 12:01:00', 'Europe/Berlin'));
-    $this->assertNotNull($event->start_date);
-    $this->assertNotNull($event->end_date);
-    $this->assertNotNull($event->toArray()['place']);
-    $this->assertNotNull($event->toArray()['place_id']);
-
+    expect($event->fresh()->end_date?->toDateTimeString())->toBe('2022-06-05 15:00:00');
 });
 
 test('is published', function () {

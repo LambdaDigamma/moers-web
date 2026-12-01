@@ -1,34 +1,31 @@
 <?php
 
-namespace Modules\News\Http\Resources;
+namespace Modules\Festival\Http\Resources;
 
 use App\Models\Media;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Modules\News\Models\Post;
 use OpenApi\Attributes as OA;
 
 /**
- * A picture sized for phones: the phone conversion with its real size, or the original
- * while the conversion has not been generated.
- *
  * @mixin Media
  */
 #[OA\Schema(
-    schema: 'NewsImage',
+    schema: 'Image',
+    description: 'A picture sized for phones, at most 1200 px wide.',
     required: ['url', 'width', 'height', 'alt'],
     properties: [
         new OA\Property(property: 'url', type: 'string', format: 'uri'),
-        new OA\Property(property: 'width', type: 'integer', nullable: true),
-        new OA\Property(property: 'height', type: 'integer', nullable: true),
+        new OA\Property(property: 'width', description: 'In pixels; null when unknown.', type: 'integer', nullable: true),
+        new OA\Property(property: 'height', description: 'In pixels; null when unknown.', type: 'integer', nullable: true),
         new OA\Property(property: 'alt', type: 'string', nullable: true),
     ],
     type: 'object',
 )]
-class NewsImage extends JsonResource
+class ImageResource extends JsonResource
 {
     /**
-     * A resource for the media, or null when its file is missing.
+     * A resource for the media, or null when it is no picture or its file is missing.
      */
     public static function fromMedia(?Media $media): ?self
     {
@@ -39,6 +36,9 @@ class NewsImage extends JsonResource
         return self::urlFor($media) === '' ? null : new self($media);
     }
 
+    /**
+     * The URL of the phone conversion, or of the original while the conversion is missing.
+     */
     public static function urlFor(Media $media): string
     {
         return $media->getFullUrl(self::conversionFor($media));
@@ -52,10 +52,7 @@ class NewsImage extends JsonResource
     {
         $conversionName = self::conversionFor($this->resource);
         $size = $conversionName === ''
-            ? [
-                'width' => $this->getCustomProperty('width') ?? $this->responsive_width,
-                'height' => $this->getCustomProperty('height') ?? $this->responsive_height,
-            ]
+            ? ['width' => $this->getCustomProperty('width'), 'height' => $this->getCustomProperty('height')]
             : $this->getCustomProperty($conversionName, []);
 
         return [
@@ -68,6 +65,6 @@ class NewsImage extends JsonResource
 
     private static function conversionFor(Media $media): string
     {
-        return $media->existsOnDisk(Post::PHONE_CONVERSION) ? Post::PHONE_CONVERSION : '';
+        return $media->existsOnDisk(Media::PHONE_CONVERSION) ? Media::PHONE_CONVERSION : '';
     }
 }

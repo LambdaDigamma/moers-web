@@ -44,9 +44,9 @@ return [
                  * Absolute paths to directory containing the swagger annotations are stored.
                  */
                 'annotations' => [
+                    app_path('Api/OpenApi/SharedComponents.php'),
                     app_path('Http/Controllers'),
                     app_path('Services/FestivalCompatSerializer.php'),
-                    base_path('Modules/News/app/Http/Resources'),
                     app_path('Models/Media.php'),
                     app_path('Models/Tracker.php'),
                     base_path('Modules/Events/app/Http/Controllers/API'),
@@ -69,6 +69,31 @@ return [
                 /*
                  * The generated spec is committed to the repository root.
                  */
+                'docs' => base_path(),
+            ],
+        ],
+
+        /*
+         * The festival apps' document: only /api/v2/festival. The apps generate their clients
+         * from it.
+         */
+        'festival' => [
+            'api' => [
+                'title' => 'moers festival API',
+            ],
+            'routes' => [
+                'api' => env('L5_SWAGGER_UI_ENABLED', env('APP_ENV') !== 'production') ? 'api/documentation/festival' : null,
+            ],
+            'paths' => [
+                'use_absolute_path' => env('L5_SWAGGER_USE_ABSOLUTE_PATH', true),
+                'swagger_ui_assets_path' => env('L5_SWAGGER_UI_ASSETS_PATH', 'vendor/swagger-api/swagger-ui/dist/'),
+                'docs_json' => 'openapi-festival.json',
+                'docs_yaml' => 'openapi-festival.yml',
+                'format_to_use_for_docs' => env('L5_FORMAT_TO_USE_FOR_DOCS', 'yaml'),
+                'annotations' => [
+                    app_path('Api/OpenApi/SharedComponents.php'),
+                    base_path('Modules/Festival/app'),
+                ],
                 'docs' => base_path(),
             ],
         ],

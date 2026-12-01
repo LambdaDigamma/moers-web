@@ -44,7 +44,16 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function festivalFeed(string $identifier, string $name = 'Feed'): Modules\News\Models\Feed
 {
-    // ..
+    return Modules\News\Models\Feed::query()->byIdentifier($identifier)->first()
+        ?? Modules\News\Models\Feed::factory()->create(['identifier' => $identifier, 'name' => ['en' => $name, 'de' => $name]]);
+}
+
+function festivalPost(Modules\News\Models\Feed $feed, array $attributes = [], ?int $order = null): Modules\News\Models\Post
+{
+    $post = Modules\News\Models\Post::factory()->published()->create($attributes);
+    $feed->posts()->attach($post->id, ['order' => $order]);
+
+    return $post;
 }

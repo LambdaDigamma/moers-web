@@ -1,18 +1,17 @@
 <?php
 
-namespace Modules\News\Listeners;
+namespace App\Listeners;
 
 use App\Models\Media;
 use Illuminate\Support\Facades\Storage;
-use Modules\News\Models\Post;
 use Spatie\MediaLibrary\Conversions\Events\ConversionHasBeenCompletedEvent;
 use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
 use Spatie\MediaLibrary\MediaCollections\Models\Media as BaseMedia;
 use Throwable;
 
 /**
- * Stores the pixel size of post pictures in the custom properties of their media, so the
- * API can send a width and height without reading files while it answers a request.
+ * Stores the pixel size of pictures in the custom properties of their media, so the API can
+ * send a width and height without reading files while it answers a request.
  *
  * The original is stored as `width` and `height`, the phone conversion as `phone.width`
  * and `phone.height`.
@@ -26,14 +25,14 @@ class StoreMediaDimensions
 
     public function handleConversionCompleted(ConversionHasBeenCompletedEvent $event): void
     {
-        if ($event->conversion->getName() === Post::PHONE_CONVERSION) {
-            $this->store($event->media, Post::PHONE_CONVERSION);
+        if ($event->conversion->getName() === Media::PHONE_CONVERSION) {
+            $this->store($event->media, Media::PHONE_CONVERSION);
         }
     }
 
     private function store(BaseMedia $media, string $conversionName): void
     {
-        if ($media->model_type !== (new Post)->getMorphClass() || ! str_starts_with((string) $media->mime_type, 'image/')) {
+        if (! str_starts_with((string) $media->mime_type, 'image/')) {
             return;
         }
 

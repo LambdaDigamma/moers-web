@@ -1,38 +1,149 @@
 <?php
 
-namespace Modules\News\Actions;
+namespace Modules\Festival\Content;
 
 use App\Blocks\VimeoVideo;
 use App\Blocks\YoutubeVideo;
 use App\Models\Media;
 use App\Models\PageBlock;
 use Illuminate\Support\Collection;
-use Modules\News\Http\Resources\NewsImage;
+use App\Models\Page;
+use Modules\Festival\Http\Resources\ImageResource;
+use Modules\Festival\Http\Resources\VideoResource;
+use Modules\News\Content\PostContentNode;
 use Modules\News\Models\Post;
+use Modules\News\PostVideo;
+use OpenApi\Attributes as OA;
 
 /**
- * Turns the body of a post into the typed blocks the apps render: `text` (a ProseMirror
+ * Turns the body of a page into the typed blocks the apps render: `text` (a ProseMirror
  * document), `image`, `gallery`, `video`, `quote` and `link`.
  *
- * The body is the page linked to the post. The editor places typed nodes at the top level of
- * a text (`imageBlock`, `galleryBlock`, `videoBlock`, `quoteBlock`, `linkBlock`); each becomes a block of its
- * own and splits the text around it. Block quotes of older texts become `quote` blocks the
- * same way, so a text block never holds one. A post without a page body yields its summary.
+ * The post editor places typed nodes (PostContentNode) at the top level of a text; each
+ * becomes a block of its own and splits the text around it. Block quotes of older texts become
+ * `quote` blocks the same way, so a text block never holds one.
  */
-class BuildPostBlocks
+#[OA\Schema(
+    schema: 'ContentBlock',
+    description: 'One part of a body. A new block type comes with a new API version; clients pinned to an older version never receive it.',
+    oneOf: [
+        new OA\Schema(ref: '#/components/schemas/TextBlock'),
+        new OA\Schema(ref: '#/components/schemas/ImageBlock'),
+        new OA\Schema(ref: '#/components/schemas/GalleryBlock'),
+        new OA\Schema(ref: '#/components/schemas/VideoBlock'),
+        new OA\Schema(ref: '#/components/schemas/QuoteBlock'),
+        new OA\Schema(ref: '#/components/schemas/LinkBlock'),
+    ],
+    discriminator: new OA\Discriminator(
+        propertyName: 'type',
+        mapping: [
+            'text' => '#/components/schemas/TextBlock',
+            'image' => '#/components/schemas/ImageBlock',
+            'gallery' => '#/components/schemas/GalleryBlock',
+            'video' => '#/components/schemas/VideoBlock',
+            'quote' => '#/components/schemas/QuoteBlock',
+            'link' => '#/components/schemas/LinkBlock',
+        ],
+    ),
+)]
+#[OA\Schema(
+    schema: 'TextBlock',
+    required: ['type', 'text'],
+    properties: [
+        new OA\Property(property: 'type', type: 'string', enum: ['text']),
+        new OA\Property(property: 'text', ref: '#/components/schemas/RichTextNode', description: 'A ProseMirror document (`type: doc`).'),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'RichTextNode',
+    description: 'A ProseMirror node. Known node types: doc, paragraph, heading, text, hardBreak, horizontalRule, bulletList, orderedList, listItem. Known marks: bold, italic, link. Render the text of unknown nodes and ignore unknown marks.',
+    required: ['type'],
+    properties: [
+        new OA\Property(property: 'type', type: 'string'),
+        new OA\Property(property: 'text', type: 'string'),
+        new OA\Property(
+            property: 'attrs',
+            properties: [
+                new OA\Property(property: 'level', type: 'integer', description: 'Heading level, 1 to 6.'),
+                new OA\Property(property: 'start', type: 'integer', description: 'First number of an ordered list.'),
+                new OA\Property(property: 'href', type: 'string', description: 'Target of a link mark.'),
+            ],
+            type: 'object',
+            additionalProperties: true,
+        ),
+        new OA\Property(property: 'content', type: 'array', items: new OA\Items(ref: '#/components/schemas/RichTextNode')),
+        new OA\Property(property: 'marks', type: 'array', items: new OA\Items(ref: '#/components/schemas/RichTextMark')),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'RichTextMark',
+    required: ['type'],
+    properties: [
+        new OA\Property(property: 'type', type: 'string'),
+        new OA\Property(
+            property: 'attrs',
+            properties: [new OA\Property(property: 'href', type: 'string')],
+            type: 'object',
+            additionalProperties: true,
+        ),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'ImageBlock',
+    required: ['type', 'image', 'caption'],
+    properties: [
+        new OA\Property(property: 'type', type: 'string', enum: ['image']),
+        new OA\Property(property: 'image', ref: '#/components/schemas/Image'),
+        new OA\Property(property: 'caption', type: 'string', nullable: true),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'GalleryBlock',
+    required: ['type', 'images'],
+    properties: [
+        new OA\Property(property: 'type', type: 'string', enum: ['gallery']),
+        new OA\Property(property: 'images', type: 'array', items: new OA\Items(ref: '#/components/schemas/Image')),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'VideoBlock',
+    required: ['type', 'video', 'caption'],
+    properties: [
+        new OA\Property(property: 'type', type: 'string', enum: ['video']),
+        new OA\Property(property: 'video', ref: '#/components/schemas/Video'),
+        new OA\Property(property: 'caption', type: 'string', nullable: true),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'QuoteBlock',
+    required: ['type', 'text', 'source'],
+    properties: [
+        new OA\Property(property: 'type', type: 'string', enum: ['quote']),
+        new OA\Property(property: 'text', type: 'string'),
+        new OA\Property(property: 'source', type: 'string', nullable: true),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'LinkBlock',
+    required: ['type', 'title', 'url'],
+    properties: [
+        new OA\Property(property: 'type', type: 'string', enum: ['link']),
+        new OA\Property(property: 'title', type: 'string'),
+        new OA\Property(property: 'url', type: 'string', format: 'uri'),
+    ],
+    type: 'object',
+)]
+final class ContentBlocks
 {
-    public const IMAGE_NODE = 'imageBlock';
-
-    public const GALLERY_NODE = 'galleryBlock';
-
-    public const QUOTE_NODE = 'quoteBlock';
-
-    public const LINK_NODE = 'linkBlock';
-
-    public const VIDEO_NODE = 'videoBlock';
-
     /**
-     * The pictures of the post the image and gallery nodes refer to, by media id.
+     * The pictures the image and gallery nodes may refer to, by media id.
      *
      * @var Collection<int, Media>
      */
@@ -47,18 +158,24 @@ class BuildPostBlocks
     private const IMAGE_COLLECTION = 'images';
 
     /**
-     * @return array<int, array<string, mixed>>
+     * The blocks of a page. Pages have no pictures of their own for image nodes.
+     *
+     * @return list<array<string, mixed>>
      */
-    public function execute(Post $post): array
+    public function forPage(?Page $page): array
     {
-        $post->loadMissing(['page.blocks.media', 'media']);
+        return $this->build($page, new Collection);
+    }
 
-        $this->contentImages = $post->getMedia(Post::CONTENT_IMAGES_COLLECTION)->keyBy('id');
-
-        $blocks = collect($post->page?->blocks ?? [])
-            ->flatMap(fn (PageBlock $block): array => $this->blocksForPageBlock($block))
-            ->values()
-            ->all();
+    /**
+     * The body of a post: its page, with the post's content pictures for image nodes, or its
+     * summary when the page has no content.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function forPost(Post $post): array
+    {
+        $blocks = $this->build($post->page, $post->getMedia(Post::CONTENT_IMAGES_COLLECTION)->keyBy('id'));
 
         if ($blocks !== []) {
             return $blocks;
@@ -67,6 +184,20 @@ class BuildPostBlocks
         $summary = trim((string) $post->summary);
 
         return $summary === '' ? [] : [$this->textBlock($this->paragraphs($summary))];
+    }
+
+    /**
+     * @param  Collection<int, Media>  $contentImages
+     * @return list<array<string, mixed>>
+     */
+    private function build(?Page $page, Collection $contentImages): array
+    {
+        $this->contentImages = $contentImages;
+
+        return collect($page?->blocks ?? [])
+            ->flatMap(fn (PageBlock $block): array => $this->blocksForPageBlock($block))
+            ->values()
+            ->all();
     }
 
     /**
@@ -133,11 +264,11 @@ class BuildPostBlocks
 
             $typedBlock = match ($node['type'] ?? null) {
                 'blockquote' => $this->quoteBlock($node),
-                self::QUOTE_NODE => $this->quoteNodeBlock($this->attributes($node)),
-                self::IMAGE_NODE => $this->imageNodeBlock($this->attributes($node)),
-                self::GALLERY_NODE => $this->galleryNodeBlock($this->attributes($node)),
-                self::LINK_NODE => $this->linkNodeBlock($this->attributes($node)),
-                self::VIDEO_NODE => $this->videoNodeBlock($this->attributes($node)),
+                PostContentNode::Quote->value => $this->quoteNodeBlock($this->attributes($node)),
+                PostContentNode::Image->value => $this->imageNodeBlock($this->attributes($node)),
+                PostContentNode::Gallery->value => $this->galleryNodeBlock($this->attributes($node)),
+                PostContentNode::Link->value => $this->linkNodeBlock($this->attributes($node)),
+                PostContentNode::Video->value => $this->videoNodeBlock($this->attributes($node)),
                 default => false,
             };
 
@@ -248,7 +379,7 @@ class BuildPostBlocks
     private function galleryNodeBlock(array $attributes): ?array
     {
         $images = collect(is_array($attributes['images'] ?? null) ? $attributes['images'] : [])
-            ->map(fn (mixed $image): ?NewsImage => is_array($image) ? $this->contentImage($image['mediaId'] ?? null) : null)
+            ->map(fn (mixed $image): ?ImageResource => is_array($image) ? $this->contentImage($image['mediaId'] ?? null) : null)
             ->filter()
             ->values();
 
@@ -297,24 +428,23 @@ class BuildPostBlocks
 
         return [
             'type' => 'video',
-            'video' => [
-                'url' => $url,
-                'poster_url' => null,
-                'width' => is_numeric($attributes['width'] ?? null) ? (int) $attributes['width'] : null,
-                'height' => is_numeric($attributes['height'] ?? null) ? (int) $attributes['height'] : null,
-                'duration' => is_numeric($attributes['duration'] ?? null) ? (float) $attributes['duration'] : null,
-            ],
+            'video' => new VideoResource(new PostVideo(
+                url: $url,
+                width: is_numeric($attributes['width'] ?? null) ? (int) $attributes['width'] : null,
+                height: is_numeric($attributes['height'] ?? null) ? (int) $attributes['height'] : null,
+                duration: is_numeric($attributes['duration'] ?? null) ? (float) $attributes['duration'] : null,
+            )),
             'caption' => $this->trimmedString($attributes['caption'] ?? null),
         ];
     }
 
-    private function contentImage(mixed $mediaId): ?NewsImage
+    private function contentImage(mixed $mediaId): ?ImageResource
     {
         if (! is_numeric($mediaId)) {
             return null;
         }
 
-        return NewsImage::fromMedia($this->contentImages->get((int) $mediaId));
+        return ImageResource::fromMedia($this->contentImages->get((int) $mediaId));
     }
 
     private function trimmedString(mixed $value): ?string
@@ -334,7 +464,7 @@ class BuildPostBlocks
         $images = $pageBlock->media
             ->where('collection_name', self::IMAGE_COLLECTION)
             ->sortBy('order_column')
-            ->map(fn ($image): ?NewsImage => NewsImage::fromMedia($image))
+            ->map(fn ($image): ?ImageResource => ImageResource::fromMedia($image))
             ->filter()
             ->values();
 

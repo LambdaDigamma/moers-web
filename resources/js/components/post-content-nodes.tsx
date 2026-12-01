@@ -23,7 +23,7 @@ type PostContentNodeOptions = {
 };
 
 /**
- * Node names shared with Modules\News\Actions\BuildPostBlocks, which turns each node into a block of the apps.
+ * Node names shared with Modules\News\Content\PostContentNode; Modules\Festival\Content\ContentBlocks turns each node into a block of the apps.
  */
 export const postContentNodeNames = {
     image: 'imageBlock',

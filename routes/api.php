@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\FestivalCompatController;
-use App\Http\Controllers\FestivalNewsController;
 use App\Http\Controllers\TrackerController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -85,14 +84,7 @@ Route::group([
         ->middleware('cache.headers:public;max_age=300;etag')
         ->name('news.index');
 
-    Route::get('news/feed', [FestivalNewsController::class, 'feed'])
-        ->middleware('cache.headers:public;max_age=300;etag')
-        ->name('news.feed');
 
-    Route::get('news/{post}', [FestivalNewsController::class, 'show'])
-        ->whereNumber('post')
-        ->middleware('cache.headers:public;max_age=300;etag')
-        ->name('news.show');
 
     Route::get('feeds/{id}', [FestivalCompatController::class, 'feedShow'])
         ->middleware('cache.headers:public;max_age=300;etag')

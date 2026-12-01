@@ -376,7 +376,7 @@ test('admin users can attach a video file with its measured size and a poster', 
 
     $post->publish();
 
-    getJson("/api/v1/festival/news/{$post->id}")
+    getJson("/api/v2/festival/news/{$post->id}")
         ->assertSuccessful()
         ->assertJsonPath('data.item.kind', 'video')
         ->assertJsonPath('data.item.video.width', 720)

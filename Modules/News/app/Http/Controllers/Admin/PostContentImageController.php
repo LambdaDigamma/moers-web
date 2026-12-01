@@ -9,7 +9,7 @@ use Modules\News\Models\Post;
 
 /**
  * Stores a picture for the image and gallery nodes of the post editor. The editor keeps the
- * returned id in the node; the apps receive the picture through BuildPostBlocks.
+ * returned id in the node; the apps receive the picture through ContentBlocks.
  */
 class PostContentImageController extends Controller
 {

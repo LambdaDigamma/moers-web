@@ -1,0 +1,14 @@
+{
+    "name": "nwidart/festival",
+    "description": "The moers festival app API (v2).",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Festival\\": "app/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Festival\\Tests\\": "tests/"
+        }
+    }
+}

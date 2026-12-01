@@ -1,0 +1,77 @@
+<?php
+
+namespace Modules\Festival;
+
+use Illuminate\Database\Eloquent\Builder;
+use Modules\Events\Models\Event;
+use Modules\Locations\Models\Location;
+
+/**
+ * One year of the moers festival. Its events carry the edition's collection name in
+ * `extras.collection`; the festival's own pages and news use its short name in their slugs.
+ */
+final readonly class FestivalEdition
+{
+    private const COLLECTION_PATTERN = '/^moers-festival-(\d{4})$/';
+
+    public function __construct(public string $collection) {}
+
+    public static function current(): self
+    {
+        return new self((string) config('festival.current_collection'));
+    }
+
+    public static function ofYear(int $year): self
+    {
+        return new self('moers-festival-'.$year);
+    }
+
+    /**
+     * The year of the edition, or null for a collection that is not named after one.
+     */
+    public function year(): ?int
+    {
+        return preg_match(self::COLLECTION_PATTERN, $this->collection, $matches) === 1 ? (int) $matches[1] : null;
+    }
+
+    /**
+     * The name the website and older app versions use for the edition, e.g. `festival26`.
+     */
+    public function shortName(): string
+    {
+        $year = $this->year();
+
+        return $year === null ? trim($this->collection, '/') : 'festival'.substr((string) $year, -2);
+    }
+
+    /**
+     * The imported events of the edition.
+     *
+     * @return Builder<Event>
+     */
+    public function events(): Builder
+    {
+        return $this->constrainEvents(Event::query());
+    }
+
+    /**
+     * The places where events of the edition happen.
+     *
+     * @return Builder<Location>
+     */
+    public function venues(): Builder
+    {
+        return Location::query()->whereHas('events', fn (Builder $query) => $this->constrainEvents($query));
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     * @return Builder<Event>
+     */
+    private function constrainEvents(Builder $query): Builder
+    {
+        return $query
+            ->where('extras->collection', $this->collection)
+            ->whereNotNull('extras->external_id');
+    }
+}

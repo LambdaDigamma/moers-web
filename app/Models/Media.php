@@ -52,6 +52,11 @@ use OpenApi\Attributes as OA;
 )]
 class Media extends BaseMedia
 {
+    /**
+     * The conversion apps load; see App\Traits\RegistersPhoneConversion.
+     */
+    public const string PHONE_CONVERSION = 'phone';
+
     use SerializeTranslations;
 
     protected array $translatable = ['alt', 'credits', 'caption'];

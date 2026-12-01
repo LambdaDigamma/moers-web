@@ -28,6 +28,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/events',
         operationId: 'festival.v1.events.index',
+        deprecated: true,
         summary: 'The events of the current festival, chronologically.',
         tags: ['Festival'],
         parameters: [
@@ -52,6 +53,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/events/{id}',
         operationId: 'festival.v1.events.show',
+        deprecated: true,
         summary: 'An event of the current festival, with its page and place.',
         tags: ['Festival'],
         parameters: [
@@ -76,6 +78,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/content',
         operationId: 'festival.v1.content',
+        deprecated: true,
         summary: 'The events of the current festival with their pages, for offline use.',
         tags: ['Festival'],
         parameters: [
@@ -100,6 +103,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/events/{id}/page',
         operationId: 'festival.v1.event.page.show',
+        deprecated: true,
         summary: 'The detail page of an event: header image, event, page and place.',
         tags: ['Festival'],
         parameters: [
@@ -132,6 +136,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/locations',
         operationId: 'festival.v1.locations.index',
+        deprecated: true,
         summary: 'The venues of the current festival with their events.',
         tags: ['Festival'],
         responses: [
@@ -159,6 +164,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/locations/{id}',
         operationId: 'festival.v1.locations.show',
+        deprecated: true,
         summary: 'A venue of the current festival with its events.',
         tags: ['Festival'],
         parameters: [
@@ -189,6 +195,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/map/venues',
         operationId: 'festival.v1.map.venues.index',
+        deprecated: true,
         summary: 'The venues with active or upcoming events, for the map.',
         tags: ['Festival'],
         responses: [
@@ -213,6 +220,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/map/venues/{id}',
         operationId: 'festival.v1.map.venues.show',
+        deprecated: true,
         summary: 'A map venue with its active and upcoming events.',
         tags: ['Festival'],
         parameters: [
@@ -245,6 +253,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/pages/{id}',
         operationId: 'festival.v1.pages.show',
+        deprecated: true,
         summary: 'A content page with its blocks.',
         tags: ['Festival'],
         parameters: [
@@ -269,6 +278,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/news',
         operationId: 'festival.v1.news.index',
+        deprecated: true,
         summary: 'The festival news posts, newest first.',
         tags: ['Festival'],
         parameters: [
@@ -294,6 +304,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/feeds/{id}',
         operationId: 'festival.v1.feeds.show',
+        deprecated: true,
         summary: 'A feed with a page of its posts.',
         tags: ['Festival'],
         parameters: [
@@ -323,6 +334,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/feeds/{id}/posts',
         operationId: 'festival.v1.feeds.posts.index',
+        deprecated: true,
         summary: 'The posts of a feed, newest first.',
         tags: ['Festival'],
         parameters: [
@@ -352,6 +364,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/posts/{id}',
         operationId: 'festival.v1.posts.show',
+        deprecated: true,
         summary: 'A published post.',
         tags: ['Festival'],
         parameters: [
@@ -388,6 +401,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/update/app/ios',
         operationId: 'festival.v1.update.app.ios',
+        deprecated: true,
         summary: 'Whether the iOS app must be updated.',
         tags: ['Festival'],
         responses: [
@@ -398,8 +412,8 @@ class FestivalCompatController extends Controller
     {
         return response()->json([
             'data' => [
-                'force_update' => (bool) config('festival.ios_app_update.force_update', false),
-                'enable_closing' => (bool) config('festival.ios_app_update.enable_closing', false),
+                'force_update' => (bool) config('festival.app_update.ios.force_update', false),
+                'enable_closing' => (bool) config('festival.app_update.ios.enable_closing', false),
             ],
         ]);
     }
@@ -407,6 +421,7 @@ class FestivalCompatController extends Controller
     #[OA\Get(
         path: '/v1/festival/stream',
         operationId: 'festival.v1.stream.index',
+        deprecated: true,
         summary: 'The current or next livestream and its events.',
         tags: ['Festival'],
         responses: [

@@ -111,7 +111,7 @@
             "./vendor/bin/phpstan analyse"
         ],
         "api:spec": [
-            "@php artisan l5-swagger:generate"
+            "@php artisan l5-swagger:generate --all"
         ]
     },
     "extra": {

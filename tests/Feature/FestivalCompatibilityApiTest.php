@@ -20,7 +20,6 @@ beforeEach(function () {
         'app.url' => 'https://moers.app',
         'festival.current_collection' => 'moers-festival-2026',
         'festival.stream.url' => 'https://moers.app/live/stream.m3u8',
-        'festival.feed_aliases' => [3 => 3],
         'festival.news.source_feed_id' => null,
         'festival.news.page_slug_sections' => ['n', 'news', 'neuigkeiten'],
     ]);
@@ -28,8 +27,8 @@ beforeEach(function () {
 
 test('festival ios app update endpoint returns disabled defaults', function () {
     config([
-        'festival.ios_app_update.force_update' => false,
-        'festival.ios_app_update.enable_closing' => false,
+        'festival.app_update.ios.force_update' => false,
+        'festival.app_update.ios.enable_closing' => false,
     ]);
 
     getJson('/api/v1/festival/update/app/ios')
@@ -44,8 +43,8 @@ test('festival ios app update endpoint returns disabled defaults', function () {
 
 test('festival ios app update endpoint returns configured force update values', function () {
     config([
-        'festival.ios_app_update.force_update' => true,
-        'festival.ios_app_update.enable_closing' => true,
+        'festival.app_update.ios.force_update' => true,
+        'festival.app_update.ios.enable_closing' => true,
     ]);
 
     getJson('/api/v1/festival/update/app/ios')

@@ -41,7 +41,7 @@ function pretendForceUpdateFlagWasRenamed(): void
             '2026-12-01' => [],
             '2027-03-01' => [RenameForceUpdateFlag::class],
         ],
-        'festival.ios_app_update.force_update' => true,
+        'festival.app_update.ios.force_update' => true,
     ]);
 
     app('router')->getRoutes()->getByName('festival.v1.update.app.ios')->uses(
