@@ -14,6 +14,7 @@ use Modules\Events\Models\LivestreamSchedule;
 use Modules\Locations\Models\Location;
 use Modules\News\Http\Resources\Feed as FeedResource;
 use Modules\News\Http\Resources\PostCollection;
+use Modules\News\Actions\SyncPostPageContent;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 use OpenApi\Attributes as OA;
@@ -487,7 +488,7 @@ class FestivalCompatController extends Controller
 
     private function festivalNewsPostsQuery(): Builder
     {
-        $identifiers = ['moers-festival-news', 'moers-festival-instagram'];
+        $identifiers = SyncPostPageContent::FESTIVAL_FEED_IDENTIFIERS;
         $pageSlugPatterns = $this->festivalNewsPageSlugPatterns();
 
         return Post::query()

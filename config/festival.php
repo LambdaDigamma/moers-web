@@ -24,7 +24,7 @@ return [
          *
          * layout: hero, videos, list or grid.
          * order: "newest" (default) or "manual" (publications.order first, then newest).
-         * title: the feed name unless given here; null shows no title.
+         * title: the feed name unless given here, as a string or per locale; null shows no title.
          */
         'sections' => [
             [
@@ -46,6 +46,7 @@ return [
                 'feed' => 'moers-festival-news',
                 'layout' => 'list',
                 'limit' => 20,
+                'title' => ['de' => 'Neuigkeiten', 'en' => 'News'],
             ],
             [
                 'id' => 'instagram',

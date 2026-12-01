@@ -20,7 +20,7 @@ beforeEach(function () {
         'festival.news.sections' => [
             ['id' => 'featured', 'feed' => 'moers-festival-featured', 'layout' => 'hero', 'order' => 'manual', 'limit' => 6, 'title' => null],
             ['id' => 'recaps', 'feed' => 'moers-festival-recaps', 'layout' => 'videos', 'limit' => 12],
-            ['id' => 'latest', 'feed' => 'moers-festival-news', 'layout' => 'list', 'limit' => 2],
+            ['id' => 'latest', 'feed' => 'moers-festival-news', 'layout' => 'list', 'limit' => 2, 'title' => ['de' => 'Neuigkeiten', 'en' => 'News']],
             [
                 'id' => 'instagram',
                 'feed' => 'moers-festival-instagram',
@@ -174,7 +174,7 @@ test('the news feed builds its sections from feeds in the configured order', fun
 
     expect($response->json('data.sections.*.id'))->toBe(['featured', 'latest', 'instagram'])
         ->and($response->json('data.sections.*.layout'))->toBe(['hero', 'list', 'grid'])
-        ->and($response->json('data.sections.*.title'))->toBe([null, 'Neuigkeiten', 'Instagram'])
+        ->and($response->json('data.sections.*.title'))->toBe([null, 'News', 'Instagram'])
         ->and($response->json('data.sections.0.items.*.id'))->toBe([$pinnedFirst->id, $pinnedSecond->id])
         ->and($response->json('data.sections.0.items.*.id'))->not->toContain($withoutPicture->id)
         ->and($response->json('data.sections.1.items.*.id'))->toBe([$newest->id, $middle->id])
@@ -410,4 +410,13 @@ test('the endpoints of app versions in the stores keep the payload those version
             ->and($payload['media_collections']['header'][0]['full_url'])->toEndWith('/header.jpg')
             ->and(collect($payload['media'] ?? [])->pluck('mime_type')->unique()->values()->all())->toBe(['image/jpeg']);
     }
+});
+
+test('posts of the featured and recaps feeds are festival news for app versions in the stores', function () {
+    $recap = festivalNewsPost(festivalNewsFeed('moers-festival-recaps'), ['published_at' => now()]);
+    $highlight = festivalNewsPost(festivalNewsFeed('moers-festival-featured'), ['published_at' => now()->subDay()]);
+    $city = festivalNewsPost(festivalNewsFeed('rheinische-post'));
+
+    expect(getJson('/api/v1/festival/news')->assertSuccessful()->json('data.*.id'))->toBe([$recap->id, $highlight->id])
+        ->not->toContain($city->id);
 });

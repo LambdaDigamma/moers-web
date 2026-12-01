@@ -359,10 +359,11 @@ test('festival news endpoint returns page-backed festival posts without touching
 
     $festivalPost = createFestivalNewsPost();
 
-    getJson('https://moers.app/api/v1/festival/news?page[size]=10&page[number]=1')
+    $news = getJson('https://moers.app/api/v1/festival/news?page[size]=10&page[number]=1')
         ->assertOk()
-        ->assertJsonPath('data.0.id', $festivalPost->id)
-        ->assertJsonMissing(['id' => $genericPost->id]);
+        ->assertJsonPath('data.0.id', $festivalPost->id);
+
+    expect($news->json('data.*.id'))->not->toContain($genericPost->id);
 });
 
 test('festival stream and tracker endpoints resolve from the new backend', function () {

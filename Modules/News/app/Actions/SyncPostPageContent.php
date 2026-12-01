@@ -17,9 +17,15 @@ class SyncPostPageContent
         'tip-tap-text',
     ];
 
-    private const FESTIVAL_FEED_IDENTIFIERS = [
+    /**
+     * The feeds of the moers festival. Their posts are festival news: they get a festival
+     * page slug and are listed by the festival news endpoints.
+     */
+    public const FESTIVAL_FEED_IDENTIFIERS = [
         'moers-festival-news',
         'moers-festival-instagram',
+        'moers-festival-featured',
+        'moers-festival-recaps',
     ];
 
     /**

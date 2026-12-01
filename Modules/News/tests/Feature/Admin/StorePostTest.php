@@ -429,6 +429,45 @@ test('a video url replaces the video file, and the video can be removed', functi
         ->assertInertia(fn (Assert $page) => $page->where('post.video', null)->etc());
 });
 
+test('saving a post keeps what else is stored with its video url', function () {
+    actingAs(UserFactory::new()->admin()->create());
+
+    $post = Post::factory()->create(['extras' => ['video' => [
+        'url' => 'https://stream.example.com/a.m3u8',
+        'poster_url' => 'https://stream.example.com/a.jpg',
+        'width' => 1080,
+    ]]]);
+
+    put(route('posts.update', $post), ['title' => 'Rückblick', 'video_url' => 'https://stream.example.com/a.m3u8', 'video_width' => 720])
+        ->assertSessionHasNoErrors();
+
+    expect(Post::query()->withNotPublished()->findOrFail($post->id)->extras->get('video'))->toBe([
+        'url' => 'https://stream.example.com/a.m3u8',
+        'poster_url' => 'https://stream.example.com/a.jpg',
+        'width' => 720,
+    ]);
+
+    put(route('posts.update', $post), ['title' => 'Rückblick', 'video_url' => 'https://stream.example.com/b.m3u8'])
+        ->assertSessionHasNoErrors();
+
+    expect(Post::query()->withNotPublished()->findOrFail($post->id)->extras->get('video'))->toBe(['url' => 'https://stream.example.com/b.m3u8']);
+});
+
+test('posts in the featured or recaps feed get a festival page slug', function () {
+    actingAs(UserFactory::new()->admin()->create());
+    config(['festival.current_collection' => 'moers-festival-2026']);
+
+    post(route('posts.store'), [
+        'title' => 'Tag eins',
+        'slug' => 'tag-eins',
+        'feed_ids' => [Feed::query()->byIdentifier('moers-festival-recaps')->sole()->id],
+    ])->assertSessionHasNoErrors();
+
+    $post = Post::query()->withNotPublished()->sole();
+
+    expect(Page::query()->withNotPublished()->findOrFail($post->page_id)->slug)->toBe('festival26/news/tag-eins');
+});
+
 test('the video of a post is validated', function (array $input, string $errorKey) {
     actingAs(UserFactory::new()->admin()->create());
 

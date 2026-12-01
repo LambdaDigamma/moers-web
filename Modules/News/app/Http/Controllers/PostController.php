@@ -199,6 +199,9 @@ class PostController extends Controller
 
         if ($request->boolean('remove_video') || $request->hasFile('video') || $request->filled('video_url')) {
             $post->clearMediaCollection('video');
+        }
+
+        if ($request->boolean('remove_video') || $request->hasFile('video')) {
             $externalVideo = null;
         }
 
@@ -208,7 +211,13 @@ class PostController extends Controller
                 ->withCustomProperties($metadata)
                 ->toMediaCollection('video');
         } elseif ($request->filled('video_url')) {
-            $externalVideo = ['url' => $request->string('video_url')->toString(), ...$metadata];
+            $url = $request->string('video_url')->toString();
+            $previous = $extras->get('video');
+            $externalVideo = [
+                ...(is_array($previous) && ($previous['url'] ?? null) === $url ? $previous : []),
+                'url' => $url,
+                ...$metadata,
+            ];
         } elseif ($metadata !== [] && ($video = $post->getFirstMedia('video')) !== null) {
             foreach ($metadata as $name => $value) {
                 $video->setCustomProperty($name, $value);

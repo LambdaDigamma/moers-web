@@ -331,16 +331,16 @@ function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
 
         const hasUrl = url.trim() !== '';
 
-        if (hasUrl || form.data.video) {
-            setVideoPreviewUrl(hasUrl ? url : null);
-            setVideoFileName(null);
-        }
-
+        setVideoPreviewUrl(hasUrl ? url : null);
+        setVideoFileName(null);
         form.setData((data) => ({
             ...data,
-            video: hasUrl ? null : data.video,
+            video: null,
             video_url: url,
-            remove_video: hasUrl ? false : data.remove_video,
+            video_width: '',
+            video_height: '',
+            video_duration: '',
+            remove_video: !hasUrl,
         }));
     };
 

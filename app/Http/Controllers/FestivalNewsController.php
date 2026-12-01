@@ -105,7 +105,7 @@ class FestivalNewsController extends Controller
                 return [
                     'id' => $section['id'],
                     'layout' => $section['layout'],
-                    'title' => array_key_exists('title', $section) ? $section['title'] : $feed->name,
+                    'title' => array_key_exists('title', $section) ? $this->localizedTitle($section['title']) : $feed->name,
                     'link' => is_array($link) && isset($link['title'], $link['url'])
                         ? ['title' => (string) $link['title'], 'url' => (string) $link['url']]
                         : null,
@@ -114,6 +114,18 @@ class FestivalNewsController extends Controller
             })
             ->filter(fn (?array $section): bool => $section !== null && $section['posts']->isNotEmpty())
             ->values();
+    }
+
+    /**
+     * A configured title: a string, or one per locale with the first as the fallback.
+     */
+    private function localizedTitle(mixed $title): ?string
+    {
+        if (is_array($title)) {
+            $title = $title[app()->getLocale()] ?? reset($title);
+        }
+
+        return is_string($title) && $title !== '' ? $title : null;
     }
 
     /**
