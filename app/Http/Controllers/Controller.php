@@ -9,7 +9,7 @@ use Illuminate\Routing\Controller as BaseController;
 use OpenApi\Attributes as OA;
 
 #[OA\Info(
-    version: '2026-12-01',
+    version: 'set from config/api.php',
     title: 'Mein Moers API',
     description: <<<'MD'
         The public API behind the Mein Moers and moers festival apps.
@@ -24,9 +24,14 @@ use OpenApi\Attributes as OA;
         This document describes the latest version. Older versions differ only by the changes
         listed below.
 
+        ## Errors
+
+        Errors are JSON objects with a human-readable `message`, whether or not the request
+        asks for JSON.
+
         ## Changelog
 
-        - `2026-12-01`: baseline.
+        {changelog}
         MD,
 )]
 #[OA\Server(url: '/api')]
@@ -49,14 +54,21 @@ use OpenApi\Attributes as OA;
     name: 'Moers-Version',
     description: 'The dated API version to render the response for. Defaults to the oldest version.',
     required: false,
-    schema: new OA\Schema(type: 'string', format: 'date', enum: ['2026-12-01']),
+    schema: new OA\Schema(type: 'string', format: 'date'),
 )]
 #[OA\HeaderParameter(
     parameter: 'AcceptLanguage',
     name: 'Accept-Language',
-    description: 'The preferred language of translated content.',
+    description: 'The preferred languages of translated content, as a standard `Accept-Language` value. Supported languages are `de` and `en`; the response says which one it used in `Content-Language`.',
     required: false,
-    schema: new OA\Schema(type: 'string', enum: ['de', 'en']),
+    schema: new OA\Schema(type: 'string', example: 'de-DE,de;q=0.9,en;q=0.8'),
+)]
+#[OA\HeaderParameter(
+    parameter: 'IfNoneMatch',
+    name: 'If-None-Match',
+    description: 'The `ETag` of a cached response; the server answers `304` when it is still current.',
+    required: false,
+    schema: new OA\Schema(type: 'string'),
 )]
 #[OA\Components(
     responses: [
@@ -82,12 +94,31 @@ use OpenApi\Attributes as OA;
             ),
         ),
         new OA\Response(
+            response: 'NotModified',
+            description: 'The response matching `If-None-Match` is still current; reuse the cached copy.',
+            headers: [
+                new OA\Header(header: 'ETag', ref: '#/components/headers/ETag'),
+                new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'),
+            ],
+        ),
+        new OA\Response(
             response: 'NotFound',
             description: 'The resource does not exist.',
             headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion')],
+            content: new OA\JsonContent(ref: '#/components/schemas/Error'),
         ),
     ],
     headers: [
+        new OA\Header(
+            header: 'ETag',
+            description: 'Identifies this version of the response; send it back in `If-None-Match`.',
+            schema: new OA\Schema(type: 'string'),
+        ),
+        new OA\Header(
+            header: 'CacheControl',
+            description: 'How long clients and shared caches may reuse the response.',
+            schema: new OA\Schema(type: 'string', example: 'max-age=300, public'),
+        ),
         new OA\Header(
             header: 'MoersVersion',
             description: 'The dated API version the response was rendered for.',
@@ -99,6 +130,12 @@ use OpenApi\Attributes as OA;
             schema: new OA\Schema(type: 'string', enum: ['de', 'en']),
         ),
     ],
+)]
+#[OA\Schema(
+    schema: 'Error',
+    required: ['message'],
+    properties: [new OA\Property(property: 'message', type: 'string', example: 'Not Found')],
+    type: 'object',
 )]
 abstract class Controller extends BaseController
 {

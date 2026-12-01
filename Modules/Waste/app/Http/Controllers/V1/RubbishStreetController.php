@@ -16,14 +16,11 @@ class RubbishStreetController extends Controller
         operationId: 'api.v1.rubbish.streets.index',
         summary: 'Streets of the current year, by name.',
         tags: ['Waste'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\QueryParameter(name: 'q', description: 'Filters streets by name. Umlauts and their transliterations match each other.', required: false, schema: new OA\Schema(type: 'string')), new OA\QueryParameter(name: 'all', description: 'When present, includes streets of past years.', required: false, allowEmptyValue: true, schema: new OA\Schema(type: 'boolean')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/RubbishStreet'))])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/RubbishStreet'))])),
         ],
     )]
     public function index(): JsonResponse
@@ -64,14 +61,11 @@ class RubbishStreetController extends Controller
         operationId: 'api.v1.rubbish.streets.pickups.index',
         summary: 'The upcoming waste pickups of a street.',
         tags: ['Waste'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\PathParameter(name: 'street', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/RubbishPickupItem'))])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/RubbishPickupItem'))])),
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]

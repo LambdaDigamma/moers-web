@@ -64,6 +64,7 @@ return [
         'events' => 400,
         'content' => 200,
         'feed_posts' => 10,
+        'max_page_size' => 100,
     ],
 
     'stream' => [

@@ -17,13 +17,8 @@ class ParkingAreaController extends Controller
         operationId: 'api.v1.parking-areas.index',
         summary: 'All parking areas, open ones first.',
         tags: ['Parking'],
-        security: [],
-        parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
-        ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', required: ['parking_areas'], properties: [new OA\Property(property: 'parking_areas', type: 'array', items: new OA\Items(ref: '#/components/schemas/ParkingArea'))], type: 'object')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', required: ['parking_areas'], properties: [new OA\Property(property: 'parking_areas', type: 'array', items: new OA\Items(ref: '#/components/schemas/ParkingArea'))], type: 'object')])),
         ],
     )]
     public function index(): JsonResponse
@@ -46,14 +41,11 @@ class ParkingAreaController extends Controller
         operationId: 'api.v1.parking-areas.show',
         summary: 'A parking area with its recent occupancy.',
         tags: ['Parking'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\PathParameter(name: 'parkingArea', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', required: ['parking_area', 'past_occupancy'], properties: [new OA\Property(property: 'parking_area', ref: '#/components/schemas/ParkingArea'), new OA\Property(property: 'past_occupancy', description: 'The hourly occupancy of the last 23 hours.', required: ['max_capacity', 'data'], properties: [new OA\Property(property: 'max_capacity', type: 'integer'), new OA\Property(property: 'data', required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/ParkingAreaOccupancy'))], type: 'object')], type: 'object')], type: 'object')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', required: ['parking_area', 'past_occupancy'], properties: [new OA\Property(property: 'parking_area', ref: '#/components/schemas/ParkingArea'), new OA\Property(property: 'past_occupancy', description: 'The hourly occupancy of the last 23 hours.', required: ['max_capacity', 'data'], properties: [new OA\Property(property: 'max_capacity', type: 'integer'), new OA\Property(property: 'data', required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/ParkingAreaOccupancy'))], type: 'object')], type: 'object')], type: 'object')])),
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]

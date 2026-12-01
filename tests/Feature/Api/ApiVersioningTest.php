@@ -3,6 +3,8 @@
 use App\Api\ApiVersion;
 use App\Api\VersionChange;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
+use Illuminate\Support\Carbon;
 
 use function Pest\Laravel\getJson;
 
@@ -13,9 +15,9 @@ class RenameForceUpdateFlag extends VersionChange
         return 'The iOS app update flag `force_update` is now called `must_update`.';
     }
 
-    public function appliesTo(Request $request): bool
+    public function routes(): array
     {
-        return $request->routeIs('festival.v1.update.app.ios');
+        return ['festival.v1.update.app.ios'];
     }
 
     public function downgrade(array $payload, Request $request): array
@@ -32,6 +34,8 @@ class RenameForceUpdateFlag extends VersionChange
  */
 function pretendForceUpdateFlagWasRenamed(): void
 {
+    test()->withoutOpenApiValidation();
+
     config([
         'api.versions' => [
             '2026-12-01' => [],
@@ -54,6 +58,8 @@ test('requests without a version header get the oldest version', function () {
 });
 
 test('a known version header is echoed back', function () {
+    $this->withoutOpenApiValidation();
+
     config(['api.versions' => ['2026-12-01' => [], '2027-03-01' => []]]);
 
     getJson('/api/v1/festival/update/app/ios', ['Moers-Version' => '2027-03-01'])
@@ -108,4 +114,39 @@ test('api version gates compare dated versions', function () {
         ->and($version->isAtLeast('2026-12-01'))->toBeTrue()
         ->and(ApiVersion::latest()->value)->toBe('2027-03-01')
         ->and(fn () => new ApiVersion('2020-01-01'))->toThrow(InvalidArgumentException::class);
+});
+
+test('released versions are ordered dates', function () {
+    $versions = array_map('strval', array_keys(config('api.versions')));
+
+    expect($versions)->not->toBeEmpty()
+        ->and($versions)->toBe(ApiVersion::supported());
+
+    foreach ($versions as $version) {
+        expect(Carbon::createFromFormat('!Y-m-d', $version)?->format('Y-m-d'))->toBe($version);
+    }
+});
+
+test('every version change is described and affects existing routes', function () {
+    $routeNames = collect(app('router')->getRoutes()->getRoutes())
+        ->map(fn (Route $route): ?string => $route->getName())
+        ->filter()
+        ->values();
+
+    expect(config('api.versions'))->each->toBeArray();
+
+    foreach (config('api.versions') as $version => $changes) {
+        foreach ($changes as $changeClass) {
+            $change = app($changeClass);
+
+            expect($change)->toBeInstanceOf(VersionChange::class)
+                ->and($change->description())->not->toBe('')
+                ->and($change->routes())->not->toBeEmpty();
+
+            foreach ($change->routes() as $pattern) {
+                expect($routeNames->contains(fn (string $name): bool => fnmatch($pattern, $name)))
+                    ->toBeTrue("{$changeClass} of {$version} names [{$pattern}], which matches no route.");
+            }
+        }
+    }
 });

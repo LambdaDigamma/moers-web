@@ -8,9 +8,9 @@ use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
 use Modules\Parking\Database\Factories\ParkingAreaFactory;
+use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
-use OpenApi\Attributes as OA;
 
 #[OA\Schema(
     schema: 'ParkingArea',
@@ -30,7 +30,7 @@ use OpenApi\Attributes as OA;
             type: 'object',
             nullable: true,
         ),
-        new OA\Property(property: 'current_opening_state', type: 'string', enum: ['open', 'closed', 'unknown'], nullable: true),
+        new OA\Property(property: 'current_opening_state', type: 'string', enum: ['open', 'closed', 'unknown', null], nullable: true),
         new OA\Property(property: 'capacity', type: 'integer', nullable: true),
         new OA\Property(property: 'occupied_sites', type: 'integer', nullable: true),
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time', nullable: true),

@@ -45,6 +45,7 @@ Route::group([
         ->name('events.index');
 
     Route::get('events/{id}', [FestivalCompatController::class, 'eventsShow'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=0;must_revalidate;etag')
         ->name('events.show');
 
@@ -53,6 +54,7 @@ Route::group([
         ->name('content');
 
     Route::get('events/{id}/page', [FestivalCompatController::class, 'festivalEventShow'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=600;etag')
         ->name('event.page.show');
 
@@ -61,6 +63,7 @@ Route::group([
         ->name('locations.index');
 
     Route::get('locations/{id}', [FestivalCompatController::class, 'locationsShow'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=600;etag')
         ->name('locations.show');
 
@@ -69,10 +72,12 @@ Route::group([
         ->name('map.venues.index');
 
     Route::get('map/venues/{id}', [FestivalCompatController::class, 'mapVenuesShow'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=600;etag')
         ->name('map.venues.show');
 
     Route::get('pages/{id}', [FestivalCompatController::class, 'pageShow'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=3600;etag')
         ->name('pages.show');
 
@@ -98,6 +103,7 @@ Route::group([
         ->name('feeds.posts.index');
 
     Route::get('posts/{id}', [FestivalCompatController::class, 'postShow'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=300;etag')
         ->name('posts.show');
 

@@ -25,11 +25,11 @@ use Modules\Events\Enums\ScheduleDisplay;
 use Modules\Events\Exceptions\InvalidLink;
 use Modules\Locations\Models\Location;
 use Modules\Management\Models\Organisation;
+use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Translatable\HasTranslations;
-use OpenApi\Attributes as OA;
 
 #[OA\Schema(
     schema: 'OrganisationEvent',
@@ -57,7 +57,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'cancelled_at', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'archived_at', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'deleted_at', type: 'string', format: 'date-time', nullable: true),
-        new OA\Property(property: 'attendance_mode', type: 'string', enum: ['offline', 'online', 'mixed']),
+        new OA\Property(property: 'attendance_mode', type: 'string', enum: ['offline', 'online', 'mixed', null], nullable: true),
         new OA\Property(property: 'duration', type: 'integer', description: 'The duration in minutes.', nullable: true),
         new OA\Property(property: 'is_online', type: 'boolean'),
         new OA\Property(property: 'collection', type: 'string', nullable: true),

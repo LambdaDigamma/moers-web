@@ -5,9 +5,9 @@ namespace Modules\Events\Data;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 use Modules\Events\Models\Event as EventModel;
+use OpenApi\Attributes as OA;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
-use OpenApi\Attributes as OA;
 
 #[OA\Schema(
     schema: 'Event',
@@ -29,7 +29,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'showsTimeComponent', type: 'boolean'),
         new OA\Property(property: 'category', type: 'string', nullable: true),
         new OA\Property(property: 'collection', type: 'string', nullable: true),
-        new OA\Property(property: 'attendanceMode', type: 'string', enum: ['offline', 'online', 'mixed'], nullable: true),
+        new OA\Property(property: 'attendanceMode', type: 'string', enum: ['offline', 'online', 'mixed', null], nullable: true),
         new OA\Property(property: 'isOnline', type: 'boolean'),
         new OA\Property(property: 'isMultiDay', type: 'boolean'),
         new OA\Property(property: 'artists', type: 'array', items: new OA\Items(type: 'string')),

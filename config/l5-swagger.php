@@ -165,7 +165,9 @@ return [
              * @see \OpenApi\scan
              */
             'processors' => [
-                // new \App\SwaggerProcessors\SchemaQueryParameter(),
+                \App\Api\OpenApi\ApplyApiVersions::class,
+                \App\Api\OpenApi\ApplyHttpCaching::class,
+                \App\Api\OpenApi\ApplyApiConventions::class,
             ],
 
             /**

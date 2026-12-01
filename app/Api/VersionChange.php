@@ -18,9 +18,12 @@ abstract class VersionChange
     abstract public function description(): string;
 
     /**
-     * Whether the change affects the response of the given request.
+     * The names of the routes whose responses the change affects; wildcards are allowed. The
+     * spec lists the change on the matching operations.
+     *
+     * @return list<string>
      */
-    abstract public function appliesTo(Request $request): bool;
+    abstract public function routes(): array;
 
     /**
      * Turn the payload from the new shape into the shape of the previous version.
@@ -29,4 +32,26 @@ abstract class VersionChange
      * @return array<array-key, mixed>
      */
     abstract public function downgrade(array $payload, Request $request): array;
+
+    /**
+     * Whether the change affects the response of the given request.
+     */
+    public function appliesTo(Request $request): bool
+    {
+        return $request->routeIs(...$this->routes());
+    }
+
+    /**
+     * Whether the change affects the operation of the given route name.
+     */
+    public function affectsRoute(string $routeName): bool
+    {
+        foreach ($this->routes() as $pattern) {
+            if (fnmatch($pattern, $routeName)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

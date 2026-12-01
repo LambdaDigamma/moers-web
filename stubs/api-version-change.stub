@@ -1,0 +1,26 @@
+<?php
+
+namespace {{ namespace }};
+
+use App\Api\VersionChange;
+use Illuminate\Http\Request;
+
+class {{ class }} extends VersionChange
+{
+    public function description(): string
+    {
+        return 'Describe the breaking change for API clients.';
+    }
+
+    public function routes(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    public function downgrade(array $payload, Request $request): array
+    {
+        return $payload;
+    }
+}

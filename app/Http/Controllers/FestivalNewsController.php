@@ -23,19 +23,12 @@ class FestivalNewsController extends Controller
         operationId: 'festival.v1.news.feed',
         summary: 'The news tab: configured sections of posts, in order.',
         tags: ['Festival'],
-        security: [],
-        parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'),
-            new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
-        ],
         responses: [
             new OA\Response(
                 response: 200,
                 description: 'OK',
-                headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')],
                 content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/NewsFeed')]),
             ),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
         ],
     )]
     public function feed(): JsonResponse
@@ -54,20 +47,15 @@ class FestivalNewsController extends Controller
         operationId: 'festival.v1.news.show',
         summary: 'A published post with its body as typed blocks.',
         tags: ['Festival'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'),
-            new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\PathParameter(name: 'post', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(
                 response: 200,
                 description: 'OK',
-                headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')],
                 content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/NewsArticle')]),
             ),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]

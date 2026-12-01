@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: 'Mein Moers API'
-  description: "The public API behind the Mein Moers and moers festival apps.\n\n## Versioning\n\nResponse shapes are pinned with a dated version in the `Moers-Version` request header,\ne.g. `Moers-Version: 2026-12-01`. Requests without the header get the oldest version,\nso shipped app builds keep working. Every response echoes the version it was rendered\nfor in the `Moers-Version` response header. Unknown versions are rejected with `400`.\n\nThis document describes the latest version. Older versions differ only by the changes\nlisted below.\n\n## Changelog\n\n- `2026-12-01`: baseline."
+  description: "The public API behind the Mein Moers and moers festival apps.\n\n## Versioning\n\nResponse shapes are pinned with a dated version in the `Moers-Version` request header,\ne.g. `Moers-Version: 2026-12-01`. Requests without the header get the oldest version,\nso shipped app builds keep working. Every response echoes the version it was rendered\nfor in the `Moers-Version` response header. Unknown versions are rejected with `400`.\n\nThis document describes the latest version. Older versions differ only by the changes\nlisted below.\n\n## Errors\n\nErrors are JSON objects with a human-readable `message`, whether or not the request\nasks for JSON.\n\n## Changelog\n\n- `2026-12-01`: Baseline."
   version: '2026-12-01'
 servers:
   -
@@ -121,6 +121,8 @@ paths:
           schema:
             type: integer
             minimum: 1
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -129,6 +131,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -146,11 +152,17 @@ paths:
                   meta:
                     $ref: '#/components/schemas/PaginationMeta'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+      x-moers-cache:
+        max_age: 0
+        public: true
+        etag: true
   /v1/locations:
     get:
       tags:
@@ -226,7 +238,7 @@ paths:
       tags:
         - Multimedia
       summary: 'Upcoming radio broadcasts.'
-      operationId: api.v1.api.v1.radio-broadcasts.index
+      operationId: api.v1.radio-broadcasts.index
       parameters:
         -
           $ref: '#/components/parameters/MoersVersion'
@@ -262,7 +274,7 @@ paths:
       tags:
         - Multimedia
       summary: 'A radio broadcast.'
-      operationId: api.v1.api.v1.radio-broadcasts.show
+      operationId: api.v1.radio-broadcasts.show
       parameters:
         -
           $ref: '#/components/parameters/MoersVersion'
@@ -316,6 +328,8 @@ paths:
           required: true
           schema:
             type: integer
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -324,6 +338,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -333,11 +351,17 @@ paths:
                   data:
                     $ref: '#/components/schemas/Feed'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
   '/v1/feeds/{id}/posts':
     get:
       tags:
@@ -369,6 +393,8 @@ paths:
           schema:
             type: integer
             minimum: 1
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -377,6 +403,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -394,11 +424,17 @@ paths:
                   meta:
                     $ref: '#/components/schemas/PaginationMeta'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
   '/v1/posts/{id}':
     get:
       tags:
@@ -417,6 +453,8 @@ paths:
           required: true
           schema:
             type: integer
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -425,6 +463,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -434,11 +476,17 @@ paths:
                   data:
                     $ref: '#/components/schemas/Post'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
   /v1/parking-areas:
     get:
       tags:
@@ -764,6 +812,8 @@ paths:
           schema:
             type: integer
             minimum: 1
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -772,6 +822,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -789,9 +843,15 @@ paths:
                   meta:
                     $ref: '#/components/schemas/PaginationMeta'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
       security: []
+      x-moers-cache:
+        max_age: 0
+        public: true
+        etag: true
   '/v1/festival/events/{id}':
     get:
       tags:
@@ -809,6 +869,8 @@ paths:
           required: true
           schema:
             type: integer
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -817,6 +879,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -826,11 +892,17 @@ paths:
                   data:
                     $ref: '#/components/schemas/FestivalEvent'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+      x-moers-cache:
+        max_age: 0
+        public: true
+        etag: true
   /v1/festival/content:
     get:
       tags:
@@ -849,6 +921,8 @@ paths:
           schema:
             type: integer
             minimum: 1
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -857,6 +931,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -874,9 +952,15 @@ paths:
                   meta:
                     $ref: '#/components/schemas/PaginationMeta'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
       security: []
+      x-moers-cache:
+        max_age: 600
+        public: true
+        etag: true
   '/v1/festival/events/{id}/page':
     get:
       tags:
@@ -894,6 +978,8 @@ paths:
           required: true
           schema:
             type: integer
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -902,6 +988,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -911,11 +1001,17 @@ paths:
                   data:
                     $ref: '#/components/schemas/FestivalEventPage'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+      x-moers-cache:
+        max_age: 600
+        public: true
+        etag: true
   /v1/festival/locations:
     get:
       tags:
@@ -927,6 +1023,8 @@ paths:
           $ref: '#/components/parameters/MoersVersion'
         -
           $ref: '#/components/parameters/AcceptLanguage'
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -935,6 +1033,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -946,9 +1048,15 @@ paths:
                     items:
                       $ref: '#/components/schemas/FestivalPlace'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
       security: []
+      x-moers-cache:
+        max_age: 600
+        public: true
+        etag: true
   '/v1/festival/locations/{id}':
     get:
       tags:
@@ -966,6 +1074,8 @@ paths:
           required: true
           schema:
             type: integer
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -974,6 +1084,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -983,11 +1097,17 @@ paths:
                   data:
                     $ref: '#/components/schemas/FestivalPlace'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+      x-moers-cache:
+        max_age: 600
+        public: true
+        etag: true
   /v1/festival/map/venues:
     get:
       tags:
@@ -999,6 +1119,8 @@ paths:
           $ref: '#/components/parameters/MoersVersion'
         -
           $ref: '#/components/parameters/AcceptLanguage'
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -1007,6 +1129,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -1018,9 +1144,15 @@ paths:
                     items:
                       $ref: '#/components/schemas/FestivalPlace'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
       security: []
+      x-moers-cache:
+        max_age: 600
+        public: true
+        etag: true
   '/v1/festival/map/venues/{id}':
     get:
       tags:
@@ -1038,6 +1170,8 @@ paths:
           required: true
           schema:
             type: integer
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -1046,6 +1180,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -1055,11 +1193,17 @@ paths:
                   data:
                     $ref: '#/components/schemas/FestivalPlace'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+      x-moers-cache:
+        max_age: 600
+        public: true
+        etag: true
   '/v1/festival/pages/{id}':
     get:
       tags:
@@ -1077,6 +1221,8 @@ paths:
           required: true
           schema:
             type: integer
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -1085,6 +1231,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -1094,11 +1244,17 @@ paths:
                   data:
                     $ref: '#/components/schemas/FestivalPage'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+      x-moers-cache:
+        max_age: 3600
+        public: true
+        etag: true
   /v1/festival/news:
     get:
       tags:
@@ -1120,10 +1276,14 @@ paths:
         -
           name: 'page[size]'
           in: query
+          description: 'Larger sizes are capped at 100.'
           required: false
           schema:
             type: integer
+            maximum: 100
             minimum: 1
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -1132,6 +1292,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -1149,9 +1313,15 @@ paths:
                   meta:
                     $ref: '#/components/schemas/PaginationMeta'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
       security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
   '/v1/festival/feeds/{id}':
     get:
       tags:
@@ -1170,6 +1340,8 @@ paths:
           required: true
           schema:
             type: string
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -1178,6 +1350,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -1187,11 +1363,17 @@ paths:
                   data:
                     $ref: '#/components/schemas/FestivalFeed'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
   '/v1/festival/feeds/{id}/posts':
     get:
       tags:
@@ -1220,10 +1402,14 @@ paths:
         -
           name: 'page[size]'
           in: query
+          description: 'Larger sizes are capped at 100.'
           required: false
           schema:
             type: integer
+            maximum: 100
             minimum: 1
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -1232,6 +1418,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -1249,11 +1439,17 @@ paths:
                   meta:
                     $ref: '#/components/schemas/PaginationMeta'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
   '/v1/festival/posts/{id}':
     get:
       tags:
@@ -1271,6 +1467,8 @@ paths:
           required: true
           schema:
             type: integer
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -1279,6 +1477,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -1288,11 +1490,34 @@ paths:
                   data:
                     $ref: '#/components/schemas/FestivalPost'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
-          $ref: '#/components/responses/NotFound'
+          description: 'The post does not exist, or it is not published yet.'
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  -
+                    $ref: '#/components/schemas/Error'
+                  -
+                    description: 'An unpublished post.'
+                    required:
+                      - data
+                    properties:
+                      data:
+                        type: 'null'
+                    type: object
       security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
   /v1/festival/update/app/ios:
     get:
       tags:
@@ -1304,6 +1529,8 @@ paths:
           $ref: '#/components/parameters/MoersVersion'
         -
           $ref: '#/components/parameters/AcceptLanguage'
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -1312,6 +1539,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -1321,9 +1552,15 @@ paths:
                   data:
                     $ref: '#/components/schemas/IosAppUpdate'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
       security: []
+      x-moers-cache:
+        max_age: 0
+        public: true
+        etag: true
   /v1/festival/stream:
     get:
       tags:
@@ -1335,6 +1572,8 @@ paths:
           $ref: '#/components/parameters/MoersVersion'
         -
           $ref: '#/components/parameters/AcceptLanguage'
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -1343,13 +1582,23 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/FestivalStream'
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
       security: []
+      x-moers-cache:
+        max_age: 60
+        public: true
+        etag: true
   /v1/festival/news/feed:
     get:
       tags:
@@ -1361,6 +1610,8 @@ paths:
           $ref: '#/components/parameters/MoersVersion'
         -
           $ref: '#/components/parameters/AcceptLanguage'
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -1369,6 +1620,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -1378,9 +1633,15 @@ paths:
                   data:
                     $ref: '#/components/schemas/NewsFeed'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
       security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
   '/v1/festival/news/{post}':
     get:
       tags:
@@ -1398,6 +1659,8 @@ paths:
           required: true
           schema:
             type: integer
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -1406,6 +1669,10 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -1415,11 +1682,17 @@ paths:
                   data:
                     $ref: '#/components/schemas/NewsArticle'
                 type: object
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
       security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
   /v2/tracker:
     get:
       tags:
@@ -1431,6 +1704,8 @@ paths:
           $ref: '#/components/parameters/MoersVersion'
         -
           $ref: '#/components/parameters/AcceptLanguage'
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
       responses:
         200:
           description: OK
@@ -1439,17 +1714,35 @@ paths:
               $ref: '#/components/headers/MoersVersion'
             Content-Language:
               $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/Tracker'
+        304:
+          $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
       security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
 components:
   schemas:
+    Error:
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: 'Not Found'
+      type: object
     Event:
       required:
         - id
@@ -1531,6 +1824,7 @@ components:
             - offline
             - online
             - mixed
+            - null
         isOnline:
           type: boolean
         isMultiDay:
@@ -1808,11 +2102,14 @@ components:
             - 'null'
           format: date-time
         attendance_mode:
-          type: string
+          type:
+            - string
+            - 'null'
           enum:
             - offline
             - online
             - mixed
+            - null
         duration:
           description: 'The duration in minutes.'
           type:
@@ -2399,6 +2696,7 @@ components:
             - open
             - closed
             - unknown
+            - null
         capacity:
           type:
             - integer
@@ -2704,18 +3002,18 @@ components:
           type: string
       type: object
     FestivalMediaCollections:
-      description: 'Media ids by collection name; an empty list when the model has no media.'
+      description: 'Media by collection name; an empty list when the model has no media.'
       anyOf:
         -
           type: object
           additionalProperties:
             type: array
             items:
-              type: integer
+              $ref: '#/components/schemas/FestivalMedia'
         -
           type: array
           items:
-            type: integer
+            $ref: '#/components/schemas/FestivalMedia'
           maxItems: 0
     FestivalEvent:
       required:
@@ -2961,7 +3259,9 @@ components:
         title:
           type: string
         slug:
-          type: string
+          type:
+            - string
+            - 'null'
         summary:
           type:
             - string
@@ -3041,7 +3341,9 @@ components:
             - string
             - 'null'
         order:
-          type: integer
+          type:
+            - integer
+            - 'null'
         created_at:
           type: string
           format: date-time
@@ -3374,11 +3676,22 @@ components:
                 type: string
                 example: Unauthenticated.
             type: object
+    NotModified:
+      description: 'The response matching `If-None-Match` is still current; reuse the cached copy.'
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+        Moers-Version:
+          $ref: '#/components/headers/MoersVersion'
     NotFound:
       description: 'The resource does not exist.'
       headers:
         Moers-Version:
           $ref: '#/components/headers/MoersVersion'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   parameters:
     MoersVersion:
       name: Moers-Version
@@ -3388,24 +3701,41 @@ components:
       schema:
         type: string
         format: date
+        default: '2026-12-01'
         enum:
           - '2026-12-01'
     AcceptLanguage:
       name: Accept-Language
       in: header
-      description: 'The preferred language of translated content.'
+      description: 'The preferred languages of translated content, as a standard `Accept-Language` value. Supported languages are `de` and `en`; the response says which one it used in `Content-Language`.'
       required: false
       schema:
         type: string
-        enum:
-          - de
-          - en
+        example: 'de-DE,de;q=0.9,en;q=0.8'
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: 'The `ETag` of a cached response; the server answers `304` when it is still current.'
+      required: false
+      schema:
+        type: string
   headers:
+    ETag:
+      description: 'Identifies this version of the response; send it back in `If-None-Match`.'
+      schema:
+        type: string
+    CacheControl:
+      description: 'How long clients and shared caches may reuse the response.'
+      schema:
+        type: string
+        example: 'max-age=300, public'
     MoersVersion:
       description: 'The dated API version the response was rendered for.'
       schema:
         type: string
         format: date
+        enum:
+          - '2026-12-01'
     ContentLanguage:
       description: 'The language of translated content.'
       schema:

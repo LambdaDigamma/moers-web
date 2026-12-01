@@ -29,14 +29,11 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.events.index',
         summary: 'The events of the current festival, chronologically.',
         tags: ['Festival'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\QueryParameter(name: 'page', required: false, schema: new OA\Schema(type: 'integer', minimum: 1)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data', 'links', 'meta'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalEvent')), new OA\Property(property: 'links', ref: '#/components/schemas/PaginationLinks'), new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data', 'links', 'meta'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalEvent')), new OA\Property(property: 'links', ref: '#/components/schemas/PaginationLinks'), new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta')])),
         ],
     )]
     public function eventsIndex(): JsonResponse
@@ -56,14 +53,11 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.events.show',
         summary: 'An event of the current festival, with its page and place.',
         tags: ['Festival'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalEvent')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalEvent')])),
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
@@ -83,14 +77,11 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.content',
         summary: 'The events of the current festival with their pages, for offline use.',
         tags: ['Festival'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\QueryParameter(name: 'page', required: false, schema: new OA\Schema(type: 'integer', minimum: 1)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data', 'links', 'meta'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalEvent')), new OA\Property(property: 'links', ref: '#/components/schemas/PaginationLinks'), new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data', 'links', 'meta'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalEvent')), new OA\Property(property: 'links', ref: '#/components/schemas/PaginationLinks'), new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta')])),
         ],
     )]
     public function festivalContent(): JsonResponse
@@ -110,14 +101,11 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.event.page.show',
         summary: 'The detail page of an event: header image, event, page and place.',
         tags: ['Festival'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalEventPage')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalEventPage')])),
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
@@ -145,13 +133,8 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.locations.index',
         summary: 'The venues of the current festival with their events.',
         tags: ['Festival'],
-        security: [],
-        parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
-        ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalPlace'))])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalPlace'))])),
         ],
     )]
     public function locationsIndex(): JsonResponse
@@ -177,14 +160,11 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.locations.show',
         summary: 'A venue of the current festival with its events.',
         tags: ['Festival'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPlace')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPlace')])),
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
@@ -210,13 +190,8 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.map.venues.index',
         summary: 'The venues with active or upcoming events, for the map.',
         tags: ['Festival'],
-        security: [],
-        parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
-        ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalPlace'))])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalPlace'))])),
         ],
     )]
     public function mapVenuesIndex(): JsonResponse
@@ -239,14 +214,11 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.map.venues.show',
         summary: 'A map venue with its active and upcoming events.',
         tags: ['Festival'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPlace')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPlace')])),
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
@@ -274,14 +246,11 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.pages.show',
         summary: 'A content page with its blocks.',
         tags: ['Festival'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPage')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPage')])),
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
@@ -301,14 +270,11 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.news.index',
         summary: 'The festival news posts, newest first.',
         tags: ['Festival'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
-            new OA\QueryParameter(name: 'page[number]', required: false, schema: new OA\Schema(type: 'integer', minimum: 1)), new OA\QueryParameter(name: 'page[size]', required: false, schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\QueryParameter(name: 'page[number]', required: false, schema: new OA\Schema(type: 'integer', minimum: 1)), new OA\QueryParameter(name: 'page[size]', description: 'Larger sizes are capped at 100.', required: false, schema: new OA\Schema(type: 'integer', maximum: 100, minimum: 1)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data', 'links', 'meta'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalPost')), new OA\Property(property: 'links', ref: '#/components/schemas/PaginationLinks'), new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data', 'links', 'meta'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalPost')), new OA\Property(property: 'links', ref: '#/components/schemas/PaginationLinks'), new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta')])),
         ],
     )]
     public function newsIndex(): JsonResponse
@@ -316,7 +282,7 @@ class FestivalCompatController extends Controller
         $posts = $this->festivalNewsPostsQuery()
             ->with(['media'])
             ->newestFirst()
-            ->jsonPaginate($this->feedPostsPerPage());
+            ->jsonPaginate(...$this->feedPostsPagination());
 
         return $this->paginatedResponse(
             $posts,
@@ -329,14 +295,11 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.feeds.show',
         summary: 'A feed with a page of its posts.',
         tags: ['Festival'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\PathParameter(name: 'id', description: 'The feed id or identifier.', required: true, schema: new OA\Schema(type: 'string')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalFeed')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalFeed')])),
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
@@ -351,7 +314,7 @@ class FestivalCompatController extends Controller
                         ->reorder()
                         ->newestFirst()
                         ->orderByPivot('order')
-                        ->jsonPaginate($this->feedPostsPerPage()),
+                        ->jsonPaginate(...$this->feedPostsPagination()),
                 ])->firstOrFail()
         );
     }
@@ -361,15 +324,12 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.feeds.posts.index',
         summary: 'The posts of a feed, newest first.',
         tags: ['Festival'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\PathParameter(name: 'id', description: 'The feed id or identifier.', required: true, schema: new OA\Schema(type: 'string')),
-            new OA\QueryParameter(name: 'page[number]', required: false, schema: new OA\Schema(type: 'integer', minimum: 1)), new OA\QueryParameter(name: 'page[size]', required: false, schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\QueryParameter(name: 'page[number]', required: false, schema: new OA\Schema(type: 'integer', minimum: 1)), new OA\QueryParameter(name: 'page[size]', description: 'Larger sizes are capped at 100.', required: false, schema: new OA\Schema(type: 'integer', maximum: 100, minimum: 1)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data', 'links', 'meta'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalPost')), new OA\Property(property: 'links', ref: '#/components/schemas/PaginationLinks'), new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data', 'links', 'meta'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalPost')), new OA\Property(property: 'links', ref: '#/components/schemas/PaginationLinks'), new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta')])),
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
@@ -384,7 +344,7 @@ class FestivalCompatController extends Controller
                 ->reorder()
                 ->newestFirst()
                 ->orderByPivot('order')
-                ->jsonPaginate(config('festival.pagination.feed_posts'))
+                ->jsonPaginate(...$this->feedPostsPagination())
         );
     }
 
@@ -393,15 +353,19 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.posts.show',
         summary: 'A published post.',
         tags: ['Festival'],
-        security: [],
         parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
             new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPost')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
-            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPost')])),
+            new OA\Response(
+                response: 404,
+                description: 'The post does not exist, or it is not published yet.',
+                content: new OA\JsonContent(oneOf: [
+                    new OA\Schema(ref: '#/components/schemas/Error'),
+                    new OA\Schema(description: 'An unpublished post.', required: ['data'], properties: [new OA\Property(property: 'data', type: 'null')], type: 'object'),
+                ]),
+            ),
         ],
     )]
     public function postShow(int $id): JsonResponse
@@ -425,13 +389,8 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.update.app.ios',
         summary: 'Whether the iOS app must be updated.',
         tags: ['Festival'],
-        security: [],
-        parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
-        ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/IosAppUpdate')])),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/IosAppUpdate')])),
         ],
     )]
     public function iosAppUpdate(): JsonResponse
@@ -449,13 +408,8 @@ class FestivalCompatController extends Controller
         operationId: 'festival.v1.stream.index',
         summary: 'The current or next livestream and its events.',
         tags: ['Festival'],
-        security: [],
-        parameters: [
-            new OA\Parameter(ref: '#/components/parameters/MoersVersion'), new OA\Parameter(ref: '#/components/parameters/AcceptLanguage'),
-        ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion'), new OA\Header(header: 'Content-Language', ref: '#/components/headers/ContentLanguage')], content: new OA\JsonContent(ref: '#/components/schemas/FestivalStream')),
-            new OA\Response(ref: '#/components/responses/UnknownVersion', response: 400),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(ref: '#/components/schemas/FestivalStream')),
         ],
     )]
     public function streamIndex(): JsonResponse
@@ -517,13 +471,18 @@ class FestivalCompatController extends Controller
         return config('festival.current_collection');
     }
 
-    private function feedPostsPerPage(): int
+    /**
+     * The page size limits of feed posts: clients choose the size with `page[size]`, up to the
+     * configured maximum.
+     *
+     * @return array{maxResults: int, defaultSize: int}
+     */
+    private function feedPostsPagination(): array
     {
-        $sizeParameter = config('json-api-paginate.size_parameter');
-        $paginationParameter = config('json-api-paginate.pagination_parameter');
-        $defaultSize = config('festival.pagination.feed_posts');
-
-        return (int) request()->input($paginationParameter.'.'.$sizeParameter, $defaultSize);
+        return [
+            'maxResults' => (int) config('festival.pagination.max_page_size'),
+            'defaultSize' => (int) config('festival.pagination.feed_posts'),
+        ];
     }
 
     private function festivalNewsPostsQuery(): Builder

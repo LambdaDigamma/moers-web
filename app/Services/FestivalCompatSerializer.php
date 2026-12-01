@@ -48,10 +48,10 @@ use stdClass;
 )]
 #[OA\Schema(
     schema: 'FestivalMediaCollections',
-    description: 'Media ids by collection name; an empty list when the model has no media.',
+    description: 'Media by collection name; an empty list when the model has no media.',
     anyOf: [
-        new OA\Schema(type: 'object', additionalProperties: new OA\AdditionalProperties(type: 'array', items: new OA\Items(type: 'integer'))),
-        new OA\Schema(type: 'array', maxItems: 0, items: new OA\Items(type: 'integer')),
+        new OA\Schema(type: 'object', additionalProperties: new OA\AdditionalProperties(type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalMedia'))),
+        new OA\Schema(type: 'array', maxItems: 0, items: new OA\Items(ref: '#/components/schemas/FestivalMedia')),
     ],
 )]
 #[OA\Schema(
@@ -140,7 +140,7 @@ use stdClass;
     properties: [
         new OA\Property(property: 'id', type: 'integer'),
         new OA\Property(property: 'title', type: 'string'),
-        new OA\Property(property: 'slug', type: 'string'),
+        new OA\Property(property: 'slug', type: 'string', nullable: true),
         new OA\Property(property: 'summary', type: 'string', nullable: true),
         new OA\Property(property: 'keywords', type: 'string', nullable: true),
         new OA\Property(property: 'page_template_id', type: 'integer', nullable: true),
@@ -169,7 +169,7 @@ use stdClass;
         new OA\Property(property: 'data', description: 'Block data; its shape depends on `type`.'),
         new OA\Property(property: 'parent_id', type: 'integer', nullable: true),
         new OA\Property(property: 'slot', type: 'string', nullable: true),
-        new OA\Property(property: 'order', type: 'integer'),
+        new OA\Property(property: 'order', type: 'integer', nullable: true),
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time'),
         new OA\Property(property: 'published_at', type: 'string', format: 'date-time', nullable: true),
