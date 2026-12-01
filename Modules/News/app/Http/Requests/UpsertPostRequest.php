@@ -99,6 +99,13 @@ class UpsertPostRequest extends FormRequest
                 'url' => ['required', 'url:http,https', 'max:2048'],
                 'title' => ['nullable', 'string', 'max:250'],
             ],
+            BuildPostBlocks::VIDEO_NODE => [
+                'url' => ['required', 'url:http,https', 'max:2048'],
+                'caption' => ['nullable', 'string', 'max:500'],
+                'width' => ['nullable', 'integer', 'min:1', 'max:10000'],
+                'height' => ['nullable', 'integer', 'min:1', 'max:10000'],
+                'duration' => ['nullable', 'numeric', 'min:0', 'max:86400'],
+            ],
             default => [],
         };
     }
@@ -130,7 +137,7 @@ class UpsertPostRequest extends FormRequest
             'images.max' => 'Eine Galerie darf hoechstens 30 Bilder enthalten.',
             'images.*.mediaId.in' => 'Ein Bild der Galerie gehoert nicht zu diesem Post. Bitte lade es erneut hoch.',
             'text.required' => 'Bitte gib den Text des Zitats an.',
-            'url.required' => 'Bitte gib die URL des Links an.',
+            'url.required' => 'Bitte gib die URL an.',
             'url.url' => 'Bitte gib eine gueltige URL mit http oder https an.',
         ];
     }

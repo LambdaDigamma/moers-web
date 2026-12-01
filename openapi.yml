@@ -2296,6 +2296,7 @@ components:
           quote: '#/components/schemas/NewsQuoteBlock'
           image: '#/components/schemas/NewsImageBlock'
           gallery: '#/components/schemas/NewsGalleryBlock'
+          video: '#/components/schemas/NewsVideoBlock'
           link: '#/components/schemas/NewsLinkBlock'
       oneOf:
         -
@@ -2306,6 +2307,8 @@ components:
           $ref: '#/components/schemas/NewsImageBlock'
         -
           $ref: '#/components/schemas/NewsGalleryBlock'
+        -
+          $ref: '#/components/schemas/NewsVideoBlock'
         -
           $ref: '#/components/schemas/NewsLinkBlock'
     NewsTextBlock:
@@ -2368,6 +2371,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/NewsImage'
+      type: object
+    NewsVideoBlock:
+      required:
+        - type
+        - video
+        - caption
+      properties:
+        type:
+          type: string
+          enum:
+            - video
+        video:
+          $ref: '#/components/schemas/NewsVideo'
+        caption:
+          type:
+            - string
+            - 'null'
       type: object
     NewsLinkBlock:
       required:

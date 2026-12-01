@@ -19,6 +19,7 @@ import {
     Quote,
     Redo2,
     Undo2,
+    Video,
 } from 'lucide-react';
 import { ChangeEvent, useRef, useState } from 'react';
 
@@ -235,6 +236,12 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
                     label: 'Link einfügen',
                     icon: Link2,
                     onClick: () => insertBlock(postContentNodeNames.link),
+                    disabled: !editor,
+                })}
+                {toolbarButton({
+                    label: 'Video einfügen',
+                    icon: Video,
+                    onClick: () => insertBlock(postContentNodeNames.video),
                     disabled: !editor,
                 })}
                 <input

@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { Node, NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react';
-import { GalleryHorizontal, Image as ImageIcon, ImagePlus, Link2, LoaderCircle, Quote, Trash2, X, type LucideIcon } from 'lucide-react';
+import { GalleryHorizontal, Image as ImageIcon, ImagePlus, Link2, LoaderCircle, Quote, Trash2, Video, X, type LucideIcon } from 'lucide-react';
 import { ChangeEvent, ReactNode, useId, useState } from 'react';
 
 export type UploadedContentImage = {
@@ -30,6 +30,7 @@ export const postContentNodeNames = {
     gallery: 'galleryBlock',
     quote: 'quoteBlock',
     link: 'linkBlock',
+    video: 'videoBlock',
 } as const;
 
 function NodeFrame({
@@ -149,6 +150,93 @@ function LinkView({ node, updateAttributes, deleteNode, selected }: ReactNodeVie
                 value={node.attrs.title ?? ''}
                 onChange={(event) => updateAttributes({ title: event.target.value })}
             />
+        </NodeFrame>
+    );
+}
+
+/**
+ * A video hosted elsewhere. Its size and length are read from the player once the browser has
+ * loaded it, and can be typed in for a stream the browser cannot play.
+ */
+function VideoView({ node, updateAttributes, deleteNode, selected }: ReactNodeViewProps) {
+    const id = useId();
+    const url = typeof node.attrs.url === 'string' ? node.attrs.url.trim() : '';
+    const numberOrNull = (value: string) => (value === '' || Number.isNaN(Number(value)) ? null : Number(value));
+
+    return (
+        <NodeFrame
+            icon={Video}
+            label="Video"
+            selected={selected}
+            onRemove={deleteNode}
+        >
+            {/^https?:\/\//.test(url) ? (
+                <video
+                    key={url}
+                    src={url}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="max-h-72 w-full rounded-md bg-black"
+                    onLoadedMetadata={(event) => {
+                        const video = event.currentTarget;
+
+                        if (video.videoWidth > 0 && node.attrs.width === null) {
+                            updateAttributes({
+                                width: video.videoWidth,
+                                height: video.videoHeight,
+                                duration: Number.isFinite(video.duration) ? Math.round(video.duration * 10) / 10 : null,
+                            });
+                        }
+                    }}
+                />
+            ) : null}
+            <label
+                className="sr-only"
+                htmlFor={`${id}-url`}
+            >
+                Video-URL
+            </label>
+            <Input
+                id={`${id}-url`}
+                type="url"
+                inputMode="url"
+                placeholder="https://…/video.mp4 oder …/master.m3u8"
+                value={node.attrs.url ?? ''}
+                onChange={(event) => updateAttributes({ url: event.target.value, width: null, height: null, duration: null })}
+            />
+            <label
+                className="sr-only"
+                htmlFor={`${id}-caption`}
+            >
+                Bildunterschrift
+            </label>
+            <Input
+                id={`${id}-caption`}
+                placeholder="Bildunterschrift (optional)"
+                value={node.attrs.caption ?? ''}
+                onChange={(event) => updateAttributes({ caption: event.target.value })}
+            />
+            <div className="grid grid-cols-3 gap-2">
+                {(
+                    [
+                        ['width', 'Breite (px)'],
+                        ['height', 'Höhe (px)'],
+                        ['duration', 'Dauer (s)'],
+                    ] as const
+                ).map(([attribute, label]) => (
+                    <Input
+                        key={attribute}
+                        type="number"
+                        min={0}
+                        step={attribute === 'duration' ? '0.1' : '1'}
+                        aria-label={label}
+                        placeholder={label}
+                        value={node.attrs[attribute] ?? ''}
+                        onChange={(event) => updateAttributes({ [attribute]: numberOrNull(event.target.value) })}
+                    />
+                ))}
+            </div>
         </NodeFrame>
     );
 }
@@ -330,5 +418,6 @@ export function postContentNodes(uploadImage: UploadContentImage | null) {
         typedNode(postContentNodeNames.gallery, { images: [] }, GalleryView).configure({ uploadImage }),
         typedNode(postContentNodeNames.quote, { text: null, source: null }, QuoteView),
         typedNode(postContentNodeNames.link, { url: null, title: null }, LinkView),
+        typedNode(postContentNodeNames.video, { url: null, caption: null, width: null, height: null, duration: null }, VideoView),
     ];
 }

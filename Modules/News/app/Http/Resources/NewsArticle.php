@@ -30,6 +30,7 @@ use OpenApi\Attributes as OA;
         new OA\Schema(ref: '#/components/schemas/NewsQuoteBlock'),
         new OA\Schema(ref: '#/components/schemas/NewsImageBlock'),
         new OA\Schema(ref: '#/components/schemas/NewsGalleryBlock'),
+        new OA\Schema(ref: '#/components/schemas/NewsVideoBlock'),
         new OA\Schema(ref: '#/components/schemas/NewsLinkBlock'),
     ],
     discriminator: new OA\Discriminator(
@@ -39,6 +40,7 @@ use OpenApi\Attributes as OA;
             'quote' => '#/components/schemas/NewsQuoteBlock',
             'image' => '#/components/schemas/NewsImageBlock',
             'gallery' => '#/components/schemas/NewsGalleryBlock',
+            'video' => '#/components/schemas/NewsVideoBlock',
             'link' => '#/components/schemas/NewsLinkBlock',
         ],
     ),
@@ -78,6 +80,16 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'type', type: 'string', enum: ['gallery']),
         new OA\Property(property: 'images', type: 'array', items: new OA\Items(ref: '#/components/schemas/NewsImage')),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'NewsVideoBlock',
+    required: ['type', 'video', 'caption'],
+    properties: [
+        new OA\Property(property: 'type', type: 'string', enum: ['video']),
+        new OA\Property(property: 'video', ref: '#/components/schemas/NewsVideo'),
+        new OA\Property(property: 'caption', type: 'string', nullable: true),
     ],
     type: 'object',
 )]

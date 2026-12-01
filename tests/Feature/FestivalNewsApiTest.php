@@ -319,12 +319,19 @@ test('the typed blocks of the post editor are served as blocks of their own', fu
             ['type' => 'linkBlock', 'attrs' => ['url' => 'javascript:alert(1)', 'title' => 'Bad']],
             ['type' => 'imageBlock', 'attrs' => ['mediaId' => $foreign->id]],
             ['type' => 'quoteBlock', 'attrs' => ['text' => '  ']],
+            ['type' => 'videoBlock', 'attrs' => ['url' => 'https://stream.example.com/clip/master.m3u8', 'caption' => ' Soundcheck ', 'width' => 1920, 'height' => 1080, 'duration' => 12.5]],
+            ['type' => 'videoBlock', 'attrs' => ['url' => 'file:///etc/passwd']],
         ])]],
     ]);
 
     $response = getJson("https://moers.app/api/v1/festival/news/{$post->id}")->assertSuccessful();
 
-    expect($response->json('data.blocks.*.type'))->toBe(['text', 'image', 'gallery', 'text', 'quote', 'link'])
+    expect($response->json('data.blocks.*.type'))->toBe(['text', 'image', 'gallery', 'text', 'quote', 'link', 'video'])
+        ->and($response->json('data.blocks.6'))->toBe([
+            'type' => 'video',
+            'video' => ['url' => 'https://stream.example.com/clip/master.m3u8', 'poster_url' => null, 'width' => 1920, 'height' => 1080, 'duration' => 12.5],
+            'caption' => 'Soundcheck',
+        ])
         ->and($response->json('data.blocks.1.image.url'))->toStartWith('https://moers.app/')
         ->and($response->json('data.blocks.1.image.width'))->toBe(800)
         ->and($response->json('data.blocks.1.caption'))->toBe('On stage')

@@ -329,6 +329,8 @@ test('typed blocks are validated when a post is saved', function (array $node, s
     'a gallery with one picture' => [['type' => 'galleryBlock', 'attrs' => ['images' => [['mediaId' => 1]]]], 'content.content.1.attrs.images'],
     'a quote without text' => [['type' => 'quoteBlock', 'attrs' => ['text' => '', 'source' => 'Jemand']], 'content.content.1.attrs.text'],
     'a link without a web address' => [['type' => 'linkBlock', 'attrs' => ['url' => 'javascript:alert(1)']], 'content.content.1.attrs.url'],
+    'a video without a web address' => [['type' => 'videoBlock', 'attrs' => ['url' => 'file:///clip.mp4']], 'content.content.1.attrs.url'],
+    'a video with an impossible size' => [['type' => 'videoBlock', 'attrs' => ['url' => 'https://example.com/clip.mp4', 'width' => 0]], 'content.content.1.attrs.width'],
 ]);
 
 function postVideoFile(string $name = 'recap.mp4'): UploadedFile

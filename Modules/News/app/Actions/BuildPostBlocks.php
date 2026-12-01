@@ -12,10 +12,10 @@ use Modules\News\Models\Post;
 
 /**
  * Turns the body of a post into the typed blocks the apps render: `text` (a ProseMirror
- * document), `image`, `gallery`, `quote` and `link`.
+ * document), `image`, `gallery`, `video`, `quote` and `link`.
  *
  * The body is the page linked to the post. The editor places typed nodes at the top level of
- * a text (`imageBlock`, `galleryBlock`, `quoteBlock`, `linkBlock`); each becomes a block of its
+ * a text (`imageBlock`, `galleryBlock`, `videoBlock`, `quoteBlock`, `linkBlock`); each becomes a block of its
  * own and splits the text around it. Block quotes of older texts become `quote` blocks the
  * same way, so a text block never holds one. A post without a page body yields its summary.
  */
@@ -28,6 +28,8 @@ class BuildPostBlocks
     public const QUOTE_NODE = 'quoteBlock';
 
     public const LINK_NODE = 'linkBlock';
+
+    public const VIDEO_NODE = 'videoBlock';
 
     /**
      * The pictures of the post the image and gallery nodes refer to, by media id.
@@ -135,6 +137,7 @@ class BuildPostBlocks
                 self::IMAGE_NODE => $this->imageNodeBlock($this->attributes($node)),
                 self::GALLERY_NODE => $this->galleryNodeBlock($this->attributes($node)),
                 self::LINK_NODE => $this->linkNodeBlock($this->attributes($node)),
+                self::VIDEO_NODE => $this->videoNodeBlock($this->attributes($node)),
                 default => false,
             };
 
@@ -276,6 +279,33 @@ class BuildPostBlocks
             ?? preg_replace('/^www\./', '', (string) parse_url($url, PHP_URL_HOST));
 
         return ['type' => 'link', 'title' => $title, 'url' => $url];
+    }
+
+    /**
+     * A video hosted elsewhere: a file or an HLS playlist the player of the app can open.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>|null
+     */
+    private function videoNodeBlock(array $attributes): ?array
+    {
+        $url = $this->trimmedString($attributes['url'] ?? null);
+
+        if ($url === null || ! in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
+            return null;
+        }
+
+        return [
+            'type' => 'video',
+            'video' => [
+                'url' => $url,
+                'poster_url' => null,
+                'width' => is_numeric($attributes['width'] ?? null) ? (int) $attributes['width'] : null,
+                'height' => is_numeric($attributes['height'] ?? null) ? (int) $attributes['height'] : null,
+                'duration' => is_numeric($attributes['duration'] ?? null) ? (float) $attributes['duration'] : null,
+            ],
+            'caption' => $this->trimmedString($attributes['caption'] ?? null),
+        ];
     }
 
     private function contentImage(mixed $mediaId): ?NewsImage
