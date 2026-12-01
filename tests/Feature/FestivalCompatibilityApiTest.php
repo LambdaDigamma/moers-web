@@ -296,7 +296,6 @@ test('festival pages and news endpoints are available under the compat prefix', 
 
     $feed->posts()->attach($post->id, ['order' => 1]);
 
-
     getJson("https://moers.app/api/v1/festival/pages/{$event->page_id}")
         ->assertOk()
         ->assertJsonPath('data.id', $event->page_id)

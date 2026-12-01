@@ -15,11 +15,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use LaravelArchivable\Archivable;
 use LaravelPublishable\Publishable;
 use Modules\News\Database\Factories\PostFactory;
+use OpenApi\Attributes as OA;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use OpenApi\Attributes as OA;
 
 #[OA\Schema(
     schema: 'Post',
