@@ -18,9 +18,6 @@ return [
          */
         'page_slug_sections' => ['n', 'news', 'neuigkeiten'],
 
-        /*
-         * Seconds the composed news tab is kept in the cache.
-         */
         'cache_seconds' => (int) env('FESTIVAL_NEWS_CACHE_SECONDS', 60),
 
         /*

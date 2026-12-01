@@ -25,17 +25,11 @@ use OpenApi\Attributes as OA;
 )]
 class ImageResource extends JsonResource
 {
-    /**
-     * A resource for the media, or null when it is no picture.
-     */
     public static function fromMedia(?Media $media): ?self
     {
         return $media !== null && str_starts_with((string) $media->mime_type, 'image/') ? new self($media) : null;
     }
 
-    /**
-     * The URL of the phone conversion, or of the original while the conversion is missing.
-     */
     public static function urlFor(Media $media): string
     {
         return $media->storedFullUrl(self::conversionFor($media));

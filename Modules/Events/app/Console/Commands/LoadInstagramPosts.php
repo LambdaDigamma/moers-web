@@ -57,7 +57,6 @@ class LoadInstagramPosts extends Command
             $items = $rss->channel?->item ?? [];
             $count = 0;
 
-            // Resolve the feed by identifier
             $feed = Feed::query()->byIdentifier(FestivalFeed::Instagram->value)->first();
 
             if (! $feed) {
