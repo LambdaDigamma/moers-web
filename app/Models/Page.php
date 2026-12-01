@@ -110,6 +110,14 @@ class Page extends Model implements HasMedia
         return url('/').$this->getFullSlugAttribute();
     }
 
+    /**
+     * The address of the page on the website; a page without a slug has none.
+     */
+    public function publicUrl(): ?string
+    {
+        return filled($this->slug) ? $this->resource_url : null;
+    }
+
     public function getFullSlugAttribute(): string
     {
         $locale = app()->getLocale();

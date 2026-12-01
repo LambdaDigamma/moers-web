@@ -672,7 +672,7 @@ components:
           $ref: '#/components/schemas/Image'
           description: 'Left out when the event has no picture.'
         url:
-          description: 'The page of the event on the festival website.'
+          description: 'Where to read more about the event: its own link, otherwise its page on the festival website.'
           type:
             - string
             - 'null'

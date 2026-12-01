@@ -18,6 +18,7 @@ beforeEach(function () {
 function festivalEvent(array $attributes = [], string $collection = 'moers-festival-2026', bool $imported = true): Event
 {
     return Event::factory()->published()->create(array_replace_recursive([
+        'url' => null,
         'extras' => array_filter([
             'collection' => $collection,
             'external_id' => $imported ? random_int(1, 1_000_000) : null,
@@ -68,6 +69,16 @@ test('the events of the current festival are listed chronologically with their b
         ])
         ->and($response->json('data.1'))->toMatchArray(['venue_id' => null, 'url' => null, 'body' => [], 'artists' => [], 'schedule_display' => 'date_time'])
         ->and($response->json('data.1'))->not->toHaveKey('image');
+});
+
+test('an event links to its own address before its page and not to a page without a slug', function () {
+    $page = Page::factory()->published()->create(['slug' => ['en' => 'festival26/opening-night']]);
+    $pageWithoutSlug = Page::factory()->published()->create(['slug' => ['en' => '']]);
+    $linked = festivalEvent(['url' => 'https://tickets.example.com/opening', 'page_id' => $page->id]);
+    $unlinked = festivalEvent(['page_id' => $pageWithoutSlug->id]);
+
+    getJson("/api/v2/festival/events/{$linked->id}")->assertJsonPath('data.url', 'https://tickets.example.com/opening');
+    getJson("/api/v2/festival/events/{$unlinked->id}")->assertJsonPath('data.url', null);
 });
 
 test('an event of the current festival can be loaded on its own', function () {
