@@ -13,12 +13,13 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     schema: 'Image',
     description: 'A picture sized for phones, at most 1200 px wide.',
-    required: ['url', 'width', 'height', 'alt'],
+    required: ['url', 'width', 'height', 'alt', 'credits'],
     properties: [
         new OA\Property(property: 'url', type: 'string', format: 'uri'),
         new OA\Property(property: 'width', description: 'In pixels; null when unknown.', type: 'integer', nullable: true),
         new OA\Property(property: 'height', description: 'In pixels; null when unknown.', type: 'integer', nullable: true),
         new OA\Property(property: 'alt', type: 'string', nullable: true),
+        new OA\Property(property: 'credits', description: 'Who took or owns the picture.', type: 'string', nullable: true),
     ],
     type: 'object',
 )]
@@ -46,7 +47,7 @@ class ImageResource extends JsonResource
 
     /**
      * @param  Request  $request
-     * @return array{url: string, width: int|null, height: int|null, alt: string|null}
+     * @return array{url: string, width: int|null, height: int|null, alt: string|null, credits: string|null}
      */
     public function toArray($request): array
     {
@@ -60,6 +61,7 @@ class ImageResource extends JsonResource
             'width' => isset($size['width']) ? (int) $size['width'] : null,
             'height' => isset($size['height']) ? (int) $size['height'] : null,
             'alt' => $this->alt ?: null,
+            'credits' => $this->credits ?: null,
         ];
     }
 

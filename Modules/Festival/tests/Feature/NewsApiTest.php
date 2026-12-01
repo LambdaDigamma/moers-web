@@ -115,6 +115,7 @@ test('the news feed matches the contract the ios app decodes', function () {
                             'width' => 1080,
                             'height' => 1350,
                             'alt' => null,
+                            'credits' => null,
                         ],
                         'video' => [
                             'url' => 'https://example.com/a.m3u8',

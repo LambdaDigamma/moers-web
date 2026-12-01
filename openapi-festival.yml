@@ -688,6 +688,7 @@ components:
         - width
         - height
         - alt
+        - credits
       properties:
         url:
           type: string
@@ -703,6 +704,11 @@ components:
             - integer
             - 'null'
         alt:
+          type:
+            - string
+            - 'null'
+        credits:
+          description: 'Who took or owns the picture.'
           type:
             - string
             - 'null'
