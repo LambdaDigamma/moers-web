@@ -1,0 +1,38 @@
+name: API contract
+
+on:
+  pull_request:
+    paths:
+      - openapi-festival.yml
+
+jobs:
+  breaking-changes:
+    name: No breaking change without a new Moers-Version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Read the base document
+        id: base
+        run: |
+          if git show "origin/${{ github.base_ref }}:openapi-festival.yml" > "$RUNNER_TEMP/base.yml" 2>/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "version=$(grep -m1 '^  version:' "$RUNNER_TEMP/base.yml" | tr -d " '\"" | cut -d: -f2)" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "revision=$(grep -m1 '^  version:' openapi-festival.yml | tr -d " '\"" | cut -d: -f2)" >> "$GITHUB_OUTPUT"
+
+      # A breaking change is allowed only together with a new dated version: its VersionChange
+      # keeps the old shape for apps pinned to an older version.
+      - name: Check for breaking changes
+        if: steps.base.outputs.exists == 'true' && steps.base.outputs.version == steps.base.outputs.revision
+        uses: oasdiff/oasdiff-action/breaking@533dbf3adf9462a3f4fe58bd61231c977d837342 # v0.2.3
+        with:
+          base: ${{ runner.temp }}/base.yml
+          revision: openapi-festival.yml
+          fail-on: ERR
+          review: false

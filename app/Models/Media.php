@@ -89,7 +89,9 @@ class Media extends BaseMedia
             }
 
             return $this->storageExistence[$cacheKey] = Storage::disk($diskName)->exists($path);
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            report($exception);
+
             return false;
         }
     }
