@@ -82,6 +82,21 @@ test('the app config is per platform', function () {
     $ios = getJson('/api/v2/festival/app-config?platform=ios')->assertSuccessful()->assertExactJson(['data' => ['force_update' => true, 'enable_closing' => false]]);
     expect($ios->baseResponse->getVary())->toContain('Moers-Version', 'Accept-Language');
     getJson('/api/v2/festival/app-config?platform=android')->assertSuccessful()->assertExactJson(['data' => ['force_update' => false, 'enable_closing' => true]]);
-    getJson('/api/v2/festival/app-config?platform=windows')->assertUnprocessable()->assertJsonValidationErrors('platform');
-    getJson('/api/v2/festival/app-config')->assertUnprocessable()->assertJsonValidationErrors('platform');
+    getJson('/api/v2/festival/app-config?platform=windows')->assertUnprocessable()->assertJsonValidationErrors(['platform' => 'The platform must be ios or android.']);
+    getJson('/api/v2/festival/app-config')->assertUnprocessable()->assertJsonValidationErrors(['platform' => 'Name the platform of the app: ios or android.']);
+});
+
+test('the platforms of the app config are the configured ones', function () {
+    $this->withoutOpenApiValidation();
+
+    config(['festival.app_update' => [
+        'ios' => ['force_update' => false, 'enable_closing' => false],
+        'android' => ['force_update' => false, 'enable_closing' => false],
+        'harmonyos' => ['force_update' => true, 'enable_closing' => false],
+    ]]);
+
+    getJson('/api/v2/festival/app-config?platform=harmonyos')->assertSuccessful()->assertJsonPath('data.force_update', true);
+    getJson('/api/v2/festival/app-config?platform=windows')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['platform' => 'The platform must be ios, android or harmonyos.']);
 });
