@@ -35,6 +35,7 @@ Route::get('organisations', [OrganisationController::class, 'index'])->name('org
 | CMS
 |--------------------------------------------------------------------------
 |
+| The whole CMS, including accepting an invitation, needs a verified email.
 | The organisation is always explicit in the URL (/cms/{organisation}/…);
 | nothing about the current organisation is kept in the session. Every
 | route authorizes through OrganisationPolicy. Later sections (posts,
@@ -46,7 +47,7 @@ Route::get('cms/invitations/{token}', [InvitationAcceptanceController::class, 's
     ->where('token', '[A-Za-z0-9]{64}')
     ->name('cms.invitations.show');
 
-Route::middleware('auth')->prefix('cms')->name('cms.')->group(function () {
+Route::middleware(['auth', 'verified'])->prefix('cms')->name('cms.')->group(function () {
     Route::get('/', [CmsController::class, 'index'])->name('index');
 
     Route::post('invitations/{token}', [InvitationAcceptanceController::class, 'accept'])

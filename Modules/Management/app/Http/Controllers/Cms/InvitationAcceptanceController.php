@@ -12,8 +12,8 @@ use Modules\Management\Models\OrganisationInvitation;
 
 /**
  * The page behind the link in an invitation mail. Anyone with the link may see
- * it; accepting needs an account with the invited address. Guests are sent back
- * here after signing in or registering.
+ * it; accepting needs an account with the invited, verified address. Guests and
+ * unverified users are sent back here after signing in, registering or verifying.
  */
 class InvitationAcceptanceController extends Controller
 {
@@ -22,7 +22,7 @@ class InvitationAcceptanceController extends Controller
         $invitation = $this->findOrFail($token);
         $user = $request->user();
 
-        if ($user === null) {
+        if ($user === null || ! $user->hasVerifiedEmail()) {
             redirect()->setIntendedUrl($request->url());
         }
 
@@ -41,6 +41,7 @@ class InvitationAcceptanceController extends Controller
             ],
             'signedInEmail' => $user?->email,
             'isForSignedInUser' => $user !== null && $invitation->isFor($user),
+            'signedInEmailVerified' => $user?->hasVerifiedEmail() ?? false,
         ]);
     }
 

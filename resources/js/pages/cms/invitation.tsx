@@ -19,11 +19,12 @@ interface InvitationProps {
     };
     signedInEmail: string | null;
     isForSignedInUser: boolean;
+    signedInEmailVerified: boolean;
 }
 
 const dateTimeFormatter = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Berlin' });
 
-export default function InvitationPage({ token, invitation, signedInEmail, isForSignedInUser }: InvitationProps) {
+export default function InvitationPage({ token, invitation, signedInEmail, isForSignedInUser, signedInEmailVerified }: InvitationProps) {
     const form = useForm({});
 
     const accept: FormEventHandler = (event) => {
@@ -67,6 +68,13 @@ export default function InvitationPage({ token, invitation, signedInEmail, isFor
                             </p>
                         )}
 
+                        {invitation.status === 'pending' && isForSignedInUser && !signedInEmailVerified && (
+                            <p>
+                                Bitte bestätige zuerst deine E-Mail-Adresse über den Link, den wir dir geschickt haben. Danach kannst du die Einladung
+                                annehmen.
+                            </p>
+                        )}
+
                         <InputError message={(form.errors as Record<string, string | undefined>).invitation} />
                     </CardContent>
 
@@ -86,7 +94,16 @@ export default function InvitationPage({ token, invitation, signedInEmail, isFor
                                 </>
                             )}
 
-                            {isForSignedInUser && (
+                            {isForSignedInUser && !signedInEmailVerified && (
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                >
+                                    <Link href={route('verification.notice')}>E-Mail-Adresse bestätigen</Link>
+                                </Button>
+                            )}
+
+                            {isForSignedInUser && signedInEmailVerified && (
                                 <form onSubmit={accept}>
                                     <Button
                                         type="submit"

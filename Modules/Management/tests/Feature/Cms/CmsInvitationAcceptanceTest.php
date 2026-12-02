@@ -1,8 +1,13 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Management\Actions\AcceptOrganisationInvitation;
 use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
 use Modules\Management\Models\OrganisationInvitation;
@@ -65,7 +70,9 @@ it('lets the invited person accept and become a member with the invited role', f
         ->and($this->invitation->fresh()->isAccepted())->toBeTrue();
 });
 
-it('lets a new user register and come back to the invitation', function () {
+it('lets a new user register, verify the address and then accept', function () {
+    Notification::fake();
+
     get(route('cms.invitations.show', $this->token));
 
     post(route('register'), [
@@ -75,10 +82,36 @@ it('lets a new user register and come back to the invitation', function () {
         'password_confirmation' => 'password',
     ])->assertRedirect(route('cms.invitations.show', $this->token));
 
+    $user = User::query()->where('email', 'neu@example.com')->sole();
+
+    Notification::assertSentTo($user, VerifyEmail::class);
+
+    get(route('cms.invitations.show', $this->token))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('isForSignedInUser', true)
+            ->where('signedInEmailVerified', false));
+
+    post(route('cms.invitations.accept', $this->token))
+        ->assertRedirect(route('verification.notice'));
+
+    expect($user->belongsToOrganisation($this->organisation))->toBeFalse();
+
+    get(URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]))
+        ->assertRedirect(route('cms.invitations.show', $this->token));
+
     post(route('cms.invitations.accept', $this->token))
         ->assertRedirect(route('cms.dashboard', $this->organisation));
 
-    expect(User::query()->where('email', 'neu@example.com')->sole()->roleIn($this->organisation))->toBe(OrganisationRole::Editor);
+    expect($user->roleIn($this->organisation))->toBe(OrganisationRole::Editor);
+});
+
+it('does not accept for an unverified address even if the middleware is bypassed', function () {
+    $user = User::factory()->unverified()->create(['email' => 'neu@example.com']);
+
+    expect(fn () => app(AcceptOrganisationInvitation::class)->handle($this->invitation, $user))
+        ->toThrow(ValidationException::class, 'Bitte bestätige zuerst deine E-Mail-Adresse.');
+
+    expect($user->belongsToOrganisation($this->organisation))->toBeFalse();
 });
 
 it('refuses a user signed in with another email', function () {
