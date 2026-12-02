@@ -4,10 +4,12 @@ on:
   pull_request:
     paths:
       - openapi-festival.yml
+      - .github/scripts/check-version-changes.rb
+      - .github/workflows/api-contract.yml
 
 jobs:
   breaking-changes:
-    name: No breaking change without a new Moers-Version
+    name: No breaking change without a VersionChange
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -20,19 +22,23 @@ jobs:
         run: |
           if git show "origin/${{ github.base_ref }}:openapi-festival.yml" > "$RUNNER_TEMP/base.yml" 2>/dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "version=$(grep -m1 '^  version:' "$RUNNER_TEMP/base.yml" | tr -d " '\"" | cut -d: -f2)" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
-          echo "revision=$(grep -m1 '^  version:' openapi-festival.yml | tr -d " '\"" | cut -d: -f2)" >> "$GITHUB_OUTPUT"
 
-      # A breaking change is allowed only together with a new dated version: its VersionChange
-      # keeps the old shape for apps pinned to an older version.
-      - name: Check for breaking changes
-        if: steps.base.outputs.exists == 'true' && steps.base.outputs.version == steps.base.outputs.revision
-        uses: oasdiff/oasdiff-action/breaking@533dbf3adf9462a3f4fe58bd61231c977d837342 # v0.2.3
-        with:
-          base: ${{ runner.temp }}/base.yml
-          revision: openapi-festival.yml
-          fail-on: WARN
-          review: false
+      - name: List breaking changes
+        if: steps.base.outputs.exists == 'true'
+        run: |
+          docker run --rm \
+            -v "$RUNNER_TEMP:/base:ro" \
+            -v "$GITHUB_WORKSPACE:/revision:ro" \
+            tufin/oasdiff:v1.41.0@sha256:cb7cd2acde680a724c9d08c27bc687c83628c02c5869ead033b857935fb4e9f4 \
+            breaking /base/base.yml /revision/openapi-festival.yml --format json \
+            > "$RUNNER_TEMP/breaking.json"
+
+      # Every breaking change must name operations that list, in x-moers-version-changes, a
+      # change of a version newer than the base document: that VersionChange keeps the old
+      # shape for apps pinned to an older version. Bumping info.version alone is not enough.
+      - name: Check that a new version covers every breaking change
+        if: steps.base.outputs.exists == 'true'
+        run: ruby .github/scripts/check-version-changes.rb "$RUNNER_TEMP/base.yml" openapi-festival.yml "$RUNNER_TEMP/breaking.json"
