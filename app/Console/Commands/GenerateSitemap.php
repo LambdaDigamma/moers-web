@@ -88,7 +88,7 @@ class GenerateSitemap extends Command
         });
 
         // Organisations
-        Organisation::all()->each(function (Organisation $organisation) use ($sitemap) {
+        Organisation::query()->listed()->get()->each(function (Organisation $organisation) use ($sitemap) {
             $sitemap->add(Url::create(route('organisations.show', $organisation->slug))
                 ->setPriority(0.5)
                 ->setLastModificationDate($organisation->updated_at)

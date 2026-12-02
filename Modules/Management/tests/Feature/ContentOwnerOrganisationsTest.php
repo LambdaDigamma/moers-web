@@ -60,9 +60,25 @@ it('creates missing content owners', function () {
     expect(Organisation::city()->description)->not->toBeEmpty();
 });
 
-it('knows the city organisation', function () {
-    expect(Organisation::city()->isCity())->toBeTrue()
-        ->and(Organisation::festival()->isCity())->toBeFalse();
+it('lists the festival organisation publicly but not the city organisation', function () {
+    expect(Organisation::city()->is_listed)->toBeFalse()
+        ->and(Organisation::festival()->is_listed)->toBeTrue()
+        ->and(Organisation::query()->listed()->pluck('slug')->all())->not->toContain(config('cms.city_organisation'));
+});
+
+it('leaves unlisted organisations out of the organisation directory', function () {
+    $this->get(route('organisations.index'))
+        ->assertInertia(fn ($page) => $page->where('organisations.data', fn ($organisations) => collect($organisations)->pluck('slug')->doesntContain(config('cms.city_organisation'))));
+});
+
+it('shows no organiser in the public event JSON for events the city owns', function () {
+    $cityEvent = \Modules\Events\Models\Event::factory()->for(Organisation::city())->create();
+    $festivalEvent = \Modules\Events\Models\Event::factory()->for(Organisation::festival())->create();
+
+    expect($cityEvent->toArray()['organisation_id'])->toBeNull()
+        ->and($cityEvent->organiser())->toBeNull()
+        ->and($festivalEvent->toArray()['organisation_id'])->toBe(Organisation::festival()->id)
+        ->and($festivalEvent->organiser()?->is(Organisation::festival()))->toBeTrue();
 });
 
 it('gives the festival importer the configured festival organisation', function () {
@@ -72,6 +88,6 @@ it('gives the festival importer the configured festival organisation', function 
 it('never matches an imported organiser to the city organisation', function () {
     $resolved = app(ResolveImportedOrganisation::class)->handle(name: 'Mein Moers', externalSource: 'moers:media.company', externalId: 'company-1');
 
-    expect($resolved->isCity())->toBeFalse()
+    expect($resolved->is(Organisation::city()))->toBeFalse()
         ->and(Organisation::city()->external_id)->toBeNull();
 });

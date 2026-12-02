@@ -104,14 +104,13 @@ class ResolveImportedOrganisation
     }
 
     /**
-     * The organisations an imported organiser may be matched to by name. The city organisation
-     * is left out: it owns the events without a known organiser and is no organiser itself.
+     * The organisations an imported organiser may be matched to: those that appear publicly.
      *
      * @return Builder<Organisation>
      */
     private function matchableOrganisations(): Builder
     {
-        return Organisation::query()->where('slug', '!=', config('cms.city_organisation'));
+        return Organisation::query()->listed();
     }
 
     private function findFuzzyMatch(string $name, int $threshold): ?Organisation

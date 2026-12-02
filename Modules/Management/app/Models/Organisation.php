@@ -43,6 +43,34 @@ class Organisation extends Model implements HasMedia
 
     protected $appends = ['header_path', 'logo_path'];
 
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_listed' => 'boolean',
+        ];
+    }
+
+    /**
+     * The organisations that appear publicly (directory, organisers, organiser matching).
+     */
+    public function scopeListed(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('is_listed'), true);
+    }
+
+    /**
+     * The ids of the organisations that do not appear publicly, read once per request.
+     *
+     * @return list<int>
+     */
+    public static function unlistedIds(): array
+    {
+        return once(fn (): array => self::query()->where('is_listed', false)->pluck('id')->all());
+    }
+
     protected static function newFactory(): OrganisationFactory
     {
         return OrganisationFactory::new();
@@ -66,15 +94,6 @@ class Organisation extends Model implements HasMedia
     public static function city(): self
     {
         return self::configuredOwner('cms.city_organisation');
-    }
-
-    /**
-     * Whether this is the city organisation. It owns events without a known organiser, so it is
-     * never presented as an event's organiser.
-     */
-    public function isCity(): bool
-    {
-        return $this->slug === config('cms.city_organisation');
     }
 
     /**

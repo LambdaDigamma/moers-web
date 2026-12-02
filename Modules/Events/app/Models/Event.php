@@ -236,14 +236,14 @@ class Event extends Model implements HasMedia
     }
 
     /**
-     * The organisation that presents the event as its organiser: the owner, unless the owner is
-     * the city organisation, which owns the events whose organiser is not known.
+     * The organisation that presents the event as its organiser: the owner, when it appears
+     * publicly (the city organisation owns the events whose organiser is not known).
      */
     public function organiser(): ?Organisation
     {
         $organisation = $this->organisation;
 
-        return $organisation === null || $organisation->isCity() ? null : $organisation;
+        return $organisation?->is_listed ? $organisation : null;
     }
 
     public function place(): BelongsTo
@@ -747,6 +747,10 @@ class Event extends Model implements HasMedia
     public function toArray(): array
     {
         $attributes = parent::toArray();
+
+        if (in_array($this->organisation_id, Organisation::unlistedIds(), true)) {
+            $attributes['organisation_id'] = null;
+        }
 
         if (! $this->announcesVenue()) {
             $attributes['place'] = null;
