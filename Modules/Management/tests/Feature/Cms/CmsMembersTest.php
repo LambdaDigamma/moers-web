@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Management\Enums\OrganisationRole;
@@ -273,4 +274,37 @@ it('does not touch invitations of another organisation', function () {
     delete(route('cms.members.invitations.destroy', [$this->organisation, $foreign]))->assertNotFound();
 
     expect($foreign->fresh())->not->toBeNull();
+});
+
+it('keeps a member who may manage members from raising anyone above their own role', function () {
+    Gate::before(fn (User $user, string $ability) => $ability === 'manageMembers' ? true : null);
+
+    $editor = User::factory()->create();
+    $viewer = User::factory()->create();
+    $this->organisation->users()->attach($editor, ['role' => OrganisationRole::Editor->value]);
+    $this->organisation->users()->attach($viewer, ['role' => OrganisationRole::Viewer->value]);
+
+    actingAs($editor);
+
+    from(membersUrl($this->organisation))
+        ->post(route('cms.members.store', $this->organisation), ['email' => 'neu@example.com', 'role' => 'owner'])
+        ->assertSessionHasErrors(['role' => 'Du kannst niemanden mit einer höheren Rolle als deiner eigenen einladen.']);
+
+    from(membersUrl($this->organisation))
+        ->patch(route('cms.members.update', [$this->organisation, $viewer]), ['role' => 'owner'])
+        ->assertSessionHasErrors(['member' => 'Du kannst niemandem eine höhere Rolle als deine eigene geben.']);
+
+    from(membersUrl($this->organisation))
+        ->patch(route('cms.members.update', [$this->organisation, $this->owner]), ['role' => 'viewer'])
+        ->assertSessionHasErrors(['member' => 'Du kannst die Rolle von Mitgliedern mit einer höheren Rolle als deiner eigenen nicht ändern.']);
+
+    from(membersUrl($this->organisation))
+        ->delete(route('cms.members.destroy', [$this->organisation, $this->owner]))
+        ->assertSessionHasErrors(['member' => 'Du kannst keine Mitglieder mit einer höheren Rolle als deiner eigenen entfernen.']);
+
+    patch(route('cms.members.update', [$this->organisation, $viewer]), ['role' => 'editor'])->assertSessionHasNoErrors();
+
+    expect($viewer->roleIn($this->organisation))->toBe(OrganisationRole::Editor)
+        ->and($this->owner->roleIn($this->organisation))->toBe(OrganisationRole::Owner)
+        ->and(OrganisationInvitation::query()->count())->toBe(0);
 });
