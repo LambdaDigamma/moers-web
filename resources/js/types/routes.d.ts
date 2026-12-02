@@ -741,6 +741,20 @@ declare module 'ziggy-js' {
             "required": true,
             "binding": "id"
         }
+    ],
+    "cms.settings.edit": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.settings.update": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
     ]
 }
 }

@@ -3,13 +3,14 @@
 namespace Modules\Management\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
 use Inertia\ResponseFactory;
 use Modules\Management\Data\CreateOrganisationProps;
-use Modules\Management\Data\EditOrganisationProps;
 use Modules\Management\Data\ShowOrganisationProps;
 use Modules\Management\Data\StoreOrganisationRequest;
+use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
 use Spatie\LaravelData\PaginatedDataCollection;
 
@@ -58,7 +59,9 @@ class OrganisationController extends Controller
             'description' => '',
         ]);
 
-        return redirect()->route('organisations.edit', $organisation);
+        $organisation->users()->attach(auth()->user(), ['role' => OrganisationRole::Owner->value]);
+
+        return redirect()->route('cms.settings.edit', $organisation);
     }
 
     public function show(Organisation $organisation)
@@ -72,14 +75,13 @@ class OrganisationController extends Controller
         return inertia('organisations/show-organisation', $props);
     }
 
-    public function edit(Organisation $organisation)
+    /**
+     * Organisations are edited in the CMS now; this keeps the old links working.
+     */
+    public function edit(Organisation $organisation): RedirectResponse
     {
         $this->authorize('update', $organisation);
 
-        $props = new EditOrganisationProps(
-            organisation: \Modules\Management\Data\Organisation::from($organisation)
-        );
-
-        return inertia('organisations/edit-organisation', $props);
+        return redirect()->route('cms.settings.edit', $organisation);
     }
 }

@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Events\Http\Controllers\OrganisationEventsController;
 use Modules\Management\Http\Controllers\Cms\CmsController;
 use Modules\Management\Http\Controllers\Cms\CmsMembersController;
+use Modules\Management\Http\Controllers\Cms\CmsSettingsController;
 use Modules\Management\Http\Controllers\Cms\InvitationAcceptanceController;
 use Modules\Management\Http\Controllers\OrganisationController;
 use Modules\Management\Http\Middleware\ShareCmsContext;
@@ -65,6 +66,15 @@ Route::middleware('auth')->prefix('cms')->name('cms.')->group(function () {
                     Route::delete('{member}', 'destroy')->whereNumber('member')->name('destroy');
                     Route::post('invitations/{invitation}/resend', 'resendInvitation')->scopeBindings()->name('invitations.resend');
                     Route::delete('invitations/{invitation}', 'cancelInvitation')->scopeBindings()->name('invitations.destroy');
+                });
+
+            Route::middleware('can:update,organisation')
+                ->prefix('settings')
+                ->name('settings.')
+                ->controller(CmsSettingsController::class)
+                ->group(function () {
+                    Route::get('/', 'edit')->name('edit');
+                    Route::put('/', 'update')->name('update');
                 });
         });
 });
