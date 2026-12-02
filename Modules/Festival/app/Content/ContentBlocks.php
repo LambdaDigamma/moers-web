@@ -24,6 +24,9 @@ use OpenApi\Attributes as OA;
  * The post editor places typed nodes (PostContentNode) at the top level of a text; each
  * becomes a block of its own and splits the text around it. Block quotes of older texts become
  * `quote` blocks the same way, so a text block never holds one.
+ *
+ * Every link the apps receive, in a link or video block or as a link mark in a text, is an
+ * http(s) URL; other links are left out, the text of a link mark stays.
  */
 #[OA\Schema(
     schema: 'ContentBlock',
@@ -321,7 +324,7 @@ final class ContentBlocks
             return null;
         }
 
-        return ['type' => ContentBlockType::Text->value, 'text' => $document];
+        return ['type' => ContentBlockType::Text->value, 'text' => $this->withWebLinksOnly($document)];
     }
 
     /**
@@ -466,6 +469,33 @@ final class ContentBlocks
         $scheme = parse_url($url, PHP_URL_SCHEME);
 
         return is_string($scheme) && in_array(strtolower($scheme), self::WEB_URL_SCHEMES, true);
+    }
+
+    /**
+     * The node without link marks whose target is not an http(s) URL, such as `javascript:`.
+     *
+     * @param  array<string, mixed>  $node
+     * @return array<string, mixed>
+     */
+    private function withWebLinksOnly(array $node): array
+    {
+        if (is_array($node['marks'] ?? null)) {
+            $node['marks'] = array_values(array_filter(
+                $node['marks'],
+                fn (mixed $mark): bool => ! is_array($mark)
+                    || ($mark['type'] ?? null) !== 'link'
+                    || $this->isWebUrl(is_string($mark['attrs']['href'] ?? null) ? trim($mark['attrs']['href']) : null),
+            ));
+        }
+
+        if (is_array($node['content'] ?? null)) {
+            $node['content'] = array_map(
+                fn (mixed $child): mixed => is_array($child) ? $this->withWebLinksOnly($child) : $child,
+                $node['content'],
+            );
+        }
+
+        return $node;
     }
 
     private function contentImage(mixed $mediaId): ?ImageResource

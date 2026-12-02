@@ -306,6 +306,40 @@ test('the typed blocks of the post editor are served as blocks of their own', fu
         ->and($response->json('data.blocks.5'))->toBe(['type' => 'link', 'title' => 'moers-festival.de', 'url' => 'https://www.moers-festival.de/programm']);
 });
 
+test('link marks in a text keep only http(s) targets', function () {
+    $page = Page::factory()->published()->create(['slug' => ['en' => 'festival26/news/links']]);
+    $post = festivalPost(festivalFeed(FestivalFeed::News->value), ['page_id' => $page->id]);
+    $link = fn (string $text, string $href): array => ['type' => 'text', 'text' => $text, 'marks' => [['type' => 'bold'], ['type' => 'link', 'attrs' => ['href' => $href]]]];
+
+    PageBlock::factory()->published()->create([
+        'page_id' => $page->id,
+        'type' => 'tiptap-text',
+        'order' => 1,
+        'data' => ['en' => ['text' => festivalNewsDocument([
+            ['type' => 'paragraph', 'content' => [
+                $link('Program', 'https://www.moers-festival.de/programm'),
+                $link('Script', 'javascript:alert(1)'),
+                $link('Shouting', ' JavaScript:alert(1)'),
+                $link('Mail', 'mailto:info@moers-festival.de'),
+            ]],
+            ['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [
+                ['type' => 'paragraph', 'content' => [$link('Nested', 'data:text/html,<script>alert(1)</script>')]],
+            ]]]],
+        ])]],
+    ]);
+
+    $text = getJson("/api/v2/festival/news/{$post->id}")->assertSuccessful()->json('data.blocks.0.text');
+
+    expect($text['content'][0]['content'])->toBe([
+        $link('Program', 'https://www.moers-festival.de/programm'),
+        ['type' => 'text', 'text' => 'Script', 'marks' => [['type' => 'bold']]],
+        ['type' => 'text', 'text' => 'Shouting', 'marks' => [['type' => 'bold']]],
+        ['type' => 'text', 'text' => 'Mail', 'marks' => [['type' => 'bold']]],
+    ])
+        ->and($text['content'][1]['content'][0]['content'][0]['content'][0])
+        ->toBe(['type' => 'text', 'text' => 'Nested', 'marks' => [['type' => 'bold']]]);
+});
+
 test('a post without a page yields its summary as one text block', function () {
     $post = festivalPost(festivalFeed(FestivalFeed::Instagram->value), [
         'title' => ['en' => 'Caption'],
