@@ -659,6 +659,102 @@ declare module 'ziggy-js' {
             "name": "path",
             "required": true
         }
+    ],
+    "cms.invitations.show": [
+        {
+            "name": "token",
+            "required": true
+        }
+    ],
+    "cms.index": [],
+    "cms.invitations.accept": [
+        {
+            "name": "token",
+            "required": true
+        }
+    ],
+    "cms.dashboard": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.members.index": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.members.store": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.members.update": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "member",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "cms.members.destroy": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "member",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "cms.members.invitations.resend": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "invitation",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "cms.members.invitations.destroy": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "invitation",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "cms.settings.edit": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.settings.update": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
     ]
 }
 }

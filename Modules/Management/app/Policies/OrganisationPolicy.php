@@ -4,8 +4,15 @@ namespace Modules\Management\Policies;
 
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Modules\Management\Enums\OrganisationAbility;
+use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
 
+/**
+ * Rights inside an organisation come from the member's role
+ * (OrganisationRole::abilities()); platform admins may do everything.
+ * The public organisation pages do not authorize through this policy.
+ */
 class OrganisationPolicy
 {
     use HandlesAuthorization;
@@ -24,28 +31,43 @@ class OrganisationPolicy
         return true;
     }
 
-    public function view(?User $user, Organisation $organisation): bool
+    /**
+     * Opening the organisation in the CMS: any member.
+     */
+    public function view(User $user, Organisation $organisation): bool
     {
-        return true;
+        return $user->hasAbilityIn($organisation, OrganisationAbility::ViewContent);
     }
 
+    /**
+     * Only platform admins (see before()) create organisations; they hand one
+     * to its first owner by invitation.
+     */
     public function create(User $user): bool
     {
-        return true; // Any authenticated user can create an organisation?
+        return false;
     }
 
+    /**
+     * Editing the organisation's settings (name, description, contact).
+     */
     public function update(User $user, Organisation $organisation): bool
     {
-        return $user->belongsToOrganisation($organisation);
+        return $user->hasAbilityIn($organisation, OrganisationAbility::ManageSettings);
+    }
+
+    public function manageMembers(User $user, Organisation $organisation): bool
+    {
+        return $user->hasAbilityIn($organisation, OrganisationAbility::ManageMembers);
     }
 
     public function delete(User $user, Organisation $organisation): bool
     {
-        return $user->belongsToOrganisation($organisation);
+        return $user->roleIn($organisation) === OrganisationRole::Owner;
     }
 
     public function createEvents(User $user, Organisation $organisation): bool
     {
-        return $user->belongsToOrganisation($organisation);
+        return $user->hasAbilityIn($organisation, OrganisationAbility::CreateContent);
     }
 }
