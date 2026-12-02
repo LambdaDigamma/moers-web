@@ -5,6 +5,7 @@ namespace Modules\Festival\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use App\Festival\FestivalEdition;
+use Modules\Festival\Content\ContentBlocks;
 use Modules\Festival\Http\Resources\EventResource;
 use OpenApi\Attributes as OA;
 
@@ -24,7 +25,7 @@ class EventController extends Controller
     public function index(): AnonymousResourceCollection
     {
         return EventResource::collection(
-            FestivalEdition::current()->events()->with(['media', 'page.blocks.media'])->chronological()->get()
+            FestivalEdition::current()->events()->with(['media', ...ContentBlocks::PAGE_RELATIONS])->chronological()->get()
         );
     }
 
@@ -44,7 +45,7 @@ class EventController extends Controller
     public function show(int $event): EventResource
     {
         return new EventResource(
-            FestivalEdition::current()->events()->with(['media', 'page.blocks.media'])->findOrFail($event)
+            FestivalEdition::current()->events()->with(['media', ...ContentBlocks::PAGE_RELATIONS])->findOrFail($event)
         );
     }
 }

@@ -57,3 +57,34 @@ function festivalPost(Modules\News\Models\Feed $feed, array $attributes = [], ?i
 
     return $post;
 }
+
+/**
+ * Page blocks cannot take media through the media library here, as their collections need
+ * Media Library Pro. Rows from the previous system exist, so one is written directly.
+ */
+function festivalNewsBlockImage(App\Models\PageBlock $block, string $fileName, int $order, array $caption = []): App\Models\Media
+{
+    $media = (new App\Models\Media)->forceFill([
+        'model_type' => $block->getMorphClass(),
+        'model_id' => $block->id,
+        'uuid' => (string) Illuminate\Support\Str::uuid(),
+        'collection_name' => 'images',
+        'name' => $fileName,
+        'file_name' => $fileName,
+        'mime_type' => 'image/jpeg',
+        'disk' => 'media',
+        'conversions_disk' => 'media',
+        'size' => 100,
+        'manipulations' => [],
+        'custom_properties' => [],
+        'generated_conversions' => [],
+        'responsive_images' => [],
+        'order_column' => $order,
+        'caption' => $caption,
+    ]);
+    $media->save();
+
+    Illuminate\Support\Facades\Storage::disk('media')->put($media->getPathRelativeToRoot(), 'image');
+
+    return $media;
+}

@@ -5,9 +5,11 @@ namespace Modules\Festival\Content;
 use App\Blocks\VimeoVideo;
 use App\Blocks\YoutubeVideo;
 use App\Models\Media;
-use App\Models\PageBlock;
-use Illuminate\Support\Collection;
 use App\Models\Page;
+use App\Models\PageBlock;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Modules\Festival\Http\Resources\ImageResource;
 use Modules\Festival\Http\Resources\VideoResource;
 use Modules\News\Content\PostContentNode;
@@ -147,13 +149,14 @@ final class ContentBlocks
      */
     private function __construct(private readonly Collection $contentImages) {}
 
-    /*
-     * The image block is named here rather than through App\Blocks\ImageCollection: that class
-     * needs Media Library Pro, which is not installed, and cannot be loaded.
+    /**
+     * The relations of a model with a page (events, posts) that building its blocks reads, to
+     * eager-load with it. Child blocks load with their parents (PageBlock::$with); their media
+     * is listed here for the one level the page editor nests, deeper levels load in build().
      */
-    private const IMAGE_BLOCK_TYPE = 'image-collection';
+    public const PAGE_RELATIONS = ['page.blocks.media', 'page.blocks.children.media'];
 
-    private const IMAGE_COLLECTION = 'images';
+    private const WEB_URL_SCHEMES = ['http', 'https'];
 
     /**
      * The blocks of a page. Pages have no pictures of their own for image nodes.
@@ -190,10 +193,32 @@ final class ContentBlocks
      */
     private function build(?Page $page): array
     {
-        return collect($page?->blocks ?? [])
+        $roots = collect($page?->blocks ?? [])
+            ->filter(fn (PageBlock $block): bool => $block->parent_id === null)
+            ->values();
+
+        $this->loadMediaOfNestedBlocks($roots);
+
+        return $roots
             ->flatMap(fn (PageBlock $block): array => $this->blocksForPageBlock($block))
             ->values()
             ->all();
+    }
+
+    /**
+     * Page::blocks() also holds child blocks that carry the page id; they are served once, under
+     * their parent. Media of blocks nested deeper than PAGE_RELATIONS reach is loaded per level.
+     *
+     * @param  Collection<int, PageBlock>  $blocks
+     */
+    private function loadMediaOfNestedBlocks(Collection $blocks): void
+    {
+        $level = $blocks->flatMap(fn (PageBlock $block): Collection => $block->children);
+
+        while ($level->isNotEmpty()) {
+            EloquentCollection::make($level->all())->loadMissing('media');
+            $level = $level->flatMap(fn (PageBlock $block): Collection => $block->children);
+        }
     }
 
     /**
@@ -217,7 +242,7 @@ final class ContentBlocks
             array_push($blocks, ...$this->blocksForDocument($data['text']));
         }
 
-        if ($pageBlock->type === self::IMAGE_BLOCK_TYPE) {
+        if ($pageBlock->type === PageBlock::IMAGE_COLLECTION_TYPE) {
             array_push($blocks, ...$this->imageBlocks($pageBlock));
         }
 
@@ -231,7 +256,7 @@ final class ContentBlocks
             };
 
             if ($link !== null) {
-                $blocks[] = ['type' => 'link', ...$link];
+                $blocks[] = ['type' => ContentBlockType::Link->value, ...$link];
             }
         }
 
@@ -296,7 +321,7 @@ final class ContentBlocks
             return null;
         }
 
-        return ['type' => 'text', 'text' => $document];
+        return ['type' => ContentBlockType::Text->value, 'text' => $document];
     }
 
     /**
@@ -324,7 +349,7 @@ final class ContentBlocks
             return null;
         }
 
-        return ['type' => 'quote', 'text' => $lines->implode("\n"), 'source' => $source];
+        return ['type' => ContentBlockType::Quote->value, 'text' => $lines->implode("\n"), 'source' => $source];
     }
 
     /**
@@ -348,7 +373,7 @@ final class ContentBlocks
             return null;
         }
 
-        return ['type' => 'quote', 'text' => $text, 'source' => $this->trimmedString($attributes['source'] ?? null)];
+        return ['type' => ContentBlockType::Quote->value, 'text' => $text, 'source' => $this->trimmedString($attributes['source'] ?? null)];
     }
 
     /**
@@ -363,7 +388,7 @@ final class ContentBlocks
             return null;
         }
 
-        return ['type' => 'image', 'image' => $image, 'caption' => $this->trimmedString($attributes['caption'] ?? null)];
+        return ['type' => ContentBlockType::Image->value, 'image' => $image, 'caption' => $this->trimmedString($attributes['caption'] ?? null)];
     }
 
     /**
@@ -380,11 +405,11 @@ final class ContentBlocks
             ->values();
 
         if ($images->count() > 1) {
-            return ['type' => 'gallery', 'images' => $images->all()];
+            return ['type' => ContentBlockType::Gallery->value, 'images' => $images->all()];
         }
 
         if ($images->count() === 1) {
-            return ['type' => 'image', 'image' => $images->first(), 'caption' => null];
+            return ['type' => ContentBlockType::Image->value, 'image' => $images->first(), 'caption' => null];
         }
 
         return null;
@@ -398,14 +423,14 @@ final class ContentBlocks
     {
         $url = $this->trimmedString($attributes['url'] ?? null);
 
-        if ($url === null || ! in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
+        if (! $this->isWebUrl($url)) {
             return null;
         }
 
         $title = $this->trimmedString($attributes['title'] ?? null)
             ?? preg_replace('/^www\./', '', (string) parse_url($url, PHP_URL_HOST));
 
-        return ['type' => 'link', 'title' => $title, 'url' => $url];
+        return ['type' => ContentBlockType::Link->value, 'title' => $title, 'url' => $url];
     }
 
     /**
@@ -418,20 +443,29 @@ final class ContentBlocks
     {
         $url = $this->trimmedString($attributes['url'] ?? null);
 
-        if ($url === null || ! in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) {
+        if (! $this->isWebUrl($url)) {
             return null;
         }
 
         return [
-            'type' => 'video',
-            'video' => new VideoResource(new PostVideo(
-                url: $url,
-                width: is_numeric($attributes['width'] ?? null) ? (int) $attributes['width'] : null,
-                height: is_numeric($attributes['height'] ?? null) ? (int) $attributes['height'] : null,
-                duration: is_numeric($attributes['duration'] ?? null) ? (float) $attributes['duration'] : null,
-            )),
+            'type' => ContentBlockType::Video->value,
+            'video' => new VideoResource(PostVideo::fromValues($url, Arr::only($attributes, ['width', 'height', 'duration']))),
             'caption' => $this->trimmedString($attributes['caption'] ?? null),
         ];
+    }
+
+    /**
+     * @phpstan-assert-if-true string $url
+     */
+    private function isWebUrl(?string $url): bool
+    {
+        if ($url === null) {
+            return false;
+        }
+
+        $scheme = parse_url($url, PHP_URL_SCHEME);
+
+        return is_string($scheme) && in_array(strtolower($scheme), self::WEB_URL_SCHEMES, true);
     }
 
     private function contentImage(mixed $mediaId): ?ImageResource
@@ -458,18 +492,18 @@ final class ContentBlocks
     private function imageBlocks(PageBlock $pageBlock): array
     {
         $images = $pageBlock->media
-            ->where('collection_name', self::IMAGE_COLLECTION)
+            ->where('collection_name', PageBlock::IMAGE_COLLECTION_MEDIA)
             ->sortBy('order_column')
             ->map(fn ($image): ?ImageResource => ImageResource::fromMedia($image))
             ->filter()
             ->values();
 
         if ($images->count() > 1) {
-            return [['type' => 'gallery', 'images' => $images->all()]];
+            return [['type' => ContentBlockType::Gallery->value, 'images' => $images->all()]];
         }
 
         if ($images->count() === 1) {
-            return [['type' => 'image', 'image' => $images->first(), 'caption' => $images->first()->caption ?: null]];
+            return [['type' => ContentBlockType::Image->value, 'image' => $images->first(), 'caption' => $images->first()->caption ?: null]];
         }
 
         return [];

@@ -38,6 +38,15 @@ class PageBlock extends Model implements HasMedia
     use SerializeTranslations;
     use SoftDeletes;
 
+    /**
+     * The type of picture blocks and the media collection of their pictures. They live here, not
+     * only on App\Blocks\ImageCollection, because that class needs Media Library Pro and cannot
+     * be loaded where the package is missing.
+     */
+    public const IMAGE_COLLECTION_TYPE = 'image-collection';
+
+    public const IMAGE_COLLECTION_MEDIA = 'images';
+
     protected $touches = ['page'];
 
     protected $table = 'mm_page_blocks';

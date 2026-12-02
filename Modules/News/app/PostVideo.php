@@ -39,9 +39,12 @@ final readonly class PostVideo
     }
 
     /**
+     * A video from stored values: `width`, `height` and `duration` as the editor saves them, and
+     * an optional `poster_url`.
+     *
      * @param  array<string, mixed>  $values
      */
-    private static function fromValues(string $url, array $values): self
+    public static function fromValues(string $url, array $values): self
     {
         $posterUrl = $values['poster_url'] ?? null;
 

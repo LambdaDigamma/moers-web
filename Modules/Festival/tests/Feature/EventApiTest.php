@@ -4,7 +4,9 @@ use App\Models\Page;
 use App\Models\PageBlock;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Modules\Events\Models\Event;
 use Modules\Locations\Models\Location;
 
@@ -94,4 +96,48 @@ test('an unscheduled event does not reveal its venue yet', function () {
     $event = festivalEvent(['place_id' => $venue->id, 'start_date' => null]);
 
     getJson("/api/v2/festival/events/{$event->id}")->assertSuccessful()->assertJsonPath('data.venue_id', null);
+});
+
+/**
+ * An event whose page has a picture block with a child picture block; the child also carries
+ * the page id, as rows of the previous system may.
+ */
+function festivalEventWithNestedPictures(string $name): Event
+{
+    $page = Page::factory()->published()->create(['slug' => ['en' => 'festival26/'.Str::slug($name)]]);
+    $parent = PageBlock::factory()->published()->create(['page_id' => $page->id, 'type' => PageBlock::IMAGE_COLLECTION_TYPE, 'order' => 1]);
+    festivalNewsBlockImage($parent, 'parent.jpg', 1);
+    $child = PageBlock::factory()->published()->create(['page_id' => $page->id, 'parent_id' => $parent->id, 'type' => PageBlock::IMAGE_COLLECTION_TYPE, 'order' => 2]);
+    festivalNewsBlockImage($child, 'child.jpg', 1);
+
+    return festivalEvent(['name' => ['en' => $name], 'start_date' => now()->addDay(), 'page_id' => $page->id]);
+}
+
+test('a child block is served once, after its parent', function () {
+    $event = festivalEventWithNestedPictures('Nested');
+
+    $body = getJson("https://moers.app/api/v2/festival/events/{$event->id}")->assertSuccessful()->json('data.body');
+
+    expect(array_column($body, 'type'))->toBe(['image', 'image'])
+        ->and($body[0]['image']['url'])->toEndWith('/parent.jpg')
+        ->and($body[1]['image']['url'])->toEndWith('/child.jpg');
+});
+
+test('listing events costs the same queries however many have nested blocks', function () {
+    $countQueries = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        getJson('/api/v2/festival/events')->assertSuccessful();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    festivalEventWithNestedPictures('First');
+    $withOne = $countQueries();
+
+    festivalEventWithNestedPictures('Second');
+    festivalEventWithNestedPictures('Third');
+
+    expect($countQueries())->toBe($withOne);
 });

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use App\Festival\FestivalFeed;
+use Modules\Festival\Content\ContentBlocks;
 use Modules\Festival\Http\Resources\NewsArticleResource;
 use Modules\Festival\Http\Resources\NewsFeedResource;
 use Modules\Festival\News\NewsSections;
@@ -54,7 +55,7 @@ class NewsController extends Controller
         return new NewsArticleResource(
             Post::query()
                 ->whereHas('feeds', fn ($feeds) => $feeds->whereIn('identifier', FestivalFeed::identifiers()))
-                ->with(['media', 'page.blocks.media'])
+                ->with(['media', ...ContentBlocks::PAGE_RELATIONS])
                 ->findOrFail($post)
         );
     }
