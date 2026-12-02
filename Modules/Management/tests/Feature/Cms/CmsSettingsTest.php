@@ -8,7 +8,6 @@ use Modules\Management\Models\Organisation;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\from;
 use function Pest\Laravel\get;
-use function Pest\Laravel\post;
 use function Pest\Laravel\put;
 
 beforeEach(function () {
@@ -114,17 +113,4 @@ it('sends the old organisation edit page to the cms settings', function () {
 
     get(route('organisations.edit', $this->organisation))
         ->assertRedirect(route('cms.settings.edit', $this->organisation));
-});
-
-it('makes the creator of an organisation its owner', function () {
-    $user = User::factory()->create();
-
-    actingAs($user);
-
-    post(route('organisations.store'), ['name' => 'Neuer Verein', 'slug' => 'neuer-verein'])
-        ->assertRedirect(route('cms.settings.edit', 'neuer-verein'));
-
-    $organisation = Organisation::query()->where('slug', 'neuer-verein')->sole();
-
-    expect($user->roleIn($organisation))->toBe(OrganisationRole::Owner);
 });

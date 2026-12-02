@@ -39,9 +39,13 @@ class OrganisationPolicy
         return $user->hasAbilityIn($organisation, OrganisationAbility::ViewContent);
     }
 
+    /**
+     * Only platform admins (see before()) create organisations; they hand one
+     * to its first owner by invitation.
+     */
     public function create(User $user): bool
     {
-        return true;
+        return false;
     }
 
     /**

@@ -10,7 +10,6 @@ use Inertia\ResponseFactory;
 use Modules\Management\Data\CreateOrganisationProps;
 use Modules\Management\Data\ShowOrganisationProps;
 use Modules\Management\Data\StoreOrganisationRequest;
-use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
 use Spatie\LaravelData\PaginatedDataCollection;
 
@@ -38,12 +37,14 @@ class OrganisationController extends Controller
         return inertia('organisations/index', [
             'organisations' => $data,
             'filters' => $filters,
-            'canCreate' => auth()->check(),
+            'canCreate' => auth()->user()?->can('create', Organisation::class) ?? false,
         ]);
     }
 
     public function create(): Response|ResponseFactory
     {
+        $this->authorize('create', Organisation::class);
+
         $props = new CreateOrganisationProps(
             host: parse_url(config('app.url'), PHP_URL_HOST)
         );
@@ -51,17 +52,21 @@ class OrganisationController extends Controller
         return inertia('organisations/create-organisation', $props);
     }
 
-    public function store(StoreOrganisationRequest $request)
+    /**
+     * The creating platform admin does not become a member; they invite the
+     * first owner from the members page this redirects to.
+     */
+    public function store(StoreOrganisationRequest $request): RedirectResponse
     {
+        $this->authorize('create', Organisation::class);
+
         $organisation = Organisation::create([
             'name' => $request->name,
             'slug' => $request->slug,
             'description' => '',
         ]);
 
-        $organisation->users()->attach(auth()->user(), ['role' => OrganisationRole::Owner->value]);
-
-        return redirect()->route('cms.settings.edit', $organisation);
+        return redirect()->route('cms.members.index', $organisation);
     }
 
     public function show(Organisation $organisation)

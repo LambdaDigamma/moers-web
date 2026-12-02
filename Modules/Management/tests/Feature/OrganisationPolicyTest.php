@@ -33,11 +33,13 @@ it('lets platform admins do everything in any organisation', function () {
     }
 });
 
-it('keeps listing and creating organisations open to signed-in users', function () {
-    $user = User::factory()->create();
+it('lets everyone list organisations but only platform admins create them', function () {
+    $owner = User::factory()->create();
+    Organisation::factory()->withOwner($owner)->create();
 
-    expect($user->can('viewAny', Organisation::class))->toBeTrue()
-        ->and($user->can('create', Organisation::class))->toBeTrue();
+    expect($owner->can('viewAny', Organisation::class))->toBeTrue()
+        ->and($owner->can('create', Organisation::class))->toBeFalse()
+        ->and(User::factory()->admin()->create()->can('create', Organisation::class))->toBeTrue();
 });
 
 /**
