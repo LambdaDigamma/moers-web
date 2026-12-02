@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -10,6 +11,7 @@ use Modules\Management\Models\Organisation;
 use Modules\Management\Models\OrganisationInvitation;
 use Modules\Management\Notifications\OrganisationInvitationNotification;
 use Modules\Management\Support\InvitationThrottle;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\delete;
@@ -361,4 +363,24 @@ it('limits how many invitations an organisation sends per day, across inviters',
         ->assertSessionHasNoErrors();
 
     Notification::assertSentOnDemandTimes(OrganisationInvitationNotification::class, 1);
+});
+
+it('keeps the invitation open and says so when the mail cannot be sent', function () {
+    $channels = new ChannelManager(app());
+    $channels->extend('mail', fn () => new class
+    {
+        public function send(mixed $notifiable, mixed $notification): void
+        {
+            throw new TransportException('The mail server is down.');
+        }
+    });
+    Notification::swap($channels);
+    actingAs($this->owner);
+
+    from(membersUrl($this->organisation))
+        ->post(route('cms.members.store', $this->organisation), ['email' => 'neu@example.com', 'role' => OrganisationRole::Editor->value])
+        ->assertRedirect(membersUrl($this->organisation))
+        ->assertSessionHasErrors(['email' => 'Die Einladung konnte gerade nicht per E-Mail verschickt werden. Sie bleibt offen; versuche es später mit „Erneut senden“.']);
+
+    expect($this->organisation->invitations()->open()->where('email', 'neu@example.com')->exists())->toBeTrue();
 });

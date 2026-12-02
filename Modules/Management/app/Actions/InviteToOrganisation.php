@@ -6,11 +6,13 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
 use Modules\Management\Models\OrganisationInvitation;
 use Modules\Management\Notifications\OrganisationInvitationNotification;
 use Modules\Management\Support\InvitationThrottle;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Invites an email address to an organisation. Everyone joins through the
@@ -36,7 +38,10 @@ class InviteToOrganisation
     }
 
     /**
-     * Gives the invitation a fresh link and mails it.
+     * Gives the invitation a fresh link and mails it. When the mail cannot be
+     * sent, the invitation stays open (so it can be resent) and the form shows why.
+     *
+     * @throws ValidationException
      */
     public function send(OrganisationInvitation $invitation, OrganisationRole $role, User $inviter): void
     {
@@ -53,7 +58,15 @@ class InviteToOrganisation
 
         $this->invitationThrottle->hit($inviter, $invitation->organisation);
 
-        Notification::route('mail', $invitation->email)
-            ->notify(new OrganisationInvitationNotification($invitation, $token));
+        try {
+            Notification::route('mail', $invitation->email)
+                ->notify(new OrganisationInvitationNotification($invitation, $token));
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'email' => 'Die Einladung konnte gerade nicht per E-Mail verschickt werden. Sie bleibt offen; versuche es später mit „Erneut senden“.',
+            ]);
+        }
     }
 }
