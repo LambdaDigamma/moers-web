@@ -13,7 +13,7 @@ class VenueController extends Controller
     #[OA\Get(
         path: '/v2/festival/venues',
         operationId: 'festival.v2.venues.index',
-        summary: 'The venues of the current festival.',
+        summary: 'The venues of the current festival: the places of its scheduled events.',
         tags: ['Venues'],
         responses: [
             new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [

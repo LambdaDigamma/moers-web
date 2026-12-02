@@ -706,11 +706,20 @@ class Event extends Model implements HasMedia
     }
 
     /**
-     * Whether the venue may be shown: it is announced together with the date.
+     * Whether the venue may be shown: it is announced together with the date. The query
+     * counterpart is scopeAnnouncingVenue(); the two must agree.
      */
     public function announcesVenue(): bool
     {
         return $this->getRawOriginal('start_date') !== null;
+    }
+
+    /**
+     * Limits the query to events that announce their venue (see announcesVenue()).
+     */
+    public function scopeAnnouncingVenue(Builder $query): Builder
+    {
+        return $query->whereNotNull($query->qualifyColumn('start_date'));
     }
 
     public static function newFactory(): EventFactory

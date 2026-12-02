@@ -431,9 +431,15 @@ class FestivalCompatController extends Controller
         return FestivalEdition::current()->events()->chronological();
     }
 
+    /**
+     * The places of every event of the edition, scheduled or not, as v1 always listed them;
+     * the events in the payload leave out the place until it is announced.
+     */
     private function festivalLocationsQuery(): Builder
     {
-        return FestivalEdition::current()->venues()->orderBy('id');
+        return Location::query()
+            ->whereHas('events', fn (Builder $query) => FestivalEdition::current()->constrainEvents($query))
+            ->orderBy('id');
     }
 
     /**

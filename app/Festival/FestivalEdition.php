@@ -53,13 +53,15 @@ final readonly class FestivalEdition
     }
 
     /**
-     * The places where events of the edition happen.
+     * The places where events of the edition happen, as far as they are announced: an event
+     * names its venue only once it is scheduled (Event::announcesVenue()), so a place whose
+     * events are all unscheduled is not given away.
      *
      * @return Builder<Location>
      */
     public function venues(): Builder
     {
-        return Location::query()->whereHas('events', fn (Builder $query) => $this->constrainEvents($query));
+        return Location::query()->whereHas('events', fn (Builder $query) => $this->constrainEvents($query)->announcingVenue());
     }
 
     /**

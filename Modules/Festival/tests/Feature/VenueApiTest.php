@@ -12,10 +12,14 @@ beforeEach(function () {
     config(['festival.current_collection' => 'moers-festival-2026']);
 });
 
-function festivalVenue(array $attributes = [], string $collection = 'moers-festival-2026'): Location
+function festivalVenue(array $attributes = [], string $collection = 'moers-festival-2026', bool $scheduled = true): Location
 {
     $venue = Location::factory()->create([...['lat' => 51.45, 'lng' => 6.62], ...$attributes]);
-    Event::factory()->published()->create(['place_id' => $venue->id, 'extras' => ['collection' => $collection, 'external_id' => random_int(1, 1_000_000)]]);
+    Event::factory()->published()->create([
+        'place_id' => $venue->id,
+        'start_date' => $scheduled ? now()->addMonth() : null,
+        'extras' => ['collection' => $collection, 'external_id' => random_int(1, 1_000_000)],
+    ]);
 
     return $venue;
 }
@@ -59,4 +63,15 @@ test('a venue of the current festival can be loaded on its own', function () {
 
     getJson("/api/v2/festival/venues/{$hall->id}")->assertSuccessful()->assertJsonPath('data.name', 'Festivalhalle');
     getJson("/api/v2/festival/venues/{$old->id}")->assertNotFound();
+});
+
+test('a venue is left out until one of its events is scheduled, as events hide it until then', function () {
+    $scheduled = festivalVenue(['name' => ['en' => 'Festivalhalle']]);
+    $secret = festivalVenue(['name' => ['en' => 'Secret'], 'lat' => 51.46, 'lng' => 6.63], scheduled: false);
+
+    expect(getJson('/api/v2/festival/venues')->assertSuccessful()->json('data.*.id'))->toBe([$scheduled->id])
+        ->and(getJson('/api/v2/festival/events')->assertSuccessful()->json('data.*.venue_id'))->toContain($scheduled->id)->not->toContain($secret->id);
+
+    getJson("/api/v2/festival/venues/{$secret->id}")->assertNotFound();
+    expect(getJson('/api/v1/festival/locations')->assertSuccessful()->json('data.*.id'))->toBe([$scheduled->id, $secret->id]);
 });

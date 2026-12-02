@@ -343,7 +343,7 @@ paths:
     get:
       tags:
         - Venues
-      summary: 'The venues of the current festival.'
+      summary: 'The venues of the current festival: the places of its scheduled events.'
       operationId: festival.v2.venues.index
       parameters:
         -
