@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use LambdaDigamma\MMPages\Models\Page as PackagePage;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -57,6 +58,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureMacros();
+        $this->hideOwnershipOfPackagePages();
+    }
+
+    /**
+     * /api/v1/pages/{id} serves the mm-pages package's own page model, which serialises every
+     * column of mm_pages. The owner and author columns stay out of it, as they do for
+     * App\Models\Page, so the endpoint answers as before they existed.
+     */
+    protected function hideOwnershipOfPackagePages(): void
+    {
+        PackagePage::retrieved(fn (PackagePage $page) => $page->makeHidden(['organisation_id', 'created_by']));
     }
 
     protected function configureMacros(): void

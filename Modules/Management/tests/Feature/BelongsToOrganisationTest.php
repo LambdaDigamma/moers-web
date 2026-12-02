@@ -106,3 +106,13 @@ it('shows the imported organiser name of a city owned event, as before it had an
         ->assertJsonPath('organisationName', 'Eissporthalle Moers')
         ->assertJsonPath('organisationSlug', null);
 });
+
+it('keeps owner and author out of the page the pages package serves', function () {
+    $page = Page::factory()->published()->create(['created_by' => User::factory()->create()->id]);
+
+    getJson("/api/v1/pages/{$page->id}")
+        ->assertSuccessful()
+        ->assertJsonPath('data.id', $page->id)
+        ->assertJsonMissingPath('data.organisation_id')
+        ->assertJsonMissingPath('data.created_by');
+});
