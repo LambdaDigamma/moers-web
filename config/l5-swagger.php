@@ -1,5 +1,10 @@
 <?php
 
+use App\Api\OpenApi\ApplyApiConventions;
+use App\Api\OpenApi\ApplyApiVersions;
+use App\Api\OpenApi\ApplyHttpCaching;
+use OpenApi\scan;
+
 return [
     'default' => 'default',
     'documentations' => [
@@ -172,14 +177,14 @@ return [
             /**
              * analyser: defaults to \OpenApi\StaticAnalyser .
              *
-             * @see \OpenApi\scan
+             * @see scan
              */
             'analyser' => null,
 
             /**
              * analysis: defaults to a new \OpenApi\Analysis .
              *
-             * @see \OpenApi\scan
+             * @see scan
              */
             'analysis' => null,
 
@@ -187,18 +192,18 @@ return [
              * Custom query path processors classes.
              *
              * @link https://github.com/zircote/swagger-php/tree/master/Examples/processors/schema-query-parameter
-             * @see \OpenApi\scan
+             * @see scan
              */
             'processors' => [
-                \App\Api\OpenApi\ApplyApiVersions::class,
-                \App\Api\OpenApi\ApplyHttpCaching::class,
-                \App\Api\OpenApi\ApplyApiConventions::class,
+                ApplyApiVersions::class,
+                ApplyHttpCaching::class,
+                ApplyApiConventions::class,
             ],
 
             /**
              * pattern: string       $pattern File pattern(s) to scan (default: *.php) .
              *
-             * @see \OpenApi\scan
+             * @see scan
              */
             'pattern' => null,
 
@@ -215,7 +220,6 @@ return [
              */
             'open_api_spec_version' => env('L5_SWAGGER_OPEN_API_SPEC_VERSION', '3.1.0'),
         ],
-
 
         /*
          * Set this to `true` in development mode so that docs would be regenerated on each request

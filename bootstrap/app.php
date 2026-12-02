@@ -10,10 +10,10 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Middleware\SetCacheHeaders;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Lambdadigamma\LaravelApiLanguage\Http\Middleware\AcceptLanguageMiddleware;
 use Lambdadigamma\LaravelApiLanguage\Http\Middleware\ContentLanguageMiddleware;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(

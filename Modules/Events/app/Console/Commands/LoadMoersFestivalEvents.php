@@ -3,10 +3,10 @@
 namespace Modules\Events\Console\Commands;
 
 use App\Blocks\TipTapTextWithMedia;
+use App\Festival\FestivalEdition;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use App\Festival\FestivalEdition;
 use Modules\Events\Actions\CreateMoersFestivalCollectionEvent;
 use Modules\Events\Actions\CreateMoersFestivalOrganisationIfNeeded;
 use Modules\Events\Enums\ScheduleDisplay;

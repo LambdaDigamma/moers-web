@@ -1,6 +1,12 @@
 <?php
 
+use App\Models\Media;
+use App\Models\PageBlock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Modules\News\Models\Feed;
+use Modules\News\Models\Post;
 use Tests\TestCase;
 
 /*
@@ -44,15 +50,15 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function festivalFeed(string $identifier, string $name = 'Feed'): Modules\News\Models\Feed
+function festivalFeed(string $identifier, string $name = 'Feed'): Feed
 {
-    return Modules\News\Models\Feed::query()->byIdentifier($identifier)->first()
-        ?? Modules\News\Models\Feed::factory()->create(['identifier' => $identifier, 'name' => ['en' => $name, 'de' => $name]]);
+    return Feed::query()->byIdentifier($identifier)->first()
+        ?? Feed::factory()->create(['identifier' => $identifier, 'name' => ['en' => $name, 'de' => $name]]);
 }
 
-function festivalPost(Modules\News\Models\Feed $feed, array $attributes = [], ?int $order = null): Modules\News\Models\Post
+function festivalPost(Feed $feed, array $attributes = [], ?int $order = null): Post
 {
-    $post = Modules\News\Models\Post::factory()->published()->create($attributes);
+    $post = Post::factory()->published()->create($attributes);
     $feed->posts()->attach($post->id, ['order' => $order]);
 
     return $post;
@@ -62,12 +68,12 @@ function festivalPost(Modules\News\Models\Feed $feed, array $attributes = [], ?i
  * Page blocks cannot take media through the media library here, as their collections need
  * Media Library Pro. Rows from the previous system exist, so one is written directly.
  */
-function festivalNewsBlockImage(App\Models\PageBlock $block, string $fileName, int $order, array $caption = []): App\Models\Media
+function festivalNewsBlockImage(PageBlock $block, string $fileName, int $order, array $caption = []): Media
 {
-    $media = (new App\Models\Media)->forceFill([
+    $media = (new Media)->forceFill([
         'model_type' => $block->getMorphClass(),
         'model_id' => $block->id,
-        'uuid' => (string) Illuminate\Support\Str::uuid(),
+        'uuid' => (string) Str::uuid(),
         'collection_name' => 'images',
         'name' => $fileName,
         'file_name' => $fileName,
@@ -84,7 +90,7 @@ function festivalNewsBlockImage(App\Models\PageBlock $block, string $fileName, i
     ]);
     $media->save();
 
-    Illuminate\Support\Facades\Storage::disk('media')->put($media->getPathRelativeToRoot(), 'image');
+    Storage::disk('media')->put($media->getPathRelativeToRoot(), 'image');
 
     return $media;
 }
