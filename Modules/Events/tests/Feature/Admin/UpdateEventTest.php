@@ -12,7 +12,7 @@ test('authenticated users can update an event', function () {
     $this->assertEquals($event->name, 'Initial name');
     $this->assertNull($event->extras->get('collection'));
 
-    $response = $this->actingAs($admin)->put(route('admin.events.update', $event), [
+    $response = $this->actingAs($admin)->put(route('events.update', $event), [
         'name' => 'New Name',
         'collection' => 'Some collection',
     ]);
@@ -37,7 +37,7 @@ test('authenticated users can update an event remove collection', function () {
     $this->assertEquals('Some name', $event->name);
     $this->assertEquals('Festival', $event->extras->get('collection'));
 
-    $response = $this->actingAs($admin)->put(route('admin.events.update', $event), [
+    $response = $this->actingAs($admin)->put(route('events.update', $event), [
         'name' => 'New Name',
         'collection' => null,
     ]);
