@@ -43,21 +43,6 @@ use OpenApi\Attributes as OA;
 #[OA\Tag(name: 'Multimedia', description: 'Radio broadcasts.')]
 #[OA\Tag(name: 'Locations', description: 'Points of interest.')]
 #[OA\Tag(name: 'Tracker', description: 'Registered tracking devices.')]
-#[OA\SecurityScheme(
-    securityScheme: 'sanctum',
-    type: 'http',
-    description: 'A Sanctum personal access token.',
-    scheme: 'bearer',
-)]
-#[OA\Response(
-    response: 'Unauthenticated',
-    description: 'The request has no valid access token.',
-    headers: [new OA\Header(header: 'Moers-Version', ref: '#/components/headers/MoersVersion')],
-    content: new OA\JsonContent(
-        required: ['message'],
-        properties: [new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.')],
-    ),
-)]
 abstract class Controller extends BaseController
 {
     use AuthorizesRequests;
