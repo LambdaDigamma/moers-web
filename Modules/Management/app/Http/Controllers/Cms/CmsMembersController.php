@@ -64,11 +64,9 @@ class CmsMembersController extends Controller
     public function store(InviteMemberRequest $request, Organisation $organisation, InviteToOrganisation $inviteToOrganisation): RedirectResponse
     {
         $email = $request->validated('email');
-        $result = $inviteToOrganisation->handle($organisation, $email, $request->role(), $request->user());
+        $inviteToOrganisation->handle($organisation, $email, $request->role(), $request->user());
 
-        Inertia::flash('success', $result === InviteToOrganisation::ADDED
-            ? "{$email} wurde als {$request->role()->label()} hinzugefügt."
-            : "Eine Einladung an {$email} wurde verschickt.");
+        Inertia::flash('success', "Eine Einladung an {$email} wurde verschickt.");
 
         return redirect()->route('cms.members.index', $organisation);
     }

@@ -9,6 +9,7 @@ use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
 use Modules\Management\Models\OrganisationInvitation;
 use Modules\Management\Notifications\OrganisationInvitationNotification;
+use Modules\Management\Support\InvitationThrottle;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\delete;
@@ -70,19 +71,23 @@ it('lets platform admins manage members of any organisation', function () {
     get(membersUrl($this->organisation))->assertSuccessful();
 });
 
-it('adds an existing user directly with the chosen role', function () {
+it('invites existing accounts by mail too, with the same response as for unknown addresses', function () {
     $user = User::factory()->create(['email' => 'anna@example.com']);
 
     actingAs($this->owner);
 
-    post(route('cms.members.store', $this->organisation), ['email' => ' Anna@Example.com ', 'role' => 'editor'])
+    $known = post(route('cms.members.store', $this->organisation), ['email' => ' Anna@Example.com ', 'role' => 'editor'])
         ->assertRedirect(membersUrl($this->organisation))
-        ->assertInertiaFlash('success', 'anna@example.com wurde als Redakteur:in hinzugefügt.');
+        ->assertInertiaFlash('success', 'Eine Einladung an anna@example.com wurde verschickt.');
+    $unknown = post(route('cms.members.store', $this->organisation), ['email' => 'niemand@example.com', 'role' => 'editor'])
+        ->assertRedirect(membersUrl($this->organisation))
+        ->assertInertiaFlash('success', 'Eine Einladung an niemand@example.com wurde verschickt.');
 
-    expect($user->roleIn($this->organisation))->toBe(OrganisationRole::Editor)
-        ->and(OrganisationInvitation::query()->count())->toBe(0);
+    expect($known->getStatusCode())->toBe($unknown->getStatusCode())
+        ->and($user->belongsToOrganisation($this->organisation))->toBeFalse()
+        ->and(OrganisationInvitation::query()->pluck('email')->sort()->values()->all())->toBe(['anna@example.com', 'niemand@example.com']);
 
-    Notification::assertNothingSent();
+    Notification::assertSentOnDemandTimes(OrganisationInvitationNotification::class, 2);
 });
 
 it('invites an unknown email with a hashed token and a mail', function () {
@@ -307,4 +312,53 @@ it('keeps a member who may manage members from raising anyone above their own ro
     expect($viewer->roleIn($this->organisation))->toBe(OrganisationRole::Editor)
         ->and($this->owner->roleIn($this->organisation))->toBe(OrganisationRole::Owner)
         ->and(OrganisationInvitation::query()->count())->toBe(0);
+});
+
+it('limits how many invitations one user sends per hour', function () {
+    actingAs($this->owner);
+
+    foreach (range(1, InvitationThrottle::PER_USER_PER_HOUR) as $number) {
+        post(route('cms.members.store', $this->organisation), ['email' => "person{$number}@example.com", 'role' => 'viewer'])
+            ->assertSessionHasNoErrors();
+    }
+
+    from(membersUrl($this->organisation))
+        ->post(route('cms.members.store', $this->organisation), ['email' => 'eine-zu-viel@example.com', 'role' => 'viewer'])
+        ->assertSessionHasErrors(['email' => 'Du hast in kurzer Zeit zu viele Einladungen verschickt. Bitte versuche es in 60 Minuten erneut.']);
+
+    $invitation = OrganisationInvitation::query()->where('email', 'person1@example.com')->sole();
+
+    from(membersUrl($this->organisation))
+        ->post(route('cms.members.invitations.resend', [$this->organisation, $invitation]))
+        ->assertSessionHasErrors('invitation');
+
+    expect(OrganisationInvitation::query()->where('email', 'eine-zu-viel@example.com')->exists())->toBeFalse();
+    Notification::assertSentOnDemandTimes(OrganisationInvitationNotification::class, InvitationThrottle::PER_USER_PER_HOUR);
+
+    $this->travel(61)->minutes();
+
+    post(route('cms.members.store', $this->organisation), ['email' => 'eine-zu-viel@example.com', 'role' => 'viewer'])
+        ->assertSessionHasNoErrors();
+});
+
+it('limits how many invitations an organisation sends per day, across inviters', function () {
+    $secondOwner = User::factory()->create();
+    $this->organisation->users()->attach($secondOwner, ['role' => OrganisationRole::Owner->value]);
+
+    foreach (range(1, InvitationThrottle::PER_ORGANISATION_PER_DAY) as $number) {
+        app(InvitationThrottle::class)->hit($this->owner, $this->organisation);
+    }
+
+    actingAs($secondOwner);
+
+    from(membersUrl($this->organisation))
+        ->post(route('cms.members.store', $this->organisation), ['email' => 'neu@example.com', 'role' => 'viewer'])
+        ->assertSessionHasErrors(['email' => 'Für diese Organisation wurden heute zu viele Einladungen verschickt. Bitte versuche es morgen erneut.']);
+
+    $other = Organisation::factory()->withOwner($secondOwner)->create();
+
+    post(route('cms.members.store', $other), ['email' => 'neu@example.com', 'role' => 'viewer'])
+        ->assertSessionHasNoErrors();
+
+    Notification::assertSentOnDemandTimes(OrganisationInvitationNotification::class, 1);
 });

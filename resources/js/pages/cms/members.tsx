@@ -157,7 +157,8 @@ export default function Members({ members, invitations, roles, assignableRoles }
                 <CardHeader>
                     <CardTitle>Person einladen</CardTitle>
                     <CardDescription>
-                        Hat die Person schon ein Konto, wird sie direkt hinzugefügt. Sonst bekommt sie eine Einladung per E-Mail.
+                        Die Person bekommt eine Einladung per E-Mail und tritt über den Link darin bei. Sie meldet sich dazu mit dieser Adresse an
+                        oder registriert sich mit ihr.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>

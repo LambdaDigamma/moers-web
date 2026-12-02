@@ -59,6 +59,8 @@ class InviteMemberRequest extends OrganisationMemberRequest
                 if ($isMember) {
                     $validator->errors()->add('email', 'Diese Person ist bereits Mitglied der Organisation.');
                 }
+
+                $this->ensureInvitationsNotThrottled($validator, 'email');
             },
         ];
     }

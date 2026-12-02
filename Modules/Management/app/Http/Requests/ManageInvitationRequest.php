@@ -33,6 +33,10 @@ class ManageInvitationRequest extends OrganisationMemberRequest
                     'invitation',
                     'Du kannst keine Einladungen mit einer höheren Rolle als deiner eigenen verwalten.',
                 );
+
+                if ($this->routeIs('cms.members.invitations.resend')) {
+                    $this->ensureInvitationsNotThrottled($validator, 'invitation');
+                }
             },
         ];
     }

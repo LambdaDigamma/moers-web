@@ -9,44 +9,30 @@ use Illuminate\Support\Str;
 use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
 use Modules\Management\Models\OrganisationInvitation;
-use Modules\Management\Models\OrganisationMembership;
 use Modules\Management\Notifications\OrganisationInvitationNotification;
+use Modules\Management\Support\InvitationThrottle;
 
 /**
- * Adds someone to an organisation by email: an existing account becomes a
- * member right away, any other address gets an invitation mail. An open
+ * Invites an email address to an organisation. Everyone joins through the
+ * mailed link, whether or not the address already has an account, so the
+ * invite form never reveals which addresses are registered. An open
  * invitation for the same address is reused, with a new link and expiry.
- * The caller has checked that the inviter may hand out the role.
+ * The caller has checked the inviter's rights and the rate limits.
  */
 class InviteToOrganisation
 {
-    public const ADDED = 'added';
+    public function __construct(private InvitationThrottle $invitationThrottle) {}
 
-    public const INVITED = 'invited';
-
-    /**
-     * @return self::ADDED|self::INVITED
-     */
-    public function handle(Organisation $organisation, string $email, OrganisationRole $role, User $inviter): string
+    public function handle(Organisation $organisation, string $email, OrganisationRole $role, User $inviter): OrganisationInvitation
     {
         $email = Str::lower(trim($email));
-        $user = User::query()->whereRaw('lower(email) = ?', [$email])->first();
-
-        if ($user !== null) {
-            OrganisationMembership::query()->firstOrCreate(
-                ['organisation_id' => $organisation->id, 'user_id' => $user->id],
-                ['role' => $role],
-            );
-
-            return self::ADDED;
-        }
 
         $invitation = $organisation->invitations()->open()->where('email', $email)->first()
             ?? new OrganisationInvitation(['organisation_id' => $organisation->id, 'email' => $email]);
 
         $this->send($invitation, $role, $inviter);
 
-        return self::INVITED;
+        return $invitation;
     }
 
     /**
@@ -63,7 +49,11 @@ class InviteToOrganisation
             return $token;
         });
 
+        $invitation = $invitation->fresh(['organisation', 'inviter']);
+
+        $this->invitationThrottle->hit($inviter, $invitation->organisation);
+
         Notification::route('mail', $invitation->email)
-            ->notify(new OrganisationInvitationNotification($invitation->fresh(['organisation', 'inviter']), $token));
+            ->notify(new OrganisationInvitationNotification($invitation, $token));
     }
 }

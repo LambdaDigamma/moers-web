@@ -8,6 +8,7 @@ use Illuminate\Validation\Validator;
 use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
 use Modules\Management\Models\OrganisationMembership;
+use Modules\Management\Support\InvitationThrottle;
 
 /**
  * The rules shared by every change to an organisation's members:
@@ -45,6 +46,15 @@ abstract class OrganisationMemberRequest extends FormRequest
     protected function ensureActorCanAssign(Validator $validator, ?OrganisationRole $role, string $key, string $message): void
     {
         if ($role !== null && ! $this->actorRole()->canAssign($role)) {
+            $validator->errors()->add($key, $message);
+        }
+    }
+
+    protected function ensureInvitationsNotThrottled(Validator $validator, string $key): void
+    {
+        $message = app(InvitationThrottle::class)->exceededMessage($this->user(), $this->organisation());
+
+        if ($message !== null) {
             $validator->errors()->add($key, $message);
         }
     }
