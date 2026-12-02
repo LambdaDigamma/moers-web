@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
-import { Description, ErrorMessage, Field, FieldGroup, Fieldset, Legend } from '@/components/ui/fieldset';
+import { ErrorMessage, Field, FieldGroup, Fieldset, Legend } from '@/components/ui/fieldset';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -524,7 +524,7 @@ export default function EditPost({ post, availableFeeds, initialContent, can }: 
                                     invalid={Boolean(contentError)}
                                     onUploadImage={post ? (file) => uploadContentImage(organisation, post.id, file) : undefined}
                                 />
-                                {contentError ? <ErrorMessage className="mt-3">{contentError}</ErrorMessage> : null}
+                                {contentError ? <p className="mt-3 text-base/6 text-red-600 sm:text-sm/6 dark:text-red-500">{contentError}</p> : null}
                             </CardContent>
                         </Card>
                     </div>
@@ -653,7 +653,7 @@ export default function EditPost({ post, availableFeeds, initialContent, can }: 
                                         </Button>
                                     ) : null}
                                 </div>
-                                {headerError ? <ErrorMessage>{headerError}</ErrorMessage> : null}
+                                {headerError ? <p className="text-base/6 text-red-600 sm:text-sm/6 dark:text-red-500">{headerError}</p> : null}
                             </CardContent>
                         </Card>
 
@@ -812,11 +812,11 @@ export default function EditPost({ post, availableFeeds, initialContent, can }: 
                                         />
                                     </Field>
                                 </div>
-                                <Description>
+                                <p className="text-base/6 text-zinc-500 sm:text-sm/6 dark:text-zinc-400">
                                     Größe und Dauer werden aus dem Video gelesen. Bei einem Stream, den der Browser nicht abspielt, bitte von Hand
                                     eintragen.
-                                </Description>
-                                {videoError ? <ErrorMessage>{videoError}</ErrorMessage> : null}
+                                </p>
+                                {videoError ? <p className="text-base/6 text-red-600 sm:text-sm/6 dark:text-red-500">{videoError}</p> : null}
                             </CardContent>
                         </Card>
 
@@ -827,7 +827,9 @@ export default function EditPost({ post, availableFeeds, initialContent, can }: 
                             <CardContent>
                                 <Fieldset>
                                     <Legend className="sr-only">Feed-Zuordnung</Legend>
-                                    <Description>Wähle die Sammlungen, in denen dieser Beitrag erscheinen soll.</Description>
+                                    <p className="text-base/6 text-zinc-500 sm:text-sm/6 dark:text-zinc-400">
+                                        Wähle die Sammlungen, in denen dieser Beitrag erscheinen soll.
+                                    </p>
                                     {availableFeeds.length === 0 ? (
                                         <Empty className="bg-muted/20 mt-4 border py-8">
                                             <EmptyHeader>
@@ -865,7 +867,9 @@ export default function EditPost({ post, availableFeeds, initialContent, can }: 
                                             })}
                                         </div>
                                     )}
-                                    {form.errors.feed_ids ? <ErrorMessage className="mt-3">{form.errors.feed_ids}</ErrorMessage> : null}
+                                    {form.errors.feed_ids ? (
+                                        <p className="mt-3 text-base/6 text-red-600 sm:text-sm/6 dark:text-red-500">{form.errors.feed_ids}</p>
+                                    ) : null}
                                 </Fieldset>
                             </CardContent>
                         </Card>

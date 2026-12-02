@@ -354,7 +354,9 @@ export default function EditFeed({ feed, availablePosts }: EditFeedProps) {
                                         </TableBody>
                                     </Table>
                                 )}
-                                {form.errors.posts ? <ErrorMessage className="mt-3">{form.errors.posts}</ErrorMessage> : null}
+                                {form.errors.posts ? (
+                                    <p className="mt-3 text-base/6 text-red-600 sm:text-sm/6 dark:text-red-500">{form.errors.posts}</p>
+                                ) : null}
                             </CardContent>
                         </Card>
                     </div>
