@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
 use LaravelArchivable\Archivable;
 use LaravelPublishable\Publishable;
 use Modules\Events\Models\Event;
+use Modules\Management\Models\Concerns\BelongsToOrganisation;
+use Modules\Management\Models\Concerns\HasAuthor;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -21,6 +23,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 class Page extends Model implements HasMedia
 {
     use Archivable;
+    use BelongsToOrganisation;
+    use HasAuthor;
     use HasFactory;
     use InteractsWithMedia;
     use Publishable;

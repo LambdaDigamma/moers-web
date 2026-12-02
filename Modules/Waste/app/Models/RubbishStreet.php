@@ -6,6 +6,7 @@ use App\Models\Model;
 use Carbon\Carbon;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Modules\Management\Models\Concerns\BelongsToOrganisation;
 use Modules\Waste\Database\Factories\RubbishStreetFactory;
 use OpenApi\Attributes as OA;
 
@@ -29,6 +30,7 @@ use OpenApi\Attributes as OA;
 )]
 class RubbishStreet extends Model
 {
+    use BelongsToOrganisation;
     use HasFactory;
 
     public $casts = [

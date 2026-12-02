@@ -4,6 +4,7 @@ namespace Modules\Events\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Modules\Events\Models\Ticket;
+use Modules\Management\Models\Organisation;
 
 class TicketFactory extends Factory
 {
@@ -12,6 +13,7 @@ class TicketFactory extends Factory
     public function definition(): array
     {
         return [
+            'organisation_id' => Organisation::factory(),
             'name' => fake()->sentence(3),
         ];
     }

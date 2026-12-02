@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use LaravelArchivable\Archivable;
 use LaravelPublishable\Publishable;
+use Modules\Management\Models\Concerns\BelongsToOrganisation;
+use Modules\Management\Models\Concerns\HasAuthor;
 use Modules\News\Database\Factories\PostFactory;
 use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\HasMedia;
@@ -59,6 +61,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 class Post extends Model implements HasMedia
 {
     use Archivable;
+    use BelongsToOrganisation;
+    use HasAuthor;
     use HasFactory;
     use InteractsWithMedia;
     use Publishable;

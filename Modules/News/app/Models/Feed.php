@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Management\Models\Concerns\BelongsToOrganisation;
 use Modules\News\Database\Factories\FeedFactory;
 use OpenApi\Attributes as OA;
 
@@ -28,6 +29,7 @@ use OpenApi\Attributes as OA;
 )]
 class Feed extends Model
 {
+    use BelongsToOrganisation;
     use HasFactory;
     use SerializeTranslations;
     use SoftDeletes;

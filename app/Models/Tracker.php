@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Modules\Management\Models\Concerns\BelongsToOrganisation;
 use OpenApi\Attributes as OA;
 
 #[OA\Schema(
@@ -22,6 +23,7 @@ use OpenApi\Attributes as OA;
 )]
 class Tracker extends Model
 {
+    use BelongsToOrganisation;
     use HasFactory;
 
     protected $guarded = ['id'];

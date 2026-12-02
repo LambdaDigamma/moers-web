@@ -5,6 +5,7 @@ namespace Modules\Events\Database\Factories;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Modules\Events\Models\Event;
+use Modules\Management\Models\Organisation;
 
 class EventFactory extends Factory
 {
@@ -18,7 +19,24 @@ class EventFactory extends Factory
             'url' => fake()->url,
             // 'published_at' => fake()->boolean(85) ? fake()->dateTimeBetween('-60 days', '-1 days') : null,
             'extras' => collect(['locationName' => fake()->word()]),
+            'organisation_id' => fn (array $attributes): int => $this->defaultOwner($attributes)->id,
         ];
+    }
+
+    /**
+     * Events of a festival edition belong to the festival organisation, as the festival importer
+     * writes them; all others to the city organisation, which owns the events without a known
+     * organiser. An event made with another organisation has that organisation as organiser.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function defaultOwner(array $attributes): Organisation
+    {
+        $collection = collect($attributes['extras'] ?? [])->get('collection');
+
+        return is_string($collection) && str_starts_with($collection, 'moers-festival')
+            ? Organisation::festival()
+            : Organisation::city();
     }
 
     public function activeStartEnd(): EventFactory

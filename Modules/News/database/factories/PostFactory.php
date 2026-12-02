@@ -3,6 +3,7 @@
 namespace Modules\News\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\Management\Models\Organisation;
 use Modules\News\Models\Post;
 
 class PostFactory extends Factory
@@ -12,6 +13,7 @@ class PostFactory extends Factory
     public function definition(): array
     {
         return [
+            'organisation_id' => Organisation::factory(),
             'title' => $this->faker->words(2, true),
             'summary' => $this->faker->sentences(2, true),
         ];

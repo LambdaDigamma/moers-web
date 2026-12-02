@@ -4,6 +4,7 @@ namespace Modules\Waste\Database\Factories;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\Management\Models\Organisation;
 use Modules\Waste\Models\RubbishStreet;
 
 class RubbishStreetFactory extends Factory
@@ -13,6 +14,7 @@ class RubbishStreetFactory extends Factory
     public function definition(): array
     {
         return [
+            'organisation_id' => Organisation::factory(),
             'name' => fake()->streetName,
             'street_addition' => null,
             'residual_tour' => fake()->numberBetween(1, 10),

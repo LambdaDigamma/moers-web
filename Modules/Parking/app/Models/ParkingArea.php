@@ -7,6 +7,7 @@ use Clickbar\Magellan\Database\Eloquent\HasPostgisColumns;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
+use Modules\Management\Models\Concerns\BelongsToOrganisation;
 use Modules\Parking\Database\Factories\ParkingAreaFactory;
 use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\HasMedia;
@@ -51,6 +52,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 )]
 class ParkingArea extends Model implements HasMedia
 {
+    use BelongsToOrganisation;
     use HasFactory;
     use HasPostgisColumns;
     use InteractsWithMedia;

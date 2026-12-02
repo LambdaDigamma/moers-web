@@ -66,7 +66,7 @@ class EventController extends Controller
                     ->with('organisation')
                     ->whereNotNull('organisation_id')
                     ->get()
-                    ->map(fn (Event $event) => $event->organisation)
+                    ->map(fn (Event $event) => $event->organiser())
                     ->filter()
                     ->unique('id')
                     ->sortBy('name')
