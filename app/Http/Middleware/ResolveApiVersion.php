@@ -10,7 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Pins the request to the dated API version from the version header (the oldest version when
- * absent) and downgrades latest-shape JSON responses to that version. Responses vary by the
+ * absent) and downgrades successful latest-shape JSON responses to that version. Error bodies
+ * have one shape in every version and are never downgraded. Responses vary by the
  * version and by the requested language, so caches keep one copy per combination.
  *
  * Runs inside SetCacheHeaders (see the middleware priority in bootstrap/app.php), so ETags are
@@ -32,11 +33,9 @@ class ResolveApiVersion
 
         $version = $requested === null ? ApiVersion::oldest() : new ApiVersion($requested);
 
-        app()->instance(ApiVersion::class, $version);
-
         $response = $next($request);
 
-        if ($response instanceof JsonResponse) {
+        if ($response instanceof JsonResponse && $response->isSuccessful()) {
             $this->downgrade($response, $request, $version);
         }
 
