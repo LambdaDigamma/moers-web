@@ -2,6 +2,7 @@
 
 namespace Modules\Management\Actions;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Modules\Management\Models\Organisation;
 
@@ -82,7 +83,7 @@ class ResolveImportedOrganisation
     private function findExistingOrganisation(string $name, int $threshold): ?Organisation
     {
         $squishedName = $this->squish($name);
-        $organisation = Organisation::query()
+        $organisation = $this->matchableOrganisations()
             ->whereRaw('lower(name) = ?', [Str::lower($squishedName)])
             ->first();
 
@@ -92,7 +93,7 @@ class ResolveImportedOrganisation
 
         $slug = Str::slug($squishedName);
         if ($slug !== '') {
-            $organisation = Organisation::query()->where('slug', $slug)->first();
+            $organisation = $this->matchableOrganisations()->where('slug', $slug)->first();
 
             if ($organisation) {
                 return $organisation;
@@ -102,13 +103,24 @@ class ResolveImportedOrganisation
         return $this->findFuzzyMatch($squishedName, $threshold);
     }
 
+    /**
+     * The organisations an imported organiser may be matched to by name. The city organisation
+     * is left out: it owns the events without a known organiser and is no organiser itself.
+     *
+     * @return Builder<Organisation>
+     */
+    private function matchableOrganisations(): Builder
+    {
+        return Organisation::query()->where('slug', '!=', config('cms.city_organisation'));
+    }
+
     private function findFuzzyMatch(string $name, int $threshold): ?Organisation
     {
         $canonicalName = $this->canonicalName($name);
         $bestMatch = null;
         $bestScore = 0.0;
 
-        Organisation::query()
+        $this->matchableOrganisations()
             ->orderBy('id')
             ->each(function (Organisation $organisation) use ($canonicalName, $threshold, &$bestMatch, &$bestScore): void {
                 similar_text($canonicalName, $this->canonicalName($organisation->name), $score);

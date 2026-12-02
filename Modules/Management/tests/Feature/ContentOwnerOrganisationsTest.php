@@ -1,6 +1,7 @@
 <?php
 
 use Modules\Events\Actions\CreateMoersFestivalOrganisationIfNeeded;
+use Modules\Management\Actions\ResolveImportedOrganisation;
 use Modules\Management\Exceptions\MissingContentOwner;
 use Modules\Management\Models\Organisation;
 
@@ -66,4 +67,11 @@ it('knows the city organisation', function () {
 
 it('gives the festival importer the configured festival organisation', function () {
     expect((new CreateMoersFestivalOrganisationIfNeeded)->execute()->is(Organisation::festival()))->toBeTrue();
+});
+
+it('never matches an imported organiser to the city organisation', function () {
+    $resolved = app(ResolveImportedOrganisation::class)->handle(name: 'Mein Moers', externalSource: 'moers:media.company', externalId: 'company-1');
+
+    expect($resolved->isCity())->toBeFalse()
+        ->and(Organisation::city()->external_id)->toBeNull();
 });
