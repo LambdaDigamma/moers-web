@@ -103,13 +103,13 @@ class ExtractOrganisers extends Command
     protected function findExistingOrganisation(string $name, int $threshold): ?Organisation
     {
         // 1. Exact match (case insensitive)
-        $exact = Organisation::where('name', 'ilike', $name)->first();
+        $exact = Organisation::query()->listed()->where('name', 'ilike', $name)->first();
         if ($exact) {
             return $exact;
         }
 
         // 2. Fuzzy match
-        $organisations = Organisation::all();
+        $organisations = Organisation::query()->listed()->get();
         $bestMatch = null;
         $bestScore = 0;
 

@@ -91,3 +91,11 @@ it('never matches an imported organiser to the city organisation', function () {
     expect($resolved->is(Organisation::city()))->toBeFalse()
         ->and(Organisation::city()->external_id)->toBeNull();
 });
+
+it('never links an extracted organiser to the city organisation', function () {
+    $event = \Modules\Events\Models\Event::factory()->for(Organisation::festival())->create(['extras' => ['organizer' => 'Mein Moers.']]);
+
+    $this->artisan('management:extract-organisers')->assertExitCode(0);
+
+    expect($event->refresh()->organisation_id)->not->toBe(Organisation::city()->id);
+});

@@ -5,6 +5,7 @@ namespace Modules\Multimedia\Console\Commands;
 use ICal\ICal;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Modules\Management\Models\Organisation;
 use Modules\Multimedia\Models\RadioBroadcast;
 
@@ -27,9 +28,8 @@ class LoadRadio extends Command
             $this->info('Loading radio broadcasts...');
 
             $nextYear = Carbon::now()->addYear()->year;
-            $cal = new ICal("http://www.buergerfunk-moers.de/events/?ical=1&tribe_display=custom&end_date={$nextYear}", [
-                'defaultTimeZone' => 'UTC',
-            ]);
+            $cal = new ICal(false, ['defaultTimeZone' => 'UTC']);
+            $cal->initString(Http::get("http://www.buergerfunk-moers.de/events/?ical=1&tribe_display=custom&end_date={$nextYear}")->throw()->body());
 
             $this->info('Found '.count($cal->events()).' upcoming or previous broadcasts.');
 
