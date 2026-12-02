@@ -183,7 +183,7 @@ class SyncPostPageContent
             ->toString();
 
         if ($this->hasFestivalFeed($feedIds)) {
-            return FestivalEdition::current()->shortName().'/news/'.$postSlug;
+            return trim(FestivalEdition::current()->shortName(), '/').'/news/'.$postSlug;
         }
 
         return 'news/'.$postSlug;

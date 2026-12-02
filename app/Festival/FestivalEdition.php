@@ -31,13 +31,15 @@ final readonly class FestivalEdition
     }
 
     /**
-     * The name the website and older app versions use for the edition, e.g. `festival26`.
+     * The name the website and older app versions use for the edition, e.g. `festival26`. A
+     * collection that is not named after a year is its own short name, unchanged, as older app
+     * versions received it.
      */
     public function shortName(): string
     {
         $year = $this->year();
 
-        return $year === null ? trim($this->collection, '/') : 'festival'.substr((string) $year, -2);
+        return $year === null ? $this->collection : 'festival'.substr((string) $year, -2);
     }
 
     /**

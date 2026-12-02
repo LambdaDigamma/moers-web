@@ -20,7 +20,48 @@ test('the legacy news endpoints list the newest posts first', function () {
     $expected = [$newest->id, $middle->id, $old->id];
 
     expect(getJson('/api/v1/festival/news')->assertSuccessful()->json('data.*.id'))->toBe($expected)
-        ->and(getJson('/api/v1/festival/feeds/moers-festival-news/posts')->assertSuccessful()->json('data.*.id'))->toBe($expected);
+        ->and(getJson('/api/v1/festival/feeds/moers-festival-news/posts')->assertSuccessful()->json('data.*.id'))->toBe($expected)
+        ->and(getJson('/api/v1/festival/feeds/moers-festival-news')->assertSuccessful()->json('data.posts.*.id'))->toBe($expected);
+});
+
+test('posts of a feed published at the same time follow the manual order of the feed', function () {
+    $feed = festivalFeed('moers-festival-news');
+    $publishedAt = now()->subHour();
+
+    $second = festivalPost($feed, ['published_at' => $publishedAt], 2);
+    $first = festivalPost($feed, ['published_at' => $publishedAt], 1);
+
+    expect(getJson('/api/v1/festival/feeds/moers-festival-news/posts')->assertSuccessful()->json('data.*.id'))->toBe([$first->id, $second->id])
+        ->and(getJson('/api/v1/festival/feeds/moers-festival-news')->assertSuccessful()->json('data.posts.*.id'))->toBe([$first->id, $second->id]);
+});
+
+test('the legacy news endpoints serve the requested page size up to the maximum', function (string $uri, int $perPage) {
+    $feed = festivalFeed('moers-festival-news');
+
+    foreach (range(1, 12) as $day) {
+        festivalPost($feed, ['published_at' => now()->subDays($day)]);
+    }
+
+    getJson($uri)->assertSuccessful()->assertJsonPath('meta.per_page', $perPage);
+})->with([
+    'news by default' => ['/api/v1/festival/news', 10],
+    'news with a size' => ['/api/v1/festival/news?page[size]=50', 50],
+    'news above the maximum' => ['/api/v1/festival/news?page[size]=500', 100],
+    'feed posts by default' => ['/api/v1/festival/feeds/moers-festival-news/posts', 10],
+    'feed posts with a size' => ['/api/v1/festival/feeds/moers-festival-news/posts?page[size]=50', 50],
+    'feed posts above the maximum' => ['/api/v1/festival/feeds/moers-festival-news/posts?page[size]=500', 100],
+]);
+
+test('a feed lists the requested page of its posts', function () {
+    $feed = festivalFeed('moers-festival-news');
+
+    $posts = collect(range(1, 12))
+        ->map(fn (int $day): Post => festivalPost($feed, ['published_at' => now()->subDays($day)]));
+
+    expect(getJson('/api/v1/festival/feeds/moers-festival-news')->assertSuccessful()->json('data.posts.*.id'))
+        ->toBe($posts->take(10)->pluck('id')->all())
+        ->and(getJson('/api/v1/festival/feeds/moers-festival-news?page[size]=5&page[number]=2')->assertSuccessful()->json('data.posts.*.id'))
+        ->toBe($posts->slice(5, 5)->pluck('id')->values()->all());
 });
 
 test('the endpoints of app versions in the stores keep the payload those versions decode', function () {

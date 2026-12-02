@@ -1,8 +1,10 @@
 <?php
 
+use App\Festival\FestivalEdition;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\Tracker;
+use App\Services\FestivalCompatSerializer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Modules\Events\Models\Event;
@@ -394,4 +396,15 @@ test('festival stream and tracker endpoints resolve from the new backend', funct
         ->assertOk()
         ->assertJsonPath('0.device_id', 'moers_festival_pax_counter_1')
         ->assertJsonPath('0.is_enabled', true);
+});
+
+test('an event collection that is not named after a year reaches older apps unchanged', function () {
+    $payload = app(FestivalCompatSerializer::class)->eventFromArray([
+        'collection' => '/archive/',
+        'extras' => ['schedule_display' => null],
+    ]);
+
+    expect($payload['collection'])->toBe('/archive/')
+        ->and($payload['extras']['collection'])->toBe('/archive/')
+        ->and((new FestivalEdition('moers-festival-2026'))->shortName())->toBe('festival26');
 });
