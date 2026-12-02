@@ -25,8 +25,9 @@ use OpenApi\Attributes as OA;
  * becomes a block of its own and splits the text around it. Block quotes of older texts become
  * `quote` blocks the same way, so a text block never holds one.
  *
- * Every link the apps receive, in a link or video block or as a link mark in a text, is an
- * http(s) URL; other links are left out, the text of a link mark stays.
+ * Link and video blocks always carry http(s) URLs. A link mark in a text may also write an
+ * e-mail or call a phone number (`mailto:`, `tel:`); marks with other targets are removed and
+ * their text stays.
  */
 #[OA\Schema(
     schema: 'ContentBlock',
@@ -89,7 +90,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'type', type: 'string'),
         new OA\Property(
             property: 'attrs',
-            properties: [new OA\Property(property: 'href', description: 'The target of a link mark, always an http(s) URL; links to other targets are removed and their text kept.', type: 'string')],
+            properties: [new OA\Property(property: 'href', description: 'The target of a link mark: an http(s), `mailto:` or `tel:` URL; links to other targets are removed and their text kept.', type: 'string')],
             type: 'object',
             additionalProperties: true,
         ),
@@ -160,6 +161,8 @@ final class ContentBlocks
     public const PAGE_RELATIONS = ['page.blocks.media', 'page.blocks.children.media'];
 
     private const WEB_URL_SCHEMES = ['http', 'https'];
+
+    private const LINK_MARK_SCHEMES = [...self::WEB_URL_SCHEMES, 'mailto', 'tel'];
 
     /**
      * The blocks of a page. Pages have no pictures of their own for image nodes.
@@ -324,7 +327,7 @@ final class ContentBlocks
             return null;
         }
 
-        return ['type' => ContentBlockType::Text->value, 'text' => $this->withWebLinksOnly($document)];
+        return ['type' => ContentBlockType::Text->value, 'text' => $this->withOpenableLinksOnly($document)];
     }
 
     /**
@@ -462,35 +465,45 @@ final class ContentBlocks
      */
     private function isWebUrl(?string $url): bool
     {
+        return $this->hasScheme($url, self::WEB_URL_SCHEMES);
+    }
+
+    /**
+     * @param  list<string>  $schemes
+     *
+     * @phpstan-assert-if-true string $url
+     */
+    private function hasScheme(?string $url, array $schemes): bool
+    {
         if ($url === null) {
             return false;
         }
 
         $scheme = parse_url($url, PHP_URL_SCHEME);
 
-        return is_string($scheme) && in_array(strtolower($scheme), self::WEB_URL_SCHEMES, true);
+        return is_string($scheme) && in_array(strtolower($scheme), $schemes, true);
     }
 
     /**
-     * The node without link marks whose target is not an http(s) URL, such as `javascript:`.
+     * The node without link marks whose target the apps should not open, such as `javascript:`.
      *
      * @param  array<string, mixed>  $node
      * @return array<string, mixed>
      */
-    private function withWebLinksOnly(array $node): array
+    private function withOpenableLinksOnly(array $node): array
     {
         if (is_array($node['marks'] ?? null)) {
             $node['marks'] = array_values(array_filter(
                 $node['marks'],
                 fn (mixed $mark): bool => ! is_array($mark)
                     || ($mark['type'] ?? null) !== 'link'
-                    || $this->isWebUrl(is_string($mark['attrs']['href'] ?? null) ? trim($mark['attrs']['href']) : null),
+                    || $this->hasScheme(is_string($mark['attrs']['href'] ?? null) ? trim($mark['attrs']['href']) : null, self::LINK_MARK_SCHEMES),
             ));
         }
 
         if (is_array($node['content'] ?? null)) {
             $node['content'] = array_map(
-                fn (mixed $child): mixed => is_array($child) ? $this->withWebLinksOnly($child) : $child,
+                fn (mixed $child): mixed => is_array($child) ? $this->withOpenableLinksOnly($child) : $child,
                 $node['content'],
             );
         }
