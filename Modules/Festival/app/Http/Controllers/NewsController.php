@@ -2,10 +2,10 @@
 
 namespace Modules\Festival\Http\Controllers;
 
+use App\Festival\FestivalFeed;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
-use App\Festival\FestivalFeed;
 use Modules\Festival\Content\ContentBlocks;
 use Modules\Festival\Http\Resources\NewsArticleResource;
 use Modules\Festival\Http\Resources\NewsFeedResource;

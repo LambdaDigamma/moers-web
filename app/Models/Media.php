@@ -6,9 +6,9 @@ use App\Traits\SerializeTranslations;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Facades\Storage;
+use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\MediaCollections\Models\Media as BaseMedia;
 use Throwable;
-use OpenApi\Attributes as OA;
 
 #[OA\Schema(
     schema: 'Media',

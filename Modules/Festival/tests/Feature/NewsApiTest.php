@@ -1,11 +1,11 @@
 <?php
 
+use App\Festival\FestivalFeed;
 use App\Models\Page;
 use App\Models\PageBlock;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
-use App\Festival\FestivalFeed;
 use Modules\Festival\News\NewsSectionLayout;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;

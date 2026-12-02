@@ -2,11 +2,11 @@
 
 namespace Modules\News\Actions;
 
+use App\Festival\FestivalEdition;
+use App\Festival\FestivalFeed;
 use App\Models\Page;
 use App\Models\PageBlock;
 use Illuminate\Support\Str;
-use App\Festival\FestivalEdition;
-use App\Festival\FestivalFeed;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 

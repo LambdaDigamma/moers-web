@@ -2,19 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Festival\FestivalEdition;
+use App\Festival\FestivalFeed;
+use App\Festival\FestivalLivestream;
 use App\Models\Page;
 use App\Services\FestivalCompatSerializer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\Events\Models\Event;
 use Modules\Locations\Models\Location;
-use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Http\Resources\Json\ResourceCollection;
-use App\Festival\FestivalEdition;
-use App\Festival\FestivalFeed;
-use App\Festival\FestivalLivestream;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 use OpenApi\Attributes as OA;

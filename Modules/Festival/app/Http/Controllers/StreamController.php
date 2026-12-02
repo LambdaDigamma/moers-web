@@ -2,9 +2,9 @@
 
 namespace Modules\Festival\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Festival\FestivalEdition;
 use App\Festival\FestivalLivestream;
+use App\Http\Controllers\Controller;
 use Modules\Festival\Http\Resources\StreamResource;
 use OpenApi\Attributes as OA;
 

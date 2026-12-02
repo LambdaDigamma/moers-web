@@ -2,9 +2,9 @@
 
 namespace Modules\Festival\News;
 
+use App\Festival\FestivalFeed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use App\Festival\FestivalFeed;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 
