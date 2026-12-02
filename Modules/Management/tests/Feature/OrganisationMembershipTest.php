@@ -76,7 +76,7 @@ it('gives platform admins every ability without a membership', function () {
     }
 });
 
-it('migrates existing membership rows to viewers and removes duplicates', function () {
+it('migrates existing membership rows to editors and removes duplicates', function () {
     $migration = require database_path('migrations/2026_12_02_113202_add_role_and_timestamps_to_organisation_user_table.php');
     $migration->down();
 
@@ -95,8 +95,13 @@ it('migrates existing membership rows to viewers and removes duplicates', functi
     expect(Schema::hasColumns('organisation_user', ['role', 'created_at', 'updated_at']))->toBeTrue()
         ->and(Schema::getColumnType('organisation_user', 'user_id'))->toBe('int8')
         ->and(DB::table('organisation_user')->count())->toBe(2)
-        ->and($first->roleIn($organisation))->toBe(OrganisationRole::Viewer)
-        ->and($second->roleIn($organisation))->toBe(OrganisationRole::Viewer);
+        ->and($first->roleIn($organisation))->toBe(OrganisationRole::Editor)
+        ->and($second->roleIn($organisation))->toBe(OrganisationRole::Editor);
+
+    $newcomer = User::factory()->create();
+    $organisation->users()->attach($newcomer);
+
+    expect($newcomer->roleIn($organisation))->toBe(OrganisationRole::Viewer);
 
     expect(fn () => DB::table('organisation_user')->insert([
         'organisation_id' => $organisation->id,

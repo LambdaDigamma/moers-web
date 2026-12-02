@@ -9,9 +9,11 @@ use Illuminate\Support\Facades\Schema;
  * Turns organisation_user into a membership table: every row gets a role
  * (see Modules\Management\Enums\OrganisationRole) and timestamps.
  *
- * Existing rows become viewers (the column default). user_id becomes a bigint
- * to match users.id, and the (organisation_id, user_id) index, which was never
- * unique, becomes a unique index after duplicates are removed.
+ * Rows that exist before this migration become editors: bare membership used to
+ * allow editing the organisation and creating its events. New rows default to
+ * viewer. user_id becomes a bigint to match users.id, and the (organisation_id,
+ * user_id) index, which was never unique, becomes a unique index after
+ * duplicates are removed.
  */
 return new class extends Migration
 {
@@ -36,6 +38,8 @@ return new class extends Migration
 
             $table->unique(['organisation_id', 'user_id']);
         });
+
+        DB::table('organisation_user')->update(['role' => 'editor']);
     }
 
     public function down(): void
