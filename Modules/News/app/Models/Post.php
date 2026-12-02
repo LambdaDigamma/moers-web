@@ -176,14 +176,10 @@ class Post extends Model implements HasMedia
     }
 
     /**
-     * Orders the query newest first. Posts without a published date go last.
+     * Orders the query newest first.
      */
     public function scopeNewestFirst(Builder $query): Builder
     {
-        if (config('database.default') === 'pgsql') {
-            return $query->orderByRaw('published_at DESC NULLS LAST');
-        }
-
         return $query->orderByDesc('published_at');
     }
 
