@@ -79,6 +79,11 @@ class Post extends Model implements HasMedia
     public const CONTENT_IMAGES_COLLECTION = 'content_images';
 
     /**
+     * The picture types the body of a post accepts, for the upload rule and the collection.
+     */
+    public const CONTENT_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+    /**
      * Collections only the typed news endpoints serve. They are left out of the plain model
      * JSON of the older endpoints: app versions in the stores decode every media of a post and
      * fail on the whole list when one has a type they do not know, such as a video.
@@ -129,7 +134,7 @@ class Post extends Model implements HasMedia
             });
 
         $this->addMediaCollection(self::CONTENT_IMAGES_COLLECTION)
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+            ->acceptsMimeTypes(self::CONTENT_IMAGE_MIME_TYPES)
             ->registerMediaConversions(function (Media $media) {
                 $this->addPhoneConversion();
             });

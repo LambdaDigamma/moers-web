@@ -269,6 +269,18 @@ test('content pictures must be images', function () {
         ->assertJsonValidationErrors('image');
 });
 
+test('content pictures must be of a type the body accepts', function () {
+    $post = Post::factory()->create();
+
+    actingAs(UserFactory::new()->admin()->create());
+
+    post(route('posts.content-images.store', $post), [
+        'image' => UploadedFile::fake()->image('scan.bmp'),
+    ], ['Accept' => 'application/json'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['image' => 'Erlaubt sind JPEG, PNG, WebP und GIF.']);
+});
+
 test('admin users can save typed blocks in the body of a post', function () {
     app()->setLocale('de');
 
