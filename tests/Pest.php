@@ -2,9 +2,11 @@
 
 use App\Models\Media;
 use App\Models\PageBlock;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Modules\Management\Models\Organisation;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 use Tests\TestCase;
@@ -49,6 +51,16 @@ expect()->extend('toBeOne', function () {
 | global functions to help you to reduce the number of lines of code in your test files.
 |
 */
+
+/**
+ * The organisations besides the festival and city organisations, which the migrations create.
+ *
+ * @return Builder<Organisation>
+ */
+function organisationsBesidesContentOwners(): Builder
+{
+    return Organisation::query()->whereNotIn('slug', [config('cms.festival_organisation'), config('cms.city_organisation')]);
+}
 
 function festivalFeed(string $identifier, string $name = 'Feed'): Feed
 {

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Locations\Models\Location;
 use Modules\Management\Database\Factories\OrganisationFactory;
+use Modules\Management\Exceptions\MissingContentOwner;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
@@ -45,6 +46,46 @@ class Organisation extends Model implements HasMedia
     protected static function newFactory(): OrganisationFactory
     {
         return OrganisationFactory::new();
+    }
+
+    /**
+     * The organisation of the moers festival, which owns the festival's content.
+     *
+     * @throws MissingContentOwner
+     */
+    public static function festival(): self
+    {
+        return self::configuredOwner('cms.festival_organisation');
+    }
+
+    /**
+     * The city organisation, which owns city-wide content and content without another owner.
+     *
+     * @throws MissingContentOwner
+     */
+    public static function city(): self
+    {
+        return self::configuredOwner('cms.city_organisation');
+    }
+
+    /**
+     * Whether this is the city organisation. It owns events without a known organiser, so it is
+     * never presented as an event's organiser.
+     */
+    public function isCity(): bool
+    {
+        return $this->slug === config('cms.city_organisation');
+    }
+
+    /**
+     * @throws MissingContentOwner
+     */
+    private static function configuredOwner(string $configKey): self
+    {
+        $slug = (string) config($configKey);
+
+        return self::query()->where('slug', $slug)->first()
+            ?? throw MissingContentOwner::forSlug($slug, $configKey);
     }
 
     /**

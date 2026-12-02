@@ -71,6 +71,7 @@ it('lets platform admins open any organisation and switch between all of them', 
     $admin = User::factory()->admin()->create();
     $organisation = Organisation::factory()->create();
     Organisation::factory()->count(2)->create();
+    $organisationsWithFestivalAndCity = 3 + 2;
 
     actingAs($admin);
 
@@ -80,7 +81,7 @@ it('lets platform admins open any organisation and switch between all of them', 
             ->where('cms.role', null)
             ->where('cms.isPlatformAdmin', true)
             ->where('cms.abilities', array_map(fn (OrganisationAbility $ability) => $ability->value, OrganisationAbility::cases()))
-            ->has('cms.organisations', 3)
+            ->has('cms.organisations', $organisationsWithFestivalAndCity)
             ->has('cms.organisations.0', fn (Assert $item) => $item->hasAll(['id', 'name', 'slug', 'role', 'roleLabel'])));
 });
 
