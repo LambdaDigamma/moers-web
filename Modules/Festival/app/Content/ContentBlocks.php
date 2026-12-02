@@ -479,9 +479,8 @@ final class ContentBlocks
             return false;
         }
 
-        $scheme = parse_url($url, PHP_URL_SCHEME);
-
-        return is_string($scheme) && in_array(strtolower($scheme), $schemes, true);
+        return preg_match('/^([a-z][a-z0-9+.-]*):/i', $url, $match) === 1
+            && in_array(strtolower($match[1]), $schemes, true);
     }
 
     /**
@@ -493,12 +492,18 @@ final class ContentBlocks
     private function withOpenableLinksOnly(array $node): array
     {
         if (is_array($node['marks'] ?? null)) {
-            $node['marks'] = array_values(array_filter(
-                $node['marks'],
-                fn (mixed $mark): bool => ! is_array($mark)
-                    || ($mark['type'] ?? null) !== 'link'
-                    || $this->hasScheme(is_string($mark['attrs']['href'] ?? null) ? trim($mark['attrs']['href']) : null, self::LINK_MARK_SCHEMES),
-            ));
+            $marks = [];
+            foreach ($node['marks'] as $mark) {
+                if (is_array($mark) && ($mark['type'] ?? null) === 'link') {
+                    $href = is_string($mark['attrs']['href'] ?? null) ? trim($mark['attrs']['href']) : null;
+                    if (! $this->hasScheme($href, self::LINK_MARK_SCHEMES)) {
+                        continue;
+                    }
+                    $mark['attrs']['href'] = $href;
+                }
+                $marks[] = $mark;
+            }
+            $node['marks'] = $marks;
         }
 
         if (is_array($node['content'] ?? null)) {

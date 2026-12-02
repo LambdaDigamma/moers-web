@@ -195,7 +195,6 @@ test('a section is filled with posts it can show although newer posts cannot be 
 
 test('the shipped sections fill the news tab from the seeded feeds', function () {
     config(['festival.news.sections' => (require config_path('festival.php'))['news']['sections']]);
-    app()->setLocale('en');
 
     $picture = function (Post $post): Post {
         $post->addMedia(UploadedFile::fake()->image('picture.jpg'))->toMediaCollection('header');
@@ -218,6 +217,17 @@ test('the shipped sections fill the news tab from the seeded feeds', function ()
         ->and($response->json('data.sections.2.items.*.id'))->toBe($news->take(20)->pluck('id')->all())
         ->and($response->json('data.sections.3.items.*.id'))->toBe([$instagram->id])
         ->and($response->json('data.sections.3.link.url'))->toBe('https://www.instagram.com/moersfestival/');
+});
+
+test('the news feed is cached per language', function () {
+    config(['festival.news.sections' => (require config_path('festival.php'))['news']['sections']]);
+    collect(range(1, 2))->each(fn (int $hours): Post => festivalPost(festivalFeed(FestivalFeed::News->value), ['published_at' => now()->subHours($hours)]));
+
+    $german = getJson('/api/v2/festival/news/feed', ['Accept-Language' => 'de'])->assertSuccessful();
+    $english = getJson('/api/v2/festival/news/feed', ['Accept-Language' => 'en'])->assertSuccessful();
+
+    expect($german->json('data.sections.*.title'))->toBe(['Neuigkeiten'])
+        ->and($english->json('data.sections.*.title'))->toBe(['News']);
 });
 
 test('the section feeds exist after migrating', function () {
@@ -379,6 +389,8 @@ test('link marks in a text keep only targets the apps can open', function () {
                 $link('Shouting', ' JavaScript:alert(1)'),
                 $link('Mail', 'mailto:info@moers-festival.de'),
                 $link('Phone', 'tel:+492841000'),
+                $link('Emergency', 'tel:112'),
+                $link('Spaced', ' https://www.moers-festival.de/tickets '),
                 $link('Relative', '/programm'),
             ]],
             ['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [
@@ -395,6 +407,8 @@ test('link marks in a text keep only targets the apps can open', function () {
         ['type' => 'text', 'text' => 'Shouting', 'marks' => [['type' => 'bold']]],
         $link('Mail', 'mailto:info@moers-festival.de'),
         $link('Phone', 'tel:+492841000'),
+        $link('Emergency', 'tel:112'),
+        $link('Spaced', 'https://www.moers-festival.de/tickets'),
         ['type' => 'text', 'text' => 'Relative', 'marks' => [['type' => 'bold']]],
     ])
         ->and($text['content'][1]['content'][0]['content'][0]['content'][0])
