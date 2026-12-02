@@ -28,7 +28,7 @@ class ResolveImportedOrganisation
         $matchedByExternalId = $organisation !== null;
 
         if (! $organisation) {
-            $organisation = $this->findExistingOrganisation(
+            $organisation = $this->find(
                 name: $name,
                 threshold: $threshold,
             );
@@ -80,7 +80,10 @@ class ResolveImportedOrganisation
             ->first();
     }
 
-    private function findExistingOrganisation(string $name, int $threshold): ?Organisation
+    /**
+     * The listed organisation an imported organiser's name matches, if any, without creating one.
+     */
+    public function find(string $name, int $threshold = 90): ?Organisation
     {
         $squishedName = $this->squish($name);
         $organisation = $this->matchableOrganisations()

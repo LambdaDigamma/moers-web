@@ -93,7 +93,7 @@ it('never matches an imported organiser to the city organisation', function () {
 });
 
 it('never links an extracted organiser to the city organisation', function () {
-    $event = \Modules\Events\Models\Event::factory()->for(Organisation::festival())->create(['extras' => ['organizer' => 'Mein Moers.']]);
+    $event = \Modules\Events\Models\Event::factory()->published()->for(Organisation::festival())->create(['extras' => ['organizer' => 'Mein Moers.']]);
 
     $this->artisan('management:extract-organisers')->assertExitCode(0);
 
