@@ -7,6 +7,9 @@ use Modules\News\Models\Post;
 /**
  * The video of a post: the file in its `video` media collection, or a stream hosted elsewhere
  * (`extras.video`, e.g. an HLS playlist). Width, height and duration come from the editor.
+ *
+ * The file's URL is built from the database, like the URLs of pictures, without asking the
+ * storage whether the file exists.
  */
 final readonly class PostVideo
 {
@@ -21,10 +24,9 @@ final readonly class PostVideo
     public static function of(Post $post): ?self
     {
         $media = $post->getFirstMedia(Post::VIDEO_COLLECTION);
-        $url = $media?->getFullUrl() ?? '';
 
-        if ($url !== '') {
-            return self::fromValues($url, $media->custom_properties);
+        if ($media !== null) {
+            return self::fromValues($media->storedFullUrl(), $media->custom_properties);
         }
 
         $external = $post->extras?->get('video');

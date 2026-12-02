@@ -228,6 +228,18 @@ test('a video in the media collection of a post is served with its stored size a
         ]);
 });
 
+test('the url of a video file comes from the database without asking the storage', function () {
+    $post = festivalPost(festivalFeed('moers-festival-recaps'), ['title' => ['en' => 'Recap']]);
+
+    $video = $post->addMedia(UploadedFile::fake()->createWithContent('recap.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free"))
+        ->toMediaCollection('video');
+    Storage::disk('media')->delete($video->getPathRelativeToRoot());
+
+    getJson('https://moers.app/api/v2/festival/news/feed')
+        ->assertSuccessful()
+        ->assertJsonPath('data.sections.0.items.0.video.url', $video->storedFullUrl());
+});
+
 test('a post is served as typed blocks built from its page', function () {
     $page = Page::factory()->published()->create([
         'title' => ['en' => 'Festival News Page'],
