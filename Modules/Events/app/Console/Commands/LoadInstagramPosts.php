@@ -36,6 +36,8 @@ class LoadInstagramPosts extends Command
     {
         $url = 'https://rss.app/feeds/qDjhcNf7L0QSXvOY.xml';
 
+        $festival = Organisation::festival();
+
         $this->info('Fetching Instagram RSS feed...');
 
         try {
@@ -58,7 +60,6 @@ class LoadInstagramPosts extends Command
             $items = $rss->channel?->item ?? [];
             $count = 0;
 
-            $festival = Organisation::festival();
             $feed = Feed::query()->byIdentifier(FestivalFeed::Instagram->value)->first();
 
             if (! $feed) {

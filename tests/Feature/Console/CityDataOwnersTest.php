@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Integrations\Moers\Requests\GetParkingLotsJsonApiRequest;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
+use Modules\Management\Exceptions\MissingContentOwner;
 use Modules\Management\Models\Organisation;
 use Modules\Parking\Models\ParkingArea;
 use Modules\Waste\Imports\WasteStreetsImport;
@@ -50,3 +53,14 @@ it('gives imported waste streets to the city', function () {
 
     expect($street->organisation_id)->toBe(Organisation::city()->id);
 });
+
+it('stops an importer before it writes anything when its owner is missing', function (string $command, string $configKey) {
+    config([$configKey => 'missing-organisation']);
+    Http::preventStrayRequests();
+
+    Artisan::call($command);
+})->throws(MissingContentOwner::class)->with([
+    'radio' => ['radio-broadcasts:load', 'cms.city_organisation'],
+    'press' => ['posts:import-external', 'cms.city_organisation'],
+    'instagram' => ['moers-festival:load-instagram-posts', 'cms.festival_organisation'],
+]);

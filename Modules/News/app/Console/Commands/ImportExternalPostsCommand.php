@@ -22,6 +22,11 @@ class ImportExternalPostsCommand extends Command
 
     protected $description = 'Loads configured external RSS news into the database';
 
+    /**
+     * The city organisation, which owns new press feeds and posts.
+     */
+    private Organisation $owner;
+
     public function handle(): int
     {
         $sources = collect(config('news.rss_sources', []))
@@ -33,6 +38,8 @@ class ImportExternalPostsCommand extends Command
 
             return self::SUCCESS;
         }
+
+        $this->owner = Organisation::city();
 
         $this->info('Importing external posts...');
 
@@ -89,7 +96,7 @@ class ImportExternalPostsCommand extends Command
 
         if ($feed === null) {
             $feed = new Feed;
-            $feed->organisation_id = Organisation::city()->id;
+            $feed->organisation_id = $this->owner->id;
             $feed->identifier = $source['key'];
             $feed->setTranslations('name', [
                 'en' => $source['name'],
@@ -163,7 +170,7 @@ class ImportExternalPostsCommand extends Command
 
         if ($post === null) {
             $post = new Post;
-            $post->organisation_id = Organisation::city()->id;
+            $post->organisation_id = $this->owner->id;
         }
 
         $previousImageUrl = $post->extras?->get('rss_image_url');

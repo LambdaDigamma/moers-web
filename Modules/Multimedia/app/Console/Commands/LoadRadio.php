@@ -21,6 +21,8 @@ class LoadRadio extends Command
 
     public function handle(): int
     {
+        $city = Organisation::city();
+
         try {
             $this->info('Loading radio broadcasts...');
 
@@ -30,8 +32,6 @@ class LoadRadio extends Command
             ]);
 
             $this->info('Found '.count($cal->events()).' upcoming or previous broadcasts.');
-
-            $city = Organisation::city();
 
             $broadcasts = collect($cal->events())->map(function ($event) use ($city) {
                 $broadcast = RadioBroadcast::query()->firstOrNew(['uid' => $event->uid]);
