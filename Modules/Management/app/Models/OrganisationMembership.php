@@ -26,6 +26,14 @@ class OrganisationMembership extends Pivot
 
     public $timestamps = true;
 
+    /**
+     * The keys that identify a row when a membership is saved or deleted on its own,
+     * not through a relation (the table has no id column).
+     */
+    public $foreignKey = 'organisation_id';
+
+    public $relatedKey = 'user_id';
+
     protected $fillable = [
         'organisation_id',
         'user_id',

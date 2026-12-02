@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Events\Http\Controllers\OrganisationEventsController;
 use Modules\Management\Http\Controllers\Cms\CmsController;
+use Modules\Management\Http\Controllers\Cms\CmsMembersController;
+use Modules\Management\Http\Controllers\Cms\InvitationAcceptanceController;
 use Modules\Management\Http\Controllers\OrganisationController;
 use Modules\Management\Http\Middleware\ShareCmsContext;
 
@@ -36,12 +38,33 @@ Route::get('organisations', [OrganisationController::class, 'index'])->name('org
 |
 */
 
+Route::get('cms/invitations/{token}', [InvitationAcceptanceController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->name('cms.invitations.show');
+
 Route::middleware('auth')->prefix('cms')->name('cms.')->group(function () {
     Route::get('/', [CmsController::class, 'index'])->name('index');
+
+    Route::post('invitations/{token}', [InvitationAcceptanceController::class, 'accept'])
+        ->where('token', '[A-Za-z0-9]{64}')
+        ->name('invitations.accept');
 
     Route::prefix('{organisation:slug}')
         ->middleware([ShareCmsContext::class, 'can:view,organisation'])
         ->group(function () {
             Route::get('/', [CmsController::class, 'dashboard'])->name('dashboard');
+
+            Route::middleware('can:manageMembers,organisation')
+                ->prefix('members')
+                ->name('members.')
+                ->controller(CmsMembersController::class)
+                ->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/', 'store')->name('store');
+                    Route::patch('{member}', 'update')->whereNumber('member')->name('update');
+                    Route::delete('{member}', 'destroy')->whereNumber('member')->name('destroy');
+                    Route::post('invitations/{invitation}/resend', 'resendInvitation')->scopeBindings()->name('invitations.resend');
+                    Route::delete('invitations/{invitation}', 'cancelInvitation')->scopeBindings()->name('invitations.destroy');
+                });
         });
 });

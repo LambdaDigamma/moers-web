@@ -65,6 +65,11 @@ class Organisation extends Model implements HasMedia
         return $this->hasMany(OrganisationMembership::class);
     }
 
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(OrganisationInvitation::class);
+    }
+
     public function mainGroup(): HasOne
     {
         return $this->hasOne(Group::class);

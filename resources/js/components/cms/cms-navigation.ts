@@ -1,6 +1,6 @@
 import { type NavItem } from '@/types';
 import { type CmsContext, type OrganisationAbility } from '@/types/cms';
-import { LayoutGrid } from 'lucide-react';
+import { LayoutGrid, Users } from 'lucide-react';
 
 export interface CmsNavItem extends NavItem {
     /** The item is only shown to members whose role grants this ability. */
@@ -27,6 +27,12 @@ function cmsNavigationGroups(slug: string): CmsNavGroup[] {
                     url: route('cms.dashboard', { organisation: slug }, false),
                     icon: LayoutGrid,
                     ability: 'view-content',
+                },
+                {
+                    title: 'Mitglieder',
+                    url: route('cms.members.index', { organisation: slug }, false),
+                    icon: Users,
+                    ability: 'manage-members',
                 },
             ],
         },
