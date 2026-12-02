@@ -1,5 +1,6 @@
 <?php
 
+use App\Festival\FestivalFeed;
 use Modules\Events\Enums\ScheduleDisplay;
 use Modules\Festival\Content\ContentBlockType;
 use Modules\Festival\News\NewsItemKind;
@@ -56,7 +57,7 @@ test('every content block type names its own schema, whose type is that block ty
 
 test('the configured news sections use known feeds and layouts', function () {
     foreach (config('festival.news.sections') as $section) {
-        expect($section['feed'])->toBeInstanceOf(App\Festival\FestivalFeed::class)
+        expect($section['feed'])->toBeInstanceOf(FestivalFeed::class)
             ->and($section['layout'])->toBeInstanceOf(NewsSectionLayout::class)
             ->and($section['limit'])->toBeInt()->toBeGreaterThan(0);
     }
