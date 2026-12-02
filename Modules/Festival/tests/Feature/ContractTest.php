@@ -1,10 +1,11 @@
 <?php
 
-use App\Festival\FestivalFeed;
 use Modules\Events\Enums\ScheduleDisplay;
 use Modules\Festival\Content\ContentBlockType;
 use Modules\Festival\News\NewsItemKind;
-use Modules\Festival\News\NewsSectionLayout;
+use Modules\Management\Models\Organisation;
+use Modules\News\Models\NewsSection;
+use Modules\News\NewsTab\NewsSectionLayout;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -55,10 +56,15 @@ test('every content block type names its own schema, whose type is that block ty
     }
 });
 
-test('the configured news sections use known feeds and layouts', function () {
-    foreach (config('festival.news.sections') as $section) {
-        expect($section['feed'])->toBeInstanceOf(FestivalFeed::class)
-            ->and($section['layout'])->toBeInstanceOf(NewsSectionLayout::class)
-            ->and($section['limit'])->toBeInt()->toBeGreaterThan(0);
+test('the festival news sections use known layouts and feeds of the festival organisation', function () {
+    $sections = NewsSection::query()->ownedBy(Organisation::festival())->with('feeds')->get();
+
+    expect($sections)->not->toBeEmpty();
+
+    foreach ($sections as $section) {
+        expect($section->layout)->toBeInstanceOf(NewsSectionLayout::class)
+            ->and($section->item_limit)->toBeGreaterThan(0)->toBeLessThanOrEqual(NewsSection::MAX_ITEMS)
+            ->and($section->feeds)->not->toBeEmpty()
+            ->and($section->feeds->pluck('organisation_id')->unique()->all())->toBe([Organisation::festival()->id]);
     }
 });

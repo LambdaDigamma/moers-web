@@ -1,15 +1,12 @@
 <?php
 
-use App\Festival\FestivalFeed;
-use Modules\Festival\News\NewsSectionLayout;
-
 return [
     'current_collection' => env('FESTIVAL_CURRENT_COLLECTION', 'moers-festival-'.date('Y')),
 
     'news' => [
         /*
          * A feed whose posts get a festival page slug although it is none of the festival
-         * feeds (FestivalFeed). Older deployments set it to the news feed's id.
+         * organisation's feeds. Older deployments set it to the news feed's id.
          */
         'source_feed_id' => is_numeric(env('FESTIVAL_NEWS_FEED_ID')) ? (int) env('FESTIVAL_NEWS_FEED_ID') : null,
 
@@ -19,46 +16,6 @@ return [
         'page_slug_sections' => ['n', 'news', 'neuigkeiten'],
 
         'cache_seconds' => (int) env('FESTIVAL_NEWS_CACHE_SECONDS', 60),
-
-        /*
-         * The sections of the news tab, top to bottom. Each shows up to `limit` posts of its
-         * feed, newest first; `manual_order` puts the feed's manual order (publications.order)
-         * first. `title` is the feed name unless given here, as a string or per locale; null
-         * shows no title.
-         */
-        'sections' => [
-            [
-                'id' => 'featured',
-                'feed' => FestivalFeed::Featured,
-                'layout' => NewsSectionLayout::Hero,
-                'manual_order' => true,
-                'limit' => 6,
-                'title' => null,
-            ],
-            [
-                'id' => 'recaps',
-                'feed' => FestivalFeed::Recaps,
-                'layout' => NewsSectionLayout::Videos,
-                'limit' => 12,
-            ],
-            [
-                'id' => 'latest',
-                'feed' => FestivalFeed::News,
-                'layout' => NewsSectionLayout::List,
-                'limit' => 20,
-                'title' => ['de' => 'Neuigkeiten', 'en' => 'News'],
-            ],
-            [
-                'id' => 'instagram',
-                'feed' => FestivalFeed::Instagram,
-                'layout' => NewsSectionLayout::Grid,
-                'limit' => 18,
-                'link' => [
-                    'title' => '@moersfestival',
-                    'url' => 'https://www.instagram.com/moersfestival/',
-                ],
-            ],
-        ],
     ],
 
     /*

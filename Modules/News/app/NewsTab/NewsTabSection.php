@@ -1,11 +1,14 @@
 <?php
 
-namespace Modules\Festival\News;
+namespace Modules\News\NewsTab;
 
 use Illuminate\Support\Collection;
 use Modules\News\Models\Post;
 
-final readonly class NewsSection
+/**
+ * A section of the news tab as the apps receive it: filled with the posts it shows.
+ */
+final readonly class NewsTabSection
 {
     /**
      * @param  array{title: string, url: string}|null  $link

@@ -94,11 +94,8 @@ it('gives imported press posts and new press feeds to the city, also in a festiv
         ['key' => 'rheinische-post', 'name' => 'Rheinische Post', 'url' => 'https://example.test/rp.rss'],
         ['key' => 'nrz', 'name' => 'NRZ', 'url' => 'https://example.test/nrz.rss'],
     ]);
-    $festivalNewsFeed = Feed::factory()->create([
-        'identifier' => FestivalFeed::News->value,
-        'name' => ['de' => 'NRZ', 'en' => 'NRZ'],
-        'organisation_id' => Organisation::festival()->id,
-    ]);
+    $festivalNewsFeed = Feed::query()->byIdentifier(FestivalFeed::News->value)->sole();
+    $festivalNewsFeed->setTranslations('name', ['de' => 'NRZ', 'en' => 'NRZ'])->save();
     Http::fake([
         'https://example.test/rp.rss' => Http::response(rssFeedWith('rp-1', 'Neue Fahrradstation')),
         'https://example.test/nrz.rss' => Http::response(rssFeedWith('nrz-1', 'Neues aus Moers')),

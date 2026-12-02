@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Festival\News;
+namespace Modules\News\NewsTab;
 
 use App\Models\Media;
 use Modules\News\Models\Post;

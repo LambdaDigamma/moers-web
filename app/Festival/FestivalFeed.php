@@ -3,8 +3,9 @@
 namespace App\Festival;
 
 /**
- * The news feeds of the festival. Posts in any of them are festival news: they get a festival
- * page slug and appear in the festival apps.
+ * The news feeds the festival started with. The v1 endpoints still list festival news from
+ * exactly these; the v2 news tab and the festival page slugs use the feeds the festival
+ * organisation owns, and the Instagram importer writes into the Instagram feed.
  */
 enum FestivalFeed: string
 {

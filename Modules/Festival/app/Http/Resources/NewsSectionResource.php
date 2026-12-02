@@ -4,11 +4,11 @@ namespace Modules\Festival\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Modules\Festival\News\NewsSection;
+use Modules\News\NewsTab\NewsTabSection;
 use OpenApi\Attributes as OA;
 
 /**
- * @mixin NewsSection
+ * @mixin NewsTabSection
  */
 #[OA\Schema(
     schema: 'NewsSection',
