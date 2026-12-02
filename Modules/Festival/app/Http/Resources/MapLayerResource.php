@@ -14,7 +14,7 @@ use OpenApi\Attributes as OA;
     description: 'A layer of the festival ground map, as a GeoJSON FeatureCollection file. Clients draw the layers they know by key and skip the others.',
     required: ['key', 'url'],
     properties: [
-        new OA\Property(property: 'key', type: 'string', example: 'stages'),
+        new OA\Property(property: 'key', description: 'Which layer this is, such as `stages` or `toilets`.', type: 'string', example: 'stages'),
         new OA\Property(property: 'url', description: 'The GeoJSON file (`application/geo+json`).', type: 'string', format: 'uri'),
     ],
     type: 'object',

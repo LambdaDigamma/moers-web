@@ -16,7 +16,7 @@ use OpenApi\Attributes as OA;
     description: 'The news tab: sections that have posts, in display order.',
     required: ['sections'],
     properties: [
-        new OA\Property(property: 'sections', type: 'array', items: new OA\Items(ref: '#/components/schemas/NewsSection')),
+        new OA\Property(property: 'sections', description: 'The sections that have posts, in display order.', type: 'array', items: new OA\Items(ref: '#/components/schemas/NewsSection')),
     ],
     type: 'object',
 )]

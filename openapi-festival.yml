@@ -722,7 +722,7 @@ components:
         - url
       properties:
         key:
-          description: "The resource is the layer's key."
+          description: 'Which layer this is, such as `stages` or `toilets`.'
           type: string
           example: stages
         url:
@@ -749,7 +749,7 @@ components:
         - sections
       properties:
         sections:
-          description: 'The resource is the list of sections.'
+          description: 'The sections that have posts, in display order.'
           type: array
           items:
             $ref: '#/components/schemas/NewsSection'
