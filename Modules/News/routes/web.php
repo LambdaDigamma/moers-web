@@ -21,8 +21,8 @@ use Modules\News\Http\Controllers\PostController;
 Route::get('/news', [PostController::class, 'index'])->name('news.index');
 Route::get('/news/{anypost}', [PostController::class, 'show'])->name('news.show');
 
-Route::redirect('/posts', '/cms');
-Route::redirect('/feeds', '/cms');
+Route::redirect('/posts/{path?}', '/cms')->where('path', '.*');
+Route::redirect('/feeds/{path?}', '/cms')->where('path', '.*');
 
 CmsRoutes::forOrganisation(function () {
     Route::prefix('posts')->name('posts.')->controller(CmsPostController::class)->group(function () {

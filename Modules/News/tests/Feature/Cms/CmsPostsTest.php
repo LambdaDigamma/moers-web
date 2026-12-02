@@ -93,8 +93,16 @@ test('authors write and edit their own drafts, but leave publishing and other po
     put(route('cms.posts.update', [$this->organisation, $othersDraft->id]), ['title' => 'Fremd'])->assertForbidden();
     put(route('cms.posts.update', [$this->organisation, $published->id]), ['title' => 'Nachträglich'])->assertForbidden();
     post(route('cms.posts.publish', [$this->organisation, $draft->id]))->assertForbidden();
+    post(route('cms.posts.unpublish', [$this->organisation, $published->id]))->assertForbidden();
     post(route('cms.posts.archive', [$this->organisation, $draft->id]))->assertForbidden();
+    post(route('cms.posts.unarchive', [$this->organisation, $draft->id]))->assertForbidden();
 });
+
+test('the old post and feed pages lead to the CMS', function (string $path) {
+    actingAs($this->editor);
+
+    get($path)->assertRedirect('/cms');
+})->with(['/posts', '/posts/create', '/posts/5/edit', '/feeds', '/feeds/3/edit']);
 
 test('another organisation\'s post is not found', function () {
     $foreign = Post::factory()->notPublished()->create();

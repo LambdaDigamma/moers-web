@@ -37,7 +37,7 @@ class CmsPostController extends Controller
             ->withArchived()
             ->chronological()
             ->paginate(9)
-            ->through(fn (Post $post) => $this->postListItem($post, $request->user()))
+            ->through(fn (Post $post) => $this->postListItem($post->setRelation('organisation', $organisation), $request->user()))
             ->withQueryString();
 
         return inertia('cms/posts/index', [
