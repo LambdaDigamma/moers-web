@@ -1,6 +1,8 @@
 <?php
 
 use Modules\Events\Enums\ScheduleDisplay;
+use Modules\Festival\Content\ContentBlockType;
+use Modules\Festival\News\NewsItemKind;
 use Modules\Festival\News\NewsSectionLayout;
 use Symfony\Component\Yaml\Yaml;
 
@@ -26,12 +28,31 @@ test('documented enums match the values the API can send', function (array $docu
         festivalDocument()['components']['schemas']['NewsSection']['properties']['layout']['enum'],
         array_column(NewsSectionLayout::cases(), 'value'),
     ],
+    'news item kind' => fn () => [
+        festivalDocument()['components']['schemas']['NewsItem']['properties']['kind']['enum'],
+        array_column(NewsItemKind::cases(), 'value'),
+    ],
+    'content block types' => fn () => [
+        array_keys(festivalDocument()['components']['schemas']['ContentBlock']['discriminator']['mapping']),
+        array_column(ContentBlockType::cases(), 'value'),
+    ],
     'app config platform' => fn () => [
         collect(festivalDocument()['paths']['/v2/festival/app-config']['get']['parameters'])
             ->firstWhere('name', 'platform')['schema']['enum'],
         array_keys(config('festival.app_update')),
     ],
 ]);
+
+test('every content block type names its own schema, whose type is that block type', function () {
+    $schemas = festivalDocument()['components']['schemas'];
+
+    foreach ($schemas['ContentBlock']['discriminator']['mapping'] as $type => $reference) {
+        $schema = $schemas[basename($reference)];
+
+        expect($schema['properties']['type']['enum'])->toBe([$type])
+            ->and($schemas['ContentBlock']['oneOf'])->toContain(['$ref' => $reference]);
+    }
+});
 
 test('the configured news sections use known feeds and layouts', function () {
     foreach (config('festival.news.sections') as $section) {

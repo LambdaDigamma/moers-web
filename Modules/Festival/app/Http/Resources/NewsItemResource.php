@@ -5,6 +5,7 @@ namespace Modules\Festival\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
+use Modules\Festival\News\NewsItemKind;
 use Modules\News\Models\Post;
 use OpenApi\Attributes as OA;
 
@@ -40,17 +41,19 @@ class NewsItemResource extends JsonResource
         $title = trim((string) $this->title);
         $summary = trim((string) $this->summary);
 
+        $kind = match (true) {
+            $isInstagram => NewsItemKind::Instagram,
+            $video !== null => NewsItemKind::Video,
+            default => NewsItemKind::Article,
+        };
+
         if ($isInstagram && str_ends_with($title, '...')) {
             $title = Str::of($title)->beforeLast('...')->append('…')->toString();
         }
 
         return [
             'id' => $this->id,
-            'kind' => match (true) {
-                $isInstagram => 'instagram',
-                $video !== null => 'video',
-                default => 'article',
-            },
+            'kind' => $kind->value,
             'title' => $title,
             'summary' => $summary === '' ? null : $summary,
             'published_at' => $this->published_at?->toIso8601ZuluString(),
