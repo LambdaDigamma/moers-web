@@ -3,10 +3,8 @@
 namespace Modules\Festival\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Contracts\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
-use Modules\Events\Models\LivestreamSchedule;
 use App\Festival\FestivalEdition;
+use App\Festival\FestivalLivestream;
 use Modules\Festival\Http\Resources\StreamResource;
 use OpenApi\Attributes as OA;
 
@@ -25,17 +23,13 @@ class StreamController extends Controller
     )]
     public function show(): StreamResource
     {
-        $edition = FestivalEdition::current();
-        $schedule = LivestreamSchedule::query()
-            ->where(fn (Builder $query) => $query->where('end_date', '>=', now())->orWhere('start_date', '>=', now()))
-            ->orderBy('start_date')
-            ->first();
-        $configuredStart = config('festival.stream.start_date');
+        $livestream = FestivalLivestream::currentOrNext();
+        $schedule = $livestream->schedule;
 
         return new StreamResource(
             url: config('festival.stream.url') ?: null,
-            startsAt: $schedule?->start_date ?? (is_string($configuredStart) && $configuredStart !== '' ? Carbon::parse($configuredStart) : null),
-            eventIds: $schedule === null ? [] : $edition->events()
+            startsAt: $livestream->startsAt(),
+            eventIds: $schedule === null ? [] : FestivalEdition::current()->events()
                 ->whereIn('id', $schedule->events()->select('events.id'))
                 ->chronological()
                 ->pluck('id')

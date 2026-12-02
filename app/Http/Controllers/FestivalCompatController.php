@@ -8,14 +8,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Carbon;
 use Modules\Events\Models\Event;
-use Modules\Events\Models\LivestreamSchedule;
 use Modules\Locations\Models\Location;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use App\Festival\FestivalEdition;
 use App\Festival\FestivalFeed;
+use App\Festival\FestivalLivestream;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 use OpenApi\Attributes as OA;
@@ -409,29 +408,15 @@ class FestivalCompatController extends Controller
     )]
     public function streamIndex(): JsonResponse
     {
-        $schedule = LivestreamSchedule::query()
-            ->with([
-                'events' => fn (Relation $query) => FestivalEdition::current()->constrainEvents($query)
-                    ->with(['place.media', 'media'])
-                    ->chronological(),
-            ])
-            ->where(function (Builder $query) {
-                $query
-                    ->where('end_date', '>=', now())
-                    ->orWhere('start_date', '>=', now());
-            })
-            ->orderBy('start_date')
-            ->first();
-
-        $configuredStartDate = config('festival.stream.start_date');
-        $startDate = $schedule?->start_date;
-
-        if ($startDate === null && is_string($configuredStartDate) && $configuredStartDate !== '') {
-            $startDate = Carbon::parse($configuredStartDate);
-        }
+        $livestream = FestivalLivestream::currentOrNext([
+            'events' => fn (Relation $query) => FestivalEdition::current()->constrainEvents($query)
+                ->with(['place.media', 'media'])
+                ->chronological(),
+        ]);
+        $schedule = $livestream->schedule;
 
         return response()->json([
-            'start_date' => $startDate,
+            'start_date' => $livestream->startsAt(),
             'url' => config('festival.stream.url'),
             'failure_title' => config('festival.stream.failure_title'),
             'failure_description' => config('festival.stream.failure_description'),
