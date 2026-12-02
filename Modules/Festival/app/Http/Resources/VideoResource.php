@@ -41,7 +41,7 @@ class VideoResource extends JsonResource
 
         $poster = $post->getFirstMedia(Post::VIDEO_POSTER_COLLECTION) ?? $post->getFirstMedia(Post::HEADER_COLLECTION);
 
-        return new self($video, $poster === null ? null : (ImageResource::urlFor($poster) ?: null));
+        return new self($video, $poster === null ? null : ImageResource::urlFor($poster));
     }
 
     /**

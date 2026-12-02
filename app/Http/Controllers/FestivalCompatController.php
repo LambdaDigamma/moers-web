@@ -318,18 +318,9 @@ class FestivalCompatController extends Controller
     )]
     public function feedShow(string|int $id): JsonResource
     {
-        return new JsonResource(
-            Feed::query()
-                ->byIdOrIdentifier($id)
-                ->with([
-                    'posts' => fn ($query) => $query
-                        ->with(['media'])
-                        ->reorder()
-                        ->newestFirst()
-                        ->orderByPivot('order')
-                        ->jsonPaginate(...$this->feedPostsPagination()),
-                ])->firstOrFail()
-        );
+        $feed = Feed::query()->byIdOrIdentifier($id)->firstOrFail();
+
+        return new JsonResource($feed->setRelation('posts', $this->feedPostsPage($feed)->getCollection()));
     }
 
     #[OA\Get(
@@ -349,17 +340,20 @@ class FestivalCompatController extends Controller
     )]
     public function feedPostsIndex(string|int $id): ResourceCollection
     {
-        return new ResourceCollection(
-            Feed::query()
-                ->byIdOrIdentifier($id)
-                ->firstOrFail()
-                ->posts()
-                ->with(['media'])
-                ->reorder()
-                ->newestFirst()
-                ->orderByPivot('order')
-                ->jsonPaginate(...$this->feedPostsPagination())
-        );
+        return new ResourceCollection($this->feedPostsPage(Feed::query()->byIdOrIdentifier($id)->firstOrFail()));
+    }
+
+    /**
+     * The requested page of a feed's posts, newest first, then in the feed's manual order.
+     */
+    private function feedPostsPage(Feed $feed): LengthAwarePaginator
+    {
+        return $feed->posts()
+            ->with(['media'])
+            ->reorder()
+            ->newestFirst()
+            ->orderByPivot('order')
+            ->jsonPaginate(...$this->feedPostsPagination());
     }
 
     #[OA\Get(
