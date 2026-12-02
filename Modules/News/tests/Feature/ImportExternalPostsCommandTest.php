@@ -26,56 +26,83 @@ it('imports external rss posts and updates existing entries', function () {
 
     $feedsBefore = Feed::query()->count();
 
+    $rheinischePostFeed = <<<'XML'
+        <rss version="2.0">
+            <channel>
+                <title>Rheinische Post</title>
+                <item>
+                    <title>Moers bekommt neue Fahrradstation</title>
+                    <link>https://rp.example.test/fahrradstation</link>
+                    <guid>rp-1</guid>
+                    <description><![CDATA[<p>Die neue Station startet im April.</p>]]></description>
+                    <pubDate>Mon, 10 Mar 2025 08:00:00 +0100</pubDate>
+                </item>
+                <item>
+                    <title>Neues Kulturprojekt startet</title>
+                    <link>https://rp.example.test/kulturprojekt</link>
+                    <guid>rp-2</guid>
+                    <description><![CDATA[<p>Das Projekt wird im Sommer eröffnet.</p>]]></description>
+                    <pubDate>Mon, 10 Mar 2025 12:00:00 +0100</pubDate>
+                </item>
+            </channel>
+        </rss>
+        XML;
+
+    $updatedRheinischePostFeed = <<<'XML'
+        <rss version="2.0">
+            <channel>
+                <title>Rheinische Post</title>
+                <item>
+                    <title>Moers bekommt neue Fahrradstation</title>
+                    <link>https://rp.example.test/fahrradstation</link>
+                    <guid>rp-1</guid>
+                    <description><![CDATA[<p>Die Station startet bereits im März.</p>]]></description>
+                    <pubDate>Mon, 10 Mar 2025 08:00:00 +0100</pubDate>
+                </item>
+            </channel>
+        </rss>
+        XML;
+
+    $lokalkompassFeed = <<<'XML'
+        <rss version="2.0">
+            <channel>
+                <title>Lokalkompass</title>
+                <item>
+                    <title>Stadtteilfest in Repelen geplant</title>
+                    <link>https://lokalkompass.example.test/stadtteilfest</link>
+                    <guid>lk-1</guid>
+                    <description><![CDATA[<div>Das Fest findet am Wochenende statt.</div>]]></description>
+                    <pubDate>Tue, 11 Mar 2025 09:30:00 +0100</pubDate>
+                </item>
+            </channel>
+        </rss>
+        XML;
+
+    $nrzFeed = <<<'XML'
+        <rss version="2.0">
+            <channel>
+                <title>NRZ</title>
+                <item>
+                    <title>Neuer Spielplatz eröffnet</title>
+                    <link>https://nrz.example.test/spielplatz</link>
+                    <guid>nrz-1</guid>
+                    <description><![CDATA[<p>Ein neuer Treffpunkt für Familien.</p>]]></description>
+                    <pubDate>Wed, 12 Mar 2025 11:00:00 +0100</pubDate>
+                </item>
+            </channel>
+        </rss>
+        XML;
+
     Http::fake([
-        'https://example.test/rp.rss' => Http::response(<<<'XML'
-            <rss version="2.0">
-                <channel>
-                    <title>Rheinische Post</title>
-                    <item>
-                        <title>Moers bekommt neue Fahrradstation</title>
-                        <link>https://rp.example.test/fahrradstation</link>
-                        <guid>rp-1</guid>
-                        <description><![CDATA[<p>Die neue Station startet im April.</p>]]></description>
-                        <pubDate>Mon, 10 Mar 2025 08:00:00 +0100</pubDate>
-                    </item>
-                    <item>
-                        <title>Neues Kulturprojekt startet</title>
-                        <link>https://rp.example.test/kulturprojekt</link>
-                        <guid>rp-2</guid>
-                        <description><![CDATA[<p>Das Projekt wird im Sommer eröffnet.</p>]]></description>
-                        <pubDate>Mon, 10 Mar 2025 12:00:00 +0100</pubDate>
-                    </item>
-                </channel>
-            </rss>
-            XML),
-        'https://example.test/lokalkompass.rss' => Http::response(<<<'XML'
-            <rss version="2.0">
-                <channel>
-                    <title>Lokalkompass</title>
-                    <item>
-                        <title>Stadtteilfest in Repelen geplant</title>
-                        <link>https://lokalkompass.example.test/stadtteilfest</link>
-                        <guid>lk-1</guid>
-                        <description><![CDATA[<div>Das Fest findet am Wochenende statt.</div>]]></description>
-                        <pubDate>Tue, 11 Mar 2025 09:30:00 +0100</pubDate>
-                    </item>
-                </channel>
-            </rss>
-            XML),
-        'https://example.test/nrz.rss' => Http::response(<<<'XML'
-            <rss version="2.0">
-                <channel>
-                    <title>NRZ</title>
-                    <item>
-                        <title>Neuer Spielplatz eröffnet</title>
-                        <link>https://nrz.example.test/spielplatz</link>
-                        <guid>nrz-1</guid>
-                        <description><![CDATA[<p>Ein neuer Treffpunkt für Familien.</p>]]></description>
-                        <pubDate>Wed, 12 Mar 2025 11:00:00 +0100</pubDate>
-                    </item>
-                </channel>
-            </rss>
-            XML, 404),
+        'https://example.test/rp.rss' => Http::sequence()
+            ->push($rheinischePostFeed)
+            ->push($updatedRheinischePostFeed),
+        'https://example.test/lokalkompass.rss' => Http::sequence()
+            ->push($lokalkompassFeed)
+            ->push('<rss version="2.0"><channel><title>Lokalkompass</title></channel></rss>'),
+        'https://example.test/nrz.rss' => Http::sequence()
+            ->push($nrzFeed, 404)
+            ->push('<rss version="2.0"><channel><title>NRZ</title></channel></rss>'),
     ]);
 
     $this->artisan('posts:import-external')
@@ -93,25 +120,6 @@ it('imports external rss posts and updates existing entries', function () {
         ->and($post->published_at?->toIso8601String())->not->toBeNull()
         ->and($post->extras?->get('rss_source_key'))->toBe('rheinische-post')
         ->and($post->feeds->pluck('name')->all())->toBe(['Rheinische Post']);
-
-    Http::fake([
-        'https://example.test/rp.rss' => Http::response(<<<'XML'
-            <rss version="2.0">
-                <channel>
-                    <title>Rheinische Post</title>
-                    <item>
-                        <title>Moers bekommt neue Fahrradstation</title>
-                        <link>https://rp.example.test/fahrradstation</link>
-                        <guid>rp-1</guid>
-                        <description><![CDATA[<p>Die Station startet bereits im März.</p>]]></description>
-                        <pubDate>Mon, 10 Mar 2025 08:00:00 +0100</pubDate>
-                    </item>
-                </channel>
-            </rss>
-            XML),
-        'https://example.test/lokalkompass.rss' => Http::response('<rss version="2.0"><channel><title>Lokalkompass</title></channel></rss>'),
-        'https://example.test/nrz.rss' => Http::response('<rss version="2.0"><channel><title>NRZ</title></channel></rss>'),
-    ]);
 
     $this->artisan('posts:import-external')->assertExitCode(0);
 
