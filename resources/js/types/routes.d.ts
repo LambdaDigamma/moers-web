@@ -659,6 +659,14 @@ declare module 'ziggy-js' {
             "name": "path",
             "required": true
         }
+    ],
+    "cms.index": [],
+    "cms.dashboard": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
     ]
 }
 }
