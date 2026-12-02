@@ -475,7 +475,7 @@ components:
         - text
       properties:
         type:
-          description: "Turns the body of a page into the typed blocks the apps render: `text` (a ProseMirror\ndocument), `image`, `gallery`, `video`, `quote` and `link`.\n\nThe post editor places typed nodes (PostContentNode) at the top level of a text; each\nbecomes a block of its own and splits the text around it. Block quotes of older texts become\n`quote` blocks the same way, so a text block never holds one.\n\nLink and video blocks always carry http(s) URLs. A link mark in a text may also write an\ne-mail or call a phone number (`mailto:`, `tel:`); marks with other targets are removed and\ntheir text stays."
+          description: 'Always `text`.'
           type: string
           enum:
             - text
@@ -962,7 +962,7 @@ components:
               - supported_versions
             properties:
               message:
-                description: "Parameters, headers, responses and schemas every API document shares. Scanned by each\ndocument in config/l5-swagger.php; the class itself is never used."
+                description: 'Why the version was rejected.'
                 type: string
                 example: 'Unknown API version [1999-01-01].'
               supported_versions:

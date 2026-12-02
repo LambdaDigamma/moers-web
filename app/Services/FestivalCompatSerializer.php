@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
+use App\Festival\FestivalEdition;
 use App\Models\Page;
 use Modules\Events\Enums\ScheduleDisplay;
 use Modules\Events\Models\Event;
 use Modules\Locations\Models\Location;
-use App\Festival\FestivalEdition;
 use OpenApi\Attributes as OA;
 use stdClass;
 
@@ -16,9 +16,10 @@ use stdClass;
  */
 #[OA\Schema(
     schema: 'FestivalMedia',
+    description: 'A media library item as stored; a model dump, so further properties may appear.',
     required: ['id', 'uuid', 'collection_name', 'file_name', 'mime_type', 'full_url'],
     properties: [
-        new OA\Property(property: 'id', type: 'integer'),
+        new OA\Property(property: 'id', description: 'The media library ID.', type: 'integer'),
         new OA\Property(property: 'model_type', type: 'string'),
         new OA\Property(property: 'model_id', type: 'integer'),
         new OA\Property(property: 'uuid', type: 'string'),

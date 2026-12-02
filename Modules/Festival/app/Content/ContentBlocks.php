@@ -56,7 +56,7 @@ use OpenApi\Attributes as OA;
     schema: 'TextBlock',
     required: ['type', 'text'],
     properties: [
-        new OA\Property(property: 'type', type: 'string', enum: ['text']),
+        new OA\Property(property: 'type', description: 'Always `text`.', type: 'string', enum: ['text']),
         new OA\Property(property: 'text', ref: '#/components/schemas/RichTextNode', description: 'A ProseMirror document (`type: doc`).'),
     ],
     type: 'object',
@@ -465,7 +465,7 @@ final class ContentBlocks
      */
     private function isWebUrl(?string $url): bool
     {
-        return $this->hasScheme($url, self::WEB_URL_SCHEMES);
+        return $this->hasScheme($url, self::WEB_URL_SCHEMES) && is_string(parse_url($url, PHP_URL_HOST));
     }
 
     /**

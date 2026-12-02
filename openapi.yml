@@ -2565,6 +2565,7 @@ components:
           format: date-time
       type: object
     FestivalMedia:
+      description: 'A media library item as stored; a model dump, so further properties may appear.'
       required:
         - id
         - uuid
@@ -2574,7 +2575,7 @@ components:
         - full_url
       properties:
         id:
-          description: "Serializes models into the legacy payloads of the moers festival app. The OpenAPI schemas\nbelow describe those payloads; they are model dumps, so further properties may appear."
+          description: 'The media library ID.'
           type: integer
         model_type:
           type: string
@@ -3300,7 +3301,7 @@ components:
               - supported_versions
             properties:
               message:
-                description: "Parameters, headers, responses and schemas every API document shares. Scanned by each\ndocument in config/l5-swagger.php; the class itself is never used."
+                description: 'Why the version was rejected.'
                 type: string
                 example: 'Unknown API version [1999-01-01].'
               supported_versions:

@@ -38,7 +38,7 @@ use OpenApi\Attributes as OA;
             content: new OA\JsonContent(
                 required: ['message', 'supported_versions'],
                 properties: [
-                    new OA\Property(property: 'message', type: 'string', example: 'Unknown API version [1999-01-01].'),
+                    new OA\Property(property: 'message', description: 'Why the version was rejected.', type: 'string', example: 'Unknown API version [1999-01-01].'),
                     new OA\Property(property: 'supported_versions', type: 'array', items: new OA\Items(type: 'string', format: 'date')),
                 ],
             ),
