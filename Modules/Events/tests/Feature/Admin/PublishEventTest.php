@@ -8,7 +8,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
 test('unpublished event can be published now', function () {
-    actingAs(UserFactory::new()->create());
+    actingAs(UserFactory::new()->admin()->create());
     $event = Event::factory()->create();
     expect($event->published_at)->toBeNull();
 
@@ -17,7 +17,7 @@ test('unpublished event can be published now', function () {
 });
 
 test('unpublished event can be published at specific time', function () {
-    actingAs(UserFactory::new()->create());
+    actingAs(UserFactory::new()->admin()->create());
     $event = Event::factory()->create();
     expect($event->published_at)->toBeNull();
 
@@ -31,7 +31,7 @@ test('unpublished event can be published at specific time', function () {
 });
 
 test('published event can be unpublished', function () {
-    actingAs(UserFactory::new()->create());
+    actingAs(UserFactory::new()->admin()->create());
     $event = Event::factory()->published()->create();
     expect($event->published_at)->not->toBeNull();
 

@@ -6,9 +6,9 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePlaceEvent extends FormRequest
 {
-    public function authorize(): true
+    public function authorize(): bool
     {
-        return true;
+        return $this->user()?->isAdmin() ?? false;
     }
 
     public function rules(): array
