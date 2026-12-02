@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Modules\Events\Models\Event;
 use Modules\Locations\Models\Location;
+use Modules\Management\Models\Organisation;
 
 /**
  * One year of the moers festival. Its events carry the edition's collection name in
@@ -65,7 +66,8 @@ final readonly class FestivalEdition
     }
 
     /**
-     * Limits an event query or relation to the imported events of the edition.
+     * Limits an event query or relation to the imported events of the edition, which belong to
+     * the festival organisation (config cms.festival_organisation).
      *
      * @template TQuery of Builder|Relation
      *
@@ -76,6 +78,10 @@ final readonly class FestivalEdition
     {
         return $query
             ->where('extras->collection', $this->collection)
-            ->whereNotNull('extras->external_id');
+            ->whereNotNull('extras->external_id')
+            ->whereIn(
+                $query->qualifyColumn('organisation_id'),
+                Organisation::query()->select('id')->where('slug', config('cms.festival_organisation')),
+            );
     }
 }

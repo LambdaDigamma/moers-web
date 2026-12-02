@@ -6,6 +6,7 @@ use App\Traits\SerializeTranslations;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Management\Models\Concerns\BelongsToOrganisation;
 use Modules\Multimedia\Database\Factories\RadioBroadcastFactory;
 use OpenApi\Attributes as OA;
 
@@ -28,12 +29,13 @@ use OpenApi\Attributes as OA;
 )]
 class RadioBroadcast extends Model
 {
+    use BelongsToOrganisation;
     use HasFactory;
     use SerializeTranslations;
 
     public array $translatable = ['title', 'description'];
 
-    public $fillable = ['title', 'description', 'starts_at', 'ends_at', 'uid', 'url', 'attach'];
+    public $fillable = ['title', 'description', 'starts_at', 'ends_at', 'uid', 'url', 'attach', 'organisation_id'];
 
     protected $casts = [
         'starts_at' => 'datetime',

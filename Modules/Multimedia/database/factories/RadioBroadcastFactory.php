@@ -4,6 +4,7 @@ namespace Modules\Multimedia\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
+use Modules\Management\Models\Organisation;
 use Modules\Multimedia\Models\RadioBroadcast;
 
 class RadioBroadcastFactory extends Factory
@@ -13,6 +14,7 @@ class RadioBroadcastFactory extends Factory
     public function definition(): array
     {
         return [
+            'organisation_id' => Organisation::factory(),
             'title' => fake()->sentence(4, true),
             'description' => fake()->text(200),
             'uid' => fake()->uuid(),

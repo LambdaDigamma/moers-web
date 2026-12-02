@@ -27,6 +27,7 @@ class OrganisationController extends Controller
         ];
 
         $organisations = Organisation::query()
+            ->listed()
             ->filter($filters)
             ->orderBy('name')
             ->paginate(12)

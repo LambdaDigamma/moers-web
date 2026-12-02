@@ -69,7 +69,8 @@ class LoadMoersEvent implements ShouldQueue
     }
 
     /**
-     * Update or create the event.
+     * Update or create the event. Its organisation is the resolved organiser; a new event
+     * without one belongs to the city organisation, and an existing event keeps its organisation.
      */
     private function updateOrCreateEvent(Item $data, ?Organisation $organisation): Event
     {
@@ -88,10 +89,12 @@ class LoadMoersEvent implements ShouldQueue
             $attributes['organisation_id'] = $organisation->id;
         }
 
-        return Event::updateOrCreate(
-            ['extras->unid' => $data->id],
-            $attributes,
-        );
+        $event = Event::query()->firstOrNew(['extras->unid' => $data->id]);
+        $event->fill($attributes);
+        $event->organisation_id ??= Organisation::city()->id;
+        $event->save();
+
+        return $event;
     }
 
     /**

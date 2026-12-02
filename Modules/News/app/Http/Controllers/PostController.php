@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Response;
+use Modules\Management\Models\Organisation;
 use Modules\News\Actions\SyncPostPageContent;
 use Modules\News\Http\Requests\StorePostRequest;
 use Modules\News\Http\Requests\UpdatePostRequest;
@@ -71,6 +72,8 @@ class PostController extends Controller
         $post = DB::transaction(function () use ($request, $syncPostPageContent): Post {
             $post = new Post;
             $this->fillPost($post, $request->validated());
+            $post->organisation_id = $this->ownerOfNewPost($request->validated('feed_ids', []))->id;
+            $post->created_by = $request->user()?->id;
             $post->save();
 
             $this->syncHeaderMedia($post, $request);
@@ -84,6 +87,25 @@ class PostController extends Controller
         return redirect()
             ->route('posts.edit', $post)
             ->with('success', 'Der Post wurde erstellt.');
+    }
+
+    /**
+     * A post in one of the festival organisation's feeds belongs to the festival, any other post
+     * to the city organisation.
+     *
+     * @param  array<int, int|string>  $feedIds
+     */
+    private function ownerOfNewPost(array $feedIds): Organisation
+    {
+        $festival = Organisation::festival();
+
+        $isFestivalPost = Feed::query()
+            ->withTrashed()
+            ->whereIn('id', $feedIds)
+            ->ownedBy($festival)
+            ->exists();
+
+        return $isFestivalPost ? $festival : Organisation::city();
     }
 
     public function edit(Post $anypost): Response

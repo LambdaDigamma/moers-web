@@ -4,6 +4,7 @@ namespace Modules\News\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Modules\Management\Models\Organisation;
 use Modules\News\Models\Post;
 use XMLParser;
 
@@ -27,7 +28,9 @@ class ImportAdolfinumNews extends Command
 
         $items = collect($data['items'])->recursive();
 
-        $items->each(function ($item, $key) {
+        $city = Organisation::city();
+
+        $items->each(function ($item, $key) use ($city) {
             Post::query()
                 ->withNotPublished()
                 ->updateOrCreate([
@@ -36,6 +39,7 @@ class ImportAdolfinumNews extends Command
                     'title' => $item->get('title'),
                     'external_href' => $item->get('link'),
                     'published_at' => Carbon::parse($item->get('pubDate')),
+                    'organisation_id' => $city->id,
                 ]);
         });
 

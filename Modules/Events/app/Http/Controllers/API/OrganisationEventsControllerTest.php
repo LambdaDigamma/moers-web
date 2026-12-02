@@ -8,13 +8,9 @@ use function Pest\Laravel\getJson;
 
 it('returns organisation events', function () {
 
-    expect(Organisation::query()->where('slug', 'moers-festival')->first())->toBeNull();
-
     (new CreateMoersFestivalCollectionEvent)->execute(2023);
 
-    $moersFestival = Organisation::query()->where('slug', 'moers-festival')->first();
-
-    expect($moersFestival)->not->toBeNull();
+    $moersFestival = Organisation::query()->where('slug', 'moers-festival')->sole();
 
     getJson("/api/v1/organisations/$moersFestival->slug/events")
         ->assertStatus(200)

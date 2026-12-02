@@ -142,7 +142,7 @@ class Event extends Data
     public static function fromModel(EventModel $event, bool $includeRelations = true): self
     {
         $place = $event->place;
-        $organisation = $event->organisation;
+        $organisation = $event->organiser();
         $description = is_string($event->description) ? trim($event->description) : null;
 
         if ($description) {

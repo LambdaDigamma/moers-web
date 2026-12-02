@@ -137,7 +137,7 @@ it('imports structured Moers venue content category and organizer data', functio
     (new LoadMoersEvent($eventHref))->handle();
 
     $event = Event::query()->firstOrFail();
-    $organisation = Organisation::query()->sole();
+    $organisation = organisationsBesidesContentOwners()->sole();
 
     expect($event->name)->toBe('Trödelmarkt Repelen')
         ->and($event->organisation_id)->toBe($organisation->id)
@@ -238,7 +238,7 @@ it('fuzzy matches Moers organizers to existing organisations before creating new
     $event = Event::query()->sole();
     $organisation->refresh();
 
-    expect(Organisation::query()->count())->toBe(1)
+    expect(organisationsBesidesContentOwners()->count())->toBe(1)
         ->and($event->organisation_id)->toBe($organisation->id)
         ->and($organisation->description)->toBe('Curated organisation description')
         ->and($organisation->external_source)->toBe('moers:media.company')
@@ -371,6 +371,7 @@ it('uses a text with media content image as header image when the teaser image i
     $media = $event->getFirstMedia(Event::HEADER_MEDIA_COLLECTION);
 
     expect($event->description)->toBe('Unter dem Motto „Wer wird Meistereule 2026?“ treffen sich alle zum Eulenschießen.')
+        ->and($event->organisation->is(Organisation::city()))->toBeTrue()
         ->and($media)->not->toBeNull()
         ->and($media->file_name)->toBe('eulenschiessen.jpg')
         ->and($media->getCustomProperty('alt'))->toBe('Eine Person, die eine Eule aus Holz bemalt.');
@@ -486,7 +487,7 @@ it('keeps existing structured Moers event data when related resources fail', fun
     $event->refresh();
 
     expect(Event::query()->count())->toBe(1)
-        ->and(Organisation::query()->count())->toBe(1)
+        ->and(organisationsBesidesContentOwners()->count())->toBe(1)
         ->and($event->organisation_id)->toBe($organisationId)
         ->and($event->category)->toBe('Maerkte')
         ->and($event->extras->get('location'))->toBe('Markt 1-3, 47445 Moers')

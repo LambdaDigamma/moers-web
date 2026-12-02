@@ -25,7 +25,7 @@ class RubbishController extends Controller
                     }
                 });
             })
-            ->orderBy('name')
+            ->orderBy('name')->orderBy('id')
             ->paginate(50)
             ->withQueryString();
 

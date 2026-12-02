@@ -3,9 +3,8 @@
 namespace Modules\Management\Console;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Str;
 use Modules\Events\Models\Event;
-use Modules\Management\Models\Organisation;
+use Modules\Management\Actions\ResolveImportedOrganisation;
 
 class ExtractOrganisers extends Command
 {
@@ -22,7 +21,7 @@ class ExtractOrganisers extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(ResolveImportedOrganisation $resolveOrganisation): int
     {
         $threshold = (int) $this->option('threshold');
         $dryRun = (bool) $this->option('dry-run');
@@ -55,23 +54,17 @@ class ExtractOrganisers extends Command
                 continue;
             }
 
-            $organisation = $this->findExistingOrganisation($organizerName, $threshold);
+            $organisation = $resolveOrganisation->find(name: $organizerName, threshold: $threshold);
 
             if (! $organisation) {
                 if ($dryRun) {
                     $this->comment("Would create new organisation: {$organizerName}");
                 } else {
-                    $organisation = Organisation::create([
-                        'name' => $organizerName,
-                        'slug' => Str::slug($organizerName),
-                        'description' => $organizerName, // Placeholder description
-                    ]);
+                    $organisation = $resolveOrganisation->handle(name: $organizerName, threshold: $threshold);
                     $createdCount++;
                 }
-            } else {
-                if ($dryRun) {
-                    $this->line("Matched existing organisation: {$organisation->name} (for '{$organizerName}')");
-                }
+            } elseif ($dryRun) {
+                $this->line("Matched existing organisation: {$organisation->name} (for '{$organizerName}')");
             }
 
             if ($organisation) {
@@ -98,29 +91,5 @@ class ExtractOrganisers extends Command
         );
 
         return 0;
-    }
-
-    protected function findExistingOrganisation(string $name, int $threshold): ?Organisation
-    {
-        // 1. Exact match (case insensitive)
-        $exact = Organisation::where('name', 'ilike', $name)->first();
-        if ($exact) {
-            return $exact;
-        }
-
-        // 2. Fuzzy match
-        $organisations = Organisation::all();
-        $bestMatch = null;
-        $bestScore = 0;
-
-        foreach ($organisations as $org) {
-            similar_text(Str::lower($name), Str::lower($org->name), $percent);
-            if ($percent > $bestScore && $percent >= $threshold) {
-                $bestScore = $percent;
-                $bestMatch = $org;
-            }
-        }
-
-        return $bestMatch;
     }
 }

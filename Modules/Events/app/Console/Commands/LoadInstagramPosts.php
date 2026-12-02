@@ -7,6 +7,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Modules\Management\Models\Organisation;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 use SimpleXMLElement;
@@ -34,6 +35,8 @@ class LoadInstagramPosts extends Command
     public function handle(): int
     {
         $url = 'https://rss.app/feeds/qDjhcNf7L0QSXvOY.xml';
+
+        $festival = Organisation::festival();
 
         $this->info('Fetching Instagram RSS feed...');
 
@@ -67,6 +70,7 @@ class LoadInstagramPosts extends Command
                         'en' => 'Instagram',
                         'de' => 'Instagram',
                     ],
+                    'organisation_id' => $festival->id,
                 ]);
             }
 
@@ -97,6 +101,7 @@ class LoadInstagramPosts extends Command
                 if (! $post) {
                     $post = new Post;
                     $post->forceFill([
+                        'organisation_id' => $festival->id,
                         'title' => $title,
                         'external_href' => $link,
                         'published_at' => $publishedAt,

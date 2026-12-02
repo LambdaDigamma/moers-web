@@ -4,6 +4,7 @@ namespace Modules\Parking\Database\Factories;
 
 // use Grimzy\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\Management\Models\Organisation;
 use Modules\Parking\Models\ParkingArea;
 
 class ParkingAreaFactory extends Factory
@@ -15,6 +16,7 @@ class ParkingAreaFactory extends Factory
         $name = fake()->streetName();
 
         return [
+            'organisation_id' => Organisation::factory(),
             'name' => $name,
             'slug' => ParkingArea::createSlug($name),
         ];

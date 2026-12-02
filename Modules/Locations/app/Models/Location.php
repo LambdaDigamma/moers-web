@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Events\Models\Event;
 use Modules\Locations\Database\factories\LocationFactory;
+use Modules\Management\Models\Concerns\BelongsToOrganisation;
 use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -49,6 +50,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 )]
 class Location extends Model implements HasMedia
 {
+    use BelongsToOrganisation;
     use HasFactory;
     use InteractsWithMedia;
     use RegistersPhoneConversion;

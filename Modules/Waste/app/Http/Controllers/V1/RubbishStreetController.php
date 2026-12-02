@@ -37,7 +37,7 @@ class RubbishStreetController extends Controller
                         }
                     });
                 })
-                ->orderBy('name')
+                ->orderBy('name')->orderBy('id')
                 ->get();
         } else {
             $data = RubbishStreet::query()
@@ -49,7 +49,7 @@ class RubbishStreetController extends Controller
                         }
                     });
                 })
-                ->orderBy('name')
+                ->orderBy('name')->orderBy('id')
                 ->get();
         }
 

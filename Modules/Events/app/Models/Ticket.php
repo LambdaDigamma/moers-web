@@ -9,11 +9,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use LaravelArchivable\Archivable;
 use LaravelPublishable\Publishable;
 use Modules\Events\Database\Factories\TicketFactory;
+use Modules\Management\Models\Concerns\BelongsToOrganisation;
 use Spatie\Translatable\HasTranslations;
 
 class Ticket extends Model
 {
     use Archivable;
+    use BelongsToOrganisation;
     use HasFactory;
     use HasTranslations;
     use Publishable;
@@ -29,6 +31,7 @@ class Ticket extends Model
         'url',
         'is_active',
         'extras',
+        'organisation_id',
     ];
 
     protected static function newFactory(): TicketFactory

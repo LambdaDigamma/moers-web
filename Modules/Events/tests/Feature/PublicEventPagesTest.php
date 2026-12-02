@@ -88,10 +88,7 @@ it('prefers the event title in the current locale', function (string $locale, st
 it('shows filtered public events with available filter options', function () {
     travelTo(Carbon::parse('2026-03-08 10:00:00'));
 
-    $organisation = Organisation::factory()->create([
-        'name' => 'Moers Festival',
-        'slug' => 'moers-festival',
-    ]);
+    $organisation = tap(Organisation::festival())->update(['name' => 'Moers Festival']);
 
     $location = Location::factory()->create([
         'name' => 'Festivalhalle',
@@ -143,10 +140,7 @@ it('shows filtered public events with available filter options', function () {
 });
 
 it('shows a public event detail page with real metadata', function () {
-    $organisation = Organisation::factory()->create([
-        'name' => 'Moers Festival',
-        'slug' => 'moers-festival',
-    ]);
+    $organisation = tap(Organisation::festival())->update(['name' => 'Moers Festival']);
 
     $location = Location::factory()->create([
         'name' => 'Festivalhalle',

@@ -7,9 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Events\Database\Factories\LivestreamScheduleFactory;
+use Modules\Management\Models\Concerns\BelongsToOrganisation;
 
 class LivestreamSchedule extends Model
 {
+    use BelongsToOrganisation;
     use HasFactory;
 
     protected $guarded = ['*', 'id'];

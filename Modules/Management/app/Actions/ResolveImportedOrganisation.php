@@ -2,6 +2,7 @@
 
 namespace Modules\Management\Actions;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Modules\Management\Models\Organisation;
 
@@ -27,7 +28,7 @@ class ResolveImportedOrganisation
         $matchedByExternalId = $organisation !== null;
 
         if (! $organisation) {
-            $organisation = $this->findExistingOrganisation(
+            $organisation = $this->find(
                 name: $name,
                 threshold: $threshold,
             );
@@ -79,10 +80,13 @@ class ResolveImportedOrganisation
             ->first();
     }
 
-    private function findExistingOrganisation(string $name, int $threshold): ?Organisation
+    /**
+     * The listed organisation an imported organiser's name matches, if any, without creating one.
+     */
+    public function find(string $name, int $threshold = 90): ?Organisation
     {
         $squishedName = $this->squish($name);
-        $organisation = Organisation::query()
+        $organisation = $this->matchableOrganisations()
             ->whereRaw('lower(name) = ?', [Str::lower($squishedName)])
             ->first();
 
@@ -92,7 +96,7 @@ class ResolveImportedOrganisation
 
         $slug = Str::slug($squishedName);
         if ($slug !== '') {
-            $organisation = Organisation::query()->where('slug', $slug)->first();
+            $organisation = $this->matchableOrganisations()->where('slug', $slug)->first();
 
             if ($organisation) {
                 return $organisation;
@@ -102,13 +106,23 @@ class ResolveImportedOrganisation
         return $this->findFuzzyMatch($squishedName, $threshold);
     }
 
+    /**
+     * The organisations an imported organiser may be matched to: those that appear publicly.
+     *
+     * @return Builder<Organisation>
+     */
+    private function matchableOrganisations(): Builder
+    {
+        return Organisation::query()->listed();
+    }
+
     private function findFuzzyMatch(string $name, int $threshold): ?Organisation
     {
         $canonicalName = $this->canonicalName($name);
         $bestMatch = null;
         $bestScore = 0.0;
 
-        Organisation::query()
+        $this->matchableOrganisations()
             ->orderBy('id')
             ->each(function (Organisation $organisation) use ($canonicalName, $threshold, &$bestMatch, &$bestScore): void {
                 similar_text($canonicalName, $this->canonicalName($organisation->name), $score);

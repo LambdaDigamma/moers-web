@@ -12,6 +12,7 @@ use Modules\Events\Data\Event as EventResource;
 use Modules\Events\Http\Requests\StoreEventRequest;
 use Modules\Events\Http\Requests\UpdateGeneralEvent;
 use Modules\Events\Models\Event;
+use Modules\Management\Models\Organisation;
 
 class EventController extends Controller
 {
@@ -66,7 +67,7 @@ class EventController extends Controller
                     ->with('organisation')
                     ->whereNotNull('organisation_id')
                     ->get()
-                    ->map(fn (Event $event) => $event->organisation)
+                    ->map(fn (Event $event) => $event->organiser())
                     ->filter()
                     ->unique('id')
                     ->sortBy('name')
@@ -123,7 +124,10 @@ class EventController extends Controller
 
     public function store(StoreEventRequest $request): JsonResponse|RedirectResponse
     {
-        $event = Event::create($request->validated());
+        $event = new Event($request->validated());
+        $event->organisation_id = Organisation::city()->id;
+        $event->created_by = $request->user()?->id;
+        $event->save();
 
         return $request->wantsJson()
                 ? new JsonResponse($event, 302)

@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Iterator;
 use League\Csv\Reader;
+use Modules\Management\Models\Organisation;
 use Modules\Parking\Models\ParkingArea;
 use Modules\Parking\Models\ParkingAreaOccupancy;
 
@@ -56,18 +57,15 @@ class UpdateParkingAreas extends Command
             $lon = $attributes['field_geo_point']['lon'] ?? null;
             $openingState = ParkingArea::openingStateFromString($openingState);
 
-            $parkingArea = ParkingArea::updateOrCreate(
-                ['name' => $name],
-                [
-                    'name' => $name,
-                    'slug' => ParkingArea::createSlug($name),
-                    'capacity' => $capacity,
-                    'occupied_sites' => $occupied,
-                    'current_opening_state' => $openingState,
-                    'location' => $lat && $lon ? Point::makeGeodetic($lat, $lon) : null,
-                    'updated_at' => Carbon::parse($timestamp),
-                ]
-            );
+            $parkingArea = $this->updateOrCreateParkingArea($name, [
+                'name' => $name,
+                'slug' => ParkingArea::createSlug($name),
+                'capacity' => $capacity,
+                'occupied_sites' => $occupied,
+                'current_opening_state' => $openingState,
+                'location' => $lat && $lon ? Point::makeGeodetic($lat, $lon) : null,
+                'updated_at' => Carbon::parse($timestamp),
+            ]);
 
             if ($shouldStoreCurrentOccupancy) {
                 $occupancy_rate = 0;
@@ -103,17 +101,14 @@ class UpdateParkingAreas extends Command
             $timestamp = $record['Timestamp'] ?? null;
             $openingState = ParkingArea::openingStateFromString($openingState);
 
-            $parkingArea = ParkingArea::updateOrCreate(
-                ['name' => $name],
-                [
-                    'name' => $name,
-                    'slug' => ParkingArea::createSlug($name),
-                    'capacity' => $capacity,
-                    'occupied_sites' => $occupied,
-                    'current_opening_state' => $openingState,
-                    'updated_at' => Carbon::createFromTimestampMsUTC($timestamp),
-                ]
-            );
+            $parkingArea = $this->updateOrCreateParkingArea($name, [
+                'name' => $name,
+                'slug' => ParkingArea::createSlug($name),
+                'capacity' => $capacity,
+                'occupied_sites' => $occupied,
+                'current_opening_state' => $openingState,
+                'updated_at' => Carbon::createFromTimestampMsUTC($timestamp),
+            ]);
 
             if ($shouldStoreCurrentOccupancy) {
                 $occupancy_rate = 0;
@@ -183,5 +178,21 @@ class UpdateParkingAreas extends Command
         }
 
         return $shouldStoreCurrentOccupancy;
+    }
+
+    /**
+     * Updates the parking area of the name or creates it. A new area belongs to the city
+     * organisation; an existing one keeps its owner.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function updateOrCreateParkingArea(?string $name, array $attributes): ParkingArea
+    {
+        $parkingArea = ParkingArea::query()->firstOrNew(['name' => $name]);
+        $parkingArea->fill($attributes);
+        $parkingArea->organisation_id ??= Organisation::city()->id;
+        $parkingArea->save();
+
+        return $parkingArea;
     }
 }

@@ -23,6 +23,8 @@ use Modules\Events\Database\Factories\EventFactory;
 use Modules\Events\Enums\ScheduleDisplay;
 use Modules\Events\Exceptions\InvalidLink;
 use Modules\Locations\Models\Location;
+use Modules\Management\Models\Concerns\BelongsToOrganisation;
+use Modules\Management\Models\Concerns\HasAuthor;
 use Modules\Management\Models\Organisation;
 use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\HasMedia;
@@ -69,6 +71,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 class Event extends Model implements HasMedia
 {
     use Archivable;
+    use BelongsToOrganisation;
+    use HasAuthor;
     use HasFactory;
     use InteractsWithMedia;
     use Publishable;
@@ -231,9 +235,15 @@ class Event extends Model implements HasMedia
         return $this->belongsTo(Page::class, 'page_id', 'id');
     }
 
-    public function organisation(): BelongsTo
+    /**
+     * The organisation that presents the event as its organiser: the owner, when it appears
+     * publicly (the city organisation owns the events whose organiser is not known).
+     */
+    public function organiser(): ?Organisation
     {
-        return $this->belongsTo(Organisation::class, 'organisation_id', 'id');
+        $organisation = $this->organisation;
+
+        return $organisation?->is_listed ? $organisation : null;
     }
 
     public function place(): BelongsTo
@@ -721,6 +731,14 @@ class Event extends Model implements HasMedia
         return $query->whereNotNull($query->qualifyColumn('start_date'));
     }
 
+    /**
+     * The organiser has always been part of the event's JSON (the public v1 endpoints).
+     */
+    protected function serializesOrganisationId(): bool
+    {
+        return true;
+    }
+
     public static function newFactory(): EventFactory
     {
         return EventFactory::new();
@@ -729,6 +747,10 @@ class Event extends Model implements HasMedia
     public function toArray(): array
     {
         $attributes = parent::toArray();
+
+        if (in_array($this->organisation_id, Organisation::unlistedIds(), true)) {
+            $attributes['organisation_id'] = null;
+        }
 
         if (! $this->announcesVenue()) {
             $attributes['place'] = null;

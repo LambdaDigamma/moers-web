@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Page;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\Management\Models\Organisation;
 
 class PageFactory extends Factory
 {
@@ -12,6 +13,7 @@ class PageFactory extends Factory
     public function definition(): array
     {
         return [
+            'organisation_id' => Organisation::factory(),
             'title' => ['en' => $this->faker->sentence(3)],
             'summary' => ['en' => $this->faker->sentence(10, true)],
         ];
