@@ -17,8 +17,8 @@ it('shows the public rubbish search page', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('rubbish/index')
             ->where('filters.q', 'Muster')
-            ->has('streets', 1)
-            ->where('streets.0.name', 'Musterstraße'));
+            ->has('streets.data', 1)
+            ->where('streets.data.0.name', 'Musterstraße'));
 });
 
 it('finds streets when umlauts are typed as ascii variants', function () {
@@ -29,8 +29,8 @@ it('finds streets when umlauts are typed as ascii variants', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('rubbish/index')
             ->where('filters.q', 'Goethestrasse')
-            ->has('streets', 1)
-            ->where('streets.0.name', 'Goethestraße'));
+            ->has('streets.data', 1)
+            ->where('streets.data.0.name', 'Goethestraße'));
 });
 
 it('shows the public rubbish detail page', function () {
