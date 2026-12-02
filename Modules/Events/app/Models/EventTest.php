@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\User;
 use Carbon\Carbon;
 use Modules\Events\Exceptions\InvalidLink;
 use Modules\Events\Models\Event;

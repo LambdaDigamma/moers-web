@@ -2,11 +2,11 @@
 
 namespace Modules\Events\Console\Commands;
 
+use App\Festival\FestivalFeed;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use App\Festival\FestivalFeed;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 use SimpleXMLElement;
