@@ -7,6 +7,7 @@ use App\Blocks\YoutubeVideo;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Support\UrlScheme;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -479,8 +480,7 @@ final class ContentBlocks
             return false;
         }
 
-        return preg_match('/^([a-z][a-z0-9+.-]*):/i', $url, $match) === 1
-            && in_array(strtolower($match[1]), $schemes, true);
+        return UrlScheme::isOneOf($url, $schemes);
     }
 
     /**

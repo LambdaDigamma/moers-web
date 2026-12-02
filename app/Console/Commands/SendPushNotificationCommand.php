@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Enums\PushNotificationTopic;
+use App\Support\UrlScheme;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 use Kreait\Firebase\Contract\Messaging;
@@ -354,17 +355,9 @@ class SendPushNotificationCommand extends Command
         }
     }
 
-    /**
-     * Reads the scheme by the RFC 3986 grammar instead of parse_url(), which
-     * rejects deep links with an empty host such as moersfestival:///events/123.
-     */
     private function hasAllowedUrlScheme(string $url): bool
     {
-        if (preg_match('/^([a-z][a-z0-9+.-]*):/i', $url, $matches) !== 1) {
-            return false;
-        }
-
-        return in_array(strtolower($matches[1]), self::ALLOWED_URL_SCHEMES, true);
+        return UrlScheme::isOneOf($url, self::ALLOWED_URL_SCHEMES);
     }
 
     private function pastTenseAction(bool $dryRun): string
