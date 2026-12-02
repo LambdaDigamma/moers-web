@@ -6,7 +6,7 @@ use Modules\Events\Models\Event;
 test('authenticated users can update an event', function () {
     $this->assertCount(0, Event::all());
 
-    $admin = UserFactory::new()->create();
+    $admin = UserFactory::new()->admin()->create();
     $event = Event::factory()->create(['name' => 'Initial name']);
 
     $this->assertEquals($event->name, 'Initial name');
@@ -28,7 +28,7 @@ test('authenticated users can update an event remove collection', function () {
 
     $this->assertCount(0, Event::all());
 
-    $admin = UserFactory::new()->create();
+    $admin = UserFactory::new()->admin()->create();
     $event = Event::factory()->create([
         'name' => 'Some name',
         'extras' => ['collection' => 'Festival'],

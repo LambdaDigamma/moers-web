@@ -7,7 +7,7 @@ test('authenticated user can store an event', function () {
     $this->assertCount(0, Event::all());
 
     $this
-        ->actingAs(UserFactory::new()->create())
+        ->actingAs(UserFactory::new()->admin()->create())
         ->post(route('events.store'), [
             'name' => 'New Name',
             'description' => 'An optional description',
@@ -23,7 +23,7 @@ test('authenticated user can store an event json', function () {
     $this->assertCount(0, Event::all());
 
     $this
-        ->actingAs(UserFactory::new()->create())
+        ->actingAs(UserFactory::new()->admin()->create())
         ->postJson(route('events.store'), [
             'name' => 'New Name',
             'description' => 'An optional description',

@@ -7,7 +7,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
 test('event can be archived', function () {
-    actingAs(UserFactory::new()->create());
+    actingAs(UserFactory::new()->admin()->create());
     $event = Event::factory()->published()->create();
     expect($event->archived_at)->toBeNull();
 
@@ -17,7 +17,7 @@ test('event can be archived', function () {
 });
 
 test('not published event can be archived', function () {
-    actingAs(UserFactory::new()->create());
+    actingAs(UserFactory::new()->admin()->create());
     $event = Event::factory()->create();
     expect($event->archived_at)->toBeNull();
 
@@ -27,7 +27,7 @@ test('not published event can be archived', function () {
 });
 
 test('archived event can be unarchived', function () {
-    actingAs(UserFactory::new()->create());
+    actingAs(UserFactory::new()->admin()->create());
     $event = Event::factory()->published()->archived()->create();
     expect($event->archived_at)->not->toBeNull();
 
@@ -36,7 +36,7 @@ test('archived event can be unarchived', function () {
 });
 
 test('archived not published event can be unarchived', function () {
-    actingAs(UserFactory::new()->create());
+    actingAs(UserFactory::new()->admin()->create());
     $event = Event::factory()->archived()->create();
     expect($event->archived_at)->not->toBeNull();
 
