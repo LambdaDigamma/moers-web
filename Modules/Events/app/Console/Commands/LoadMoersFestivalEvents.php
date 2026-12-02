@@ -200,6 +200,7 @@ class LoadMoersFestivalEvents extends Command
 
             if ($externalPlaceId != 0) {
                 $place = $this->updatePlace(
+                    organisation: $organisation,
                     externalPlaceId: $externalPlaceId,
                     name: $standort_name,
                     lat: $standort_lat,
@@ -320,7 +321,12 @@ class LoadMoersFestivalEvents extends Command
         return $filteredEvents;
     }
 
+    /**
+     * Creates or updates the place of the festival's own id. A new place belongs to the festival;
+     * an existing one keeps its owner, as places are shared by all organisations.
+     */
     public function updatePlace(
+        Organisation $organisation,
         int $externalPlaceId,
         string $name,
         mixed $lat,
@@ -341,6 +347,7 @@ class LoadMoersFestivalEvents extends Command
                 'extras' => ['external_id' => $externalPlaceId],
                 'published_at' => now(),
             ]);
+            $location->organisation_id = $organisation->id;
         }
 
         $extras = is_array($location->extras) ? $location->extras : [];
@@ -489,6 +496,7 @@ class LoadMoersFestivalEvents extends Command
             $page = $event->page()->make([
                 'published_at' => now(),
             ]);
+            $page->organisation_id = $event->organisation_id;
         }
 
         $this->info("Updating page for event '$event->name'");

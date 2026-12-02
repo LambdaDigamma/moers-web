@@ -5,6 +5,7 @@ namespace Modules\Multimedia\Console\Commands;
 use ICal\ICal;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Modules\Management\Models\Organisation;
 use Modules\Multimedia\Models\RadioBroadcast;
 
 class LoadRadio extends Command
@@ -30,10 +31,11 @@ class LoadRadio extends Command
 
             $this->info('Found '.count($cal->events()).' upcoming or previous broadcasts.');
 
-            $broadcasts = collect($cal->events())->map(function ($event) {
-                return RadioBroadcast::updateOrCreate([
-                    'uid' => $event->uid,
-                ], [
+            $city = Organisation::city();
+
+            $broadcasts = collect($cal->events())->map(function ($event) use ($city) {
+                $broadcast = RadioBroadcast::query()->firstOrNew(['uid' => $event->uid]);
+                $broadcast->fill([
                     'title' => $event->summary,
                     'description' => $event->description,
                     'url' => $event->url,
@@ -41,6 +43,10 @@ class LoadRadio extends Command
                     'starts_at' => Carbon::parse($event->dtstart, 'Europe/Berlin')->setTimezone('UTC'),
                     'ends_at' => Carbon::parse($event->dtend, 'Europe/Berlin')->setTimezone('UTC'),
                 ]);
+                $broadcast->organisation_id ??= $city->id;
+                $broadcast->save();
+
+                return $broadcast;
             });
 
             $this->info('Created or updated broadcasts.');

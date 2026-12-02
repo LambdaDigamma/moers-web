@@ -371,6 +371,7 @@ it('uses a text with media content image as header image when the teaser image i
     $media = $event->getFirstMedia(Event::HEADER_MEDIA_COLLECTION);
 
     expect($event->description)->toBe('Unter dem Motto „Wer wird Meistereule 2026?“ treffen sich alle zum Eulenschießen.')
+        ->and($event->organisation->is(Organisation::city()))->toBeTrue()
         ->and($media)->not->toBeNull()
         ->and($media->file_name)->toBe('eulenschiessen.jpg')
         ->and($media->getCustomProperty('alt'))->toBe('Eine Person, die eine Eule aus Holz bemalt.');

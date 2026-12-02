@@ -7,6 +7,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Modules\Management\Models\Organisation;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 use SimpleXMLElement;
@@ -57,6 +58,7 @@ class LoadInstagramPosts extends Command
             $items = $rss->channel?->item ?? [];
             $count = 0;
 
+            $festival = Organisation::festival();
             $feed = Feed::query()->byIdentifier(FestivalFeed::Instagram->value)->first();
 
             if (! $feed) {
@@ -67,6 +69,7 @@ class LoadInstagramPosts extends Command
                         'en' => 'Instagram',
                         'de' => 'Instagram',
                     ],
+                    'organisation_id' => $festival->id,
                 ]);
             }
 
@@ -97,6 +100,7 @@ class LoadInstagramPosts extends Command
                 if (! $post) {
                     $post = new Post;
                     $post->forceFill([
+                        'organisation_id' => $festival->id,
                         'title' => $title,
                         'external_href' => $link,
                         'published_at' => $publishedAt,

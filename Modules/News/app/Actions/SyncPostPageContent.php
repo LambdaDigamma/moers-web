@@ -6,6 +6,7 @@ use App\Festival\FestivalEdition;
 use App\Festival\FestivalFeed;
 use App\Models\Page;
 use App\Models\PageBlock;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
@@ -70,7 +71,7 @@ class SyncPostPageContent
     private function ensurePage(Post $post, array $feedIds): Page
     {
         $locale = app()->getLocale();
-        $page = $this->findPage($post->page_id) ?? new Page;
+        $page = $this->findPage($post->page_id) ?? $this->newPage($post);
         $title = (string) ($post->title ?: 'Post '.$post->id);
         $summary = (string) ($post->summary ?: '');
 
@@ -85,6 +86,18 @@ class SyncPostPageContent
             $post->page_id = $page->id;
             $post->save();
         }
+
+        return $page;
+    }
+
+    /**
+     * A post's page belongs to the post's organisation and has the post's author, if any.
+     */
+    private function newPage(Post $post): Page
+    {
+        $page = new Page;
+        $page->organisation_id = $post->organisation_id;
+        $page->created_by = Auth::id() ?? $post->created_by;
 
         return $page;
     }

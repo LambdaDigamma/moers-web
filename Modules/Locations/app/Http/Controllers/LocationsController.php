@@ -15,6 +15,7 @@ use Modules\Events\Models\Event;
 use Modules\Locations\Http\Requests\StoreLocationRequest;
 use Modules\Locations\Http\Requests\UpdateLocationRequest;
 use Modules\Locations\Models\Location;
+use Modules\Management\Models\Organisation;
 use Spatie\MediaLibrary\MediaCollections\Models\Media as BaseMedia;
 
 class LocationsController extends Controller
@@ -33,6 +34,7 @@ class LocationsController extends Controller
             $location = new Location;
 
             $this->fillLocation($location, $request->validated());
+            $location->organisation_id = $this->ownerOfNewLocation($request)->id;
             $location->save();
             $location->load('media');
 
@@ -214,6 +216,26 @@ class LocationsController extends Controller
         }
 
         return route('dashboard');
+    }
+
+    /**
+     * A place created for a festival event, as its venue, belongs to the festival organisation;
+     * any other place to the city organisation. Places stay selectable for every organisation.
+     */
+    private function ownerOfNewLocation(Request $request): Organisation
+    {
+        $festival = Organisation::festival();
+        $eventId = $request->integer('event') ?: $request->integer('return_to_event');
+
+        $isForFestivalEvent = $eventId !== 0 && Event::query()
+            ->withTrashed()
+            ->withNotPublished()
+            ->withArchived()
+            ->whereKey($eventId)
+            ->ownedBy($festival)
+            ->exists();
+
+        return $isForFestivalEvent ? $festival : Organisation::city();
     }
 
     private function eventContext(Request $request): ?array

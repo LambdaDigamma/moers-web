@@ -2,11 +2,13 @@
 
 namespace Modules\News\Http\Controllers;
 
+use App\Festival\FestivalFeed;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Response;
+use Modules\Management\Models\Organisation;
 use Modules\News\Http\Requests\StoreFeedRequest;
 use Modules\News\Http\Requests\UpdateFeedRequest;
 use Modules\News\Models\Feed;
@@ -47,6 +49,7 @@ class FeedController extends Controller
             $feed = new Feed;
             $this->fillFeed($feed, $request->validated());
             $feed->identifier = $request->validated('identifier');
+            $feed->organisation_id = $this->ownerOfNewFeed($feed->identifier)->id;
             $feed->save();
 
             $this->syncPosts($feed, $request->validated('posts', []));
@@ -57,6 +60,17 @@ class FeedController extends Controller
         return redirect()
             ->route('feeds.edit', $feed)
             ->with('success', 'Der Feed wurde erstellt.');
+    }
+
+    /**
+     * A festival feed (FestivalFeed) belongs to the festival organisation, any other feed to the
+     * city organisation.
+     */
+    private function ownerOfNewFeed(?string $identifier): Organisation
+    {
+        return in_array($identifier, FestivalFeed::identifiers(), true)
+            ? Organisation::festival()
+            : Organisation::city();
     }
 
     public function edit(Feed $anyfeed): Response

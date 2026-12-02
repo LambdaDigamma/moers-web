@@ -7,6 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Modules\Management\Models\Organisation;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 use SimpleXMLElement;
@@ -88,6 +89,7 @@ class ImportExternalPostsCommand extends Command
 
         if ($feed === null) {
             $feed = new Feed;
+            $feed->organisation_id = Organisation::city()->id;
             $feed->identifier = $source['key'];
             $feed->setTranslations('name', [
                 'en' => $source['name'],
@@ -161,6 +163,7 @@ class ImportExternalPostsCommand extends Command
 
         if ($post === null) {
             $post = new Post;
+            $post->organisation_id = Organisation::city()->id;
         }
 
         $previousImageUrl = $post->extras?->get('rss_image_url');
