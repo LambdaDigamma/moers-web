@@ -1,13 +1,13 @@
-import { DefaultContainer } from '@/components/default-container';
 import { DefaultPagination } from '@/components/default-pagination';
+import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link } from '@inertiajs/react';
-import { FilePlus2, ListTree, Newspaper, Pencil } from 'lucide-react';
-import { ReactNode } from 'react';
+import CmsLayout from '@/layouts/cms-layout';
+import { type CmsSharedData } from '@/types/cms';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { FilePlus2, Newspaper, Pencil } from 'lucide-react';
 
 type PostListItem = {
     id: number;
@@ -18,6 +18,7 @@ type PostListItem = {
     external_href: string | null;
     source_name: string | null;
     header_image_url: string | null;
+    can_edit: boolean;
 };
 
 function formatDateTime(value: string | null) {
@@ -47,49 +48,27 @@ function PostStatus({ post }: { post: PostListItem }) {
     );
 }
 
-function PostsIndex({ posts }: { posts: Paginator<PostListItem> }) {
+export default function PostsIndex({ posts, canCreate }: { posts: Paginator<PostListItem>; canCreate: boolean }) {
+    const { cms } = usePage<CmsSharedData>().props;
+    const organisation = cms.organisation.slug;
+
     return (
-        <>
-            <Head title="Beiträge" />
-            <DefaultContainer className="flex flex-col gap-6 py-8">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-col gap-3">
-                        <h1 className="text-foreground text-2xl font-semibold">Beiträge</h1>
-                        <nav
-                            aria-label="News-Verwaltung"
-                            className="bg-muted/30 flex w-fit items-center gap-1 rounded-md border p-1"
-                        >
-                            <Button
-                                asChild
-                                size="sm"
-                                variant="secondary"
-                            >
-                                <Link
-                                    href={route('posts.index')}
-                                    aria-current="page"
-                                >
-                                    <Newspaper data-icon="inline-start" />
-                                    Beiträge
-                                </Link>
-                            </Button>
-                            <Button
-                                asChild
-                                size="sm"
-                                variant="ghost"
-                            >
-                                <Link href={route('feeds.index')}>
-                                    <ListTree data-icon="inline-start" />
-                                    Feeds
-                                </Link>
-                            </Button>
-                        </nav>
-                    </div>
-                    <Button asChild>
-                        <Link href={route('posts.create')}>
-                            <FilePlus2 data-icon="inline-start" />
-                            Beitrag erstellen
-                        </Link>
-                    </Button>
+        <CmsLayout breadcrumbs={[{ title: 'Beiträge', href: route('cms.posts.index', { organisation }) }]}>
+            <Head title={`Beiträge · ${cms.organisation.name}`} />
+            <div className="flex flex-col gap-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <Heading
+                        title="Beiträge"
+                        description="Die Beiträge dieser Organisation. Feeds ordnen sie, der News-Tab zeigt sie in den Apps."
+                    />
+                    {canCreate && (
+                        <Button asChild>
+                            <Link href={route('cms.posts.create', { organisation })}>
+                                <FilePlus2 data-icon="inline-start" />
+                                Beitrag erstellen
+                            </Link>
+                        </Button>
+                    )}
                 </div>
 
                 {posts.data.length === 0 ? (
@@ -99,7 +78,7 @@ function PostsIndex({ posts }: { posts: Paginator<PostListItem> }) {
                                 <Newspaper />
                             </EmptyMedia>
                             <EmptyTitle>Noch keine Beiträge</EmptyTitle>
-                            <EmptyDescription>Es sind noch keine Beiträge vorhanden.</EmptyDescription>
+                            <EmptyDescription>Diese Organisation hat noch keine Beiträge.</EmptyDescription>
                         </EmptyHeader>
                     </Empty>
                 ) : (
@@ -145,16 +124,18 @@ function PostsIndex({ posts }: { posts: Paginator<PostListItem> }) {
                                         <TableCell className="text-muted-foreground px-3 py-2 text-sm">{post.source_name ?? 'Direkt'}</TableCell>
                                         <TableCell className="text-muted-foreground px-3 py-2 text-sm">{formatDateTime(post.published_at)}</TableCell>
                                         <TableCell className="px-3 py-2 text-right">
-                                            <Button
-                                                asChild
-                                                size="sm"
-                                                variant="outline"
-                                            >
-                                                <Link href={route('posts.edit', post.id)}>
-                                                    <Pencil data-icon="inline-start" />
-                                                    Bearbeiten
-                                                </Link>
-                                            </Button>
+                                            {post.can_edit && (
+                                                <Button
+                                                    asChild
+                                                    size="sm"
+                                                    variant="outline"
+                                                >
+                                                    <Link href={route('cms.posts.edit', { organisation, post: post.id })}>
+                                                        <Pencil data-icon="inline-start" />
+                                                        Bearbeiten
+                                                    </Link>
+                                                </Button>
+                                            )}
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -164,11 +145,7 @@ function PostsIndex({ posts }: { posts: Paginator<PostListItem> }) {
                 )}
 
                 <DefaultPagination paginator={posts} />
-            </DefaultContainer>
-        </>
+            </div>
+        </CmsLayout>
     );
 }
-
-PostsIndex.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;
-
-export default PostsIndex;

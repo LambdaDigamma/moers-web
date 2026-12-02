@@ -1,4 +1,3 @@
-import { DefaultContainer } from '@/components/default-container';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -21,10 +20,11 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import CmsLayout from '@/layouts/cms-layout';
+import { type CmsSharedData } from '@/types/cms';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ListPlus, LoaderCircle, RotateCcw, Save, Trash2, X } from 'lucide-react';
-import { FormEvent, ReactNode, useMemo, useState } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
 
 type FeedPost = {
     id: number;
@@ -73,7 +73,9 @@ function normalizePosts(posts: FeedPost[]): FeedPost[] {
     return posts.map((post, index) => ({ ...post, order: index }));
 }
 
-function EditFeed({ feed, availablePosts }: EditFeedProps) {
+export default function EditFeed({ feed, availablePosts }: EditFeedProps) {
+    const { cms } = usePage<CmsSharedData>().props;
+    const organisation = cms.organisation.slug;
     const [postToAdd, setPostToAdd] = useState<string>('');
     const form = useForm<FeedFormData>({
         name: feed?.name ?? '',
@@ -90,13 +92,13 @@ function EditFeed({ feed, availablePosts }: EditFeedProps) {
         form.transform((data) => ({ ...data, posts: normalizePosts(data.posts) }));
 
         if (!feed) {
-            form.post(route('feeds.store'), {
+            form.post(route('cms.feeds.store', { organisation }), {
                 onFinish: () => form.transform((data) => data),
             });
             return;
         }
 
-        form.put(route('feeds.update', feed.id), {
+        form.put(route('cms.feeds.update', { organisation, feed: feed.id }), {
             onFinish: () => form.transform((data) => data),
         });
     };
@@ -132,37 +134,30 @@ function EditFeed({ feed, availablePosts }: EditFeedProps) {
 
     const destroyFeed = () => {
         if (feed) {
-            router.delete(route('feeds.destroy', feed.id));
+            router.delete(route('cms.feeds.destroy', { organisation, feed: feed.id }));
         }
     };
 
     const restoreFeed = () => {
         if (feed) {
-            router.post(route('feeds.restore', feed.id));
+            router.post(route('cms.feeds.restore', { organisation, feed: feed.id }));
         }
     };
 
     return (
-        <>
-            <Head title={feed ? 'Feed bearbeiten' : 'Feed erstellen'} />
-            <DefaultContainer className="flex flex-col gap-6 py-8">
+        <CmsLayout
+            breadcrumbs={[
+                { title: 'Feeds', href: route('cms.feeds.index', { organisation }) },
+                {
+                    title: feed ? (feed.name ?? 'Feed bearbeiten') : 'Feed erstellen',
+                    href: feed ? route('cms.feeds.edit', { organisation, feed: feed.id }) : route('cms.feeds.create', { organisation }),
+                },
+            ]}
+        >
+            <Head title={`${feed ? 'Feed bearbeiten' : 'Feed erstellen'} · ${cms.organisation.name}`} />
+            <div className="flex flex-col gap-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex min-w-0 flex-col gap-2">
-                        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-                            <Link
-                                href={route('feeds.index')}
-                                className="hover:text-foreground"
-                            >
-                                Feeds
-                            </Link>
-                            <span>/</span>
-                            <Link
-                                href={route('posts.index')}
-                                className="hover:text-foreground"
-                            >
-                                Posts
-                            </Link>
-                        </div>
                         <div className="flex flex-col gap-2">
                             <h1 className="text-foreground text-2xl font-semibold tracking-tight md:text-3xl">
                                 {feed ? (feed.name ?? 'Feed bearbeiten') : 'Feed erstellen'}
@@ -174,12 +169,6 @@ function EditFeed({ feed, availablePosts }: EditFeedProps) {
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                        <Button
-                            asChild
-                            variant="outline"
-                        >
-                            <Link href={route('posts.index')}>Posts</Link>
-                        </Button>
                         <Button
                             type="submit"
                             form="feed-editor-form"
@@ -440,11 +429,7 @@ function EditFeed({ feed, availablePosts }: EditFeedProps) {
                         ) : null}
                     </aside>
                 </form>
-            </DefaultContainer>
-        </>
+            </div>
+        </CmsLayout>
     );
 }
-
-EditFeed.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;
-
-export default EditFeed;

@@ -4,15 +4,29 @@ namespace Modules\News\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator as ValidatorFactory;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use Modules\Management\Models\Organisation;
 use Modules\News\Content\PostContentNode;
 use Modules\News\Models\Post;
 
-class UpsertPostRequest extends FormRequest
+abstract class UpsertPostRequest extends FormRequest
 {
-    public function authorize(): bool
+    public function organisation(): Organisation
     {
-        return $this->user()?->isAdmin() ?? false;
+        return $this->route('organisation');
+    }
+
+    /**
+     * The post being changed, or null while one is written: only the organisation's own.
+     */
+    public function ownPost(): ?Post
+    {
+        $id = $this->route('post');
+
+        return $id === null
+            ? null
+            : once(fn (): Post => Post::query()->withNotPublished()->withArchived()->ownedBy($this->organisation())->findOrFail($id));
     }
 
     public function rules(): array
@@ -23,7 +37,7 @@ class UpsertPostRequest extends FormRequest
             'external_href' => ['nullable', 'url:http,https', 'max:2048'],
             'slug' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
             'feed_ids' => ['sometimes', 'array'],
-            'feed_ids.*' => ['integer', 'exists:feeds,id'],
+            'feed_ids.*' => ['integer', Rule::exists('feeds', 'id')->where('organisation_id', $this->organisation()->id)],
             'content' => ['nullable', 'array'],
             'header_image' => ['nullable', 'image', 'max:10240'],
             'remove_header_image' => ['sometimes', 'boolean'],
@@ -115,9 +129,9 @@ class UpsertPostRequest extends FormRequest
      */
     private function contentImageIds(): array
     {
-        $post = $this->route('anypost');
+        $post = $this->ownPost();
 
-        if (! $post instanceof Post) {
+        if ($post === null) {
             return [];
         }
 

@@ -2,12 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Management\Http\Routing\CmsRoutes;
-use Modules\News\Http\Controllers\Admin\PostActionController;
-use Modules\News\Http\Controllers\Admin\PostContentImageController;
-use Modules\News\Http\Controllers\Admin\PostController as AdminPostController;
-use Modules\News\Http\Controllers\Admin\PublishedPostsController;
+use Modules\News\Http\Controllers\Cms\CmsFeedController;
 use Modules\News\Http\Controllers\Cms\CmsNewsTabController;
-use Modules\News\Http\Controllers\FeedController;
+use Modules\News\Http\Controllers\Cms\CmsPostController;
 use Modules\News\Http\Controllers\PostController;
 
 /*
@@ -24,46 +21,35 @@ use Modules\News\Http\Controllers\PostController;
 Route::get('/news', [PostController::class, 'index'])->name('news.index');
 Route::get('/news/{anypost}', [PostController::class, 'show'])->name('news.show');
 
-Route::group([
-    'middleware' => ['web', 'auth', 'admin.access'],
-], function () {
-    Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
-    Route::get('/posts/create', [PostController::class, 'create'])->name('posts.create');
-    Route::get('/posts/{anypost}/edit', [PostController::class, 'edit'])->name('posts.edit');
-    Route::post('/posts', [PostController::class, 'store'])->name('posts.store');
-    Route::put('/posts/{anypost}', [PostController::class, 'update'])->name('posts.update');
-    Route::post('/posts/{anypost}/content-images', [PostContentImageController::class, 'store'])->name('posts.content-images.store');
-    Route::post('/posts/{anypost}/publish', [PublishedPostsController::class, 'publish'])->name('posts.publish');
-    Route::post('/posts/{anypost}/unpublish', [PublishedPostsController::class, 'unpublish'])->name('posts.unpublish');
-    Route::post('/posts/{anypost}/archive', [PostActionController::class, 'archive'])->name('posts.archive');
-    Route::post('/posts/{anypost}/unarchive', [PostActionController::class, 'unarchive'])->name('posts.unarchive');
-
-    Route::get('/feeds', [FeedController::class, 'index'])->name('feeds.index');
-    Route::get('/feeds/create', [FeedController::class, 'create'])->name('feeds.create');
-    Route::post('/feeds', [FeedController::class, 'store'])->name('feeds.store');
-    Route::get('/feeds/{anyfeed}/edit', [FeedController::class, 'edit'])->name('feeds.edit');
-    Route::put('/feeds/{anyfeed}', [FeedController::class, 'update'])->name('feeds.update');
-    Route::delete('/feeds/{anyfeed}', [FeedController::class, 'destroy'])->name('feeds.destroy');
-    Route::post('/feeds/{anyfeed}/restore', [FeedController::class, 'restore'])->name('feeds.restore');
-});
-
-Route::group([
-    'prefix' => 'admin',
-    'middleware' => ['web', 'auth', 'admin.access'],
-    'as' => 'admin.',
-], function () {
-
-    Route::post('/posts', [AdminPostController::class, 'store'])->name('posts.store');
-
-    Route::post('/posts/{anypost}/publish', [PublishedPostsController::class, 'publish'])->name('posts.publish');
-    Route::post('/posts/{anypost}/unpublish', [PublishedPostsController::class, 'unpublish'])->name('posts.unpublish');
-
-    Route::post('/posts/{anypost}/archive', [PostActionController::class, 'archive'])->name('posts.archive');
-    Route::post('/posts/{anypost}/unarchive', [PostActionController::class, 'unarchive'])->name('posts.unarchive');
-
-});
+Route::redirect('/posts', '/cms');
+Route::redirect('/feeds', '/cms');
 
 CmsRoutes::forOrganisation(function () {
+    Route::prefix('posts')->name('posts.')->controller(CmsPostController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('create', 'create')->middleware('can:createContent,organisation')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('{post}/edit', 'edit')->whereNumber('post')->name('edit');
+        Route::put('{post}', 'update')->whereNumber('post')->name('update');
+        Route::post('{post}/content-images', 'storeContentImage')->whereNumber('post')->name('content-images.store');
+        Route::post('{post}/publish', 'publish')->whereNumber('post')->name('publish');
+        Route::post('{post}/unpublish', 'unpublish')->whereNumber('post')->name('unpublish');
+        Route::post('{post}/archive', 'archive')->whereNumber('post')->name('archive');
+        Route::post('{post}/unarchive', 'unarchive')->whereNumber('post')->name('unarchive');
+    });
+
+    Route::prefix('feeds')->name('feeds.')->controller(CmsFeedController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::middleware('can:arrangeNews,organisation')->group(function () {
+            Route::get('create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('{feed}/edit', 'edit')->whereNumber('feed')->name('edit');
+            Route::put('{feed}', 'update')->whereNumber('feed')->name('update');
+            Route::delete('{feed}', 'destroy')->whereNumber('feed')->name('destroy');
+            Route::post('{feed}/restore', 'restore')->whereNumber('feed')->name('restore');
+        });
+    });
+
     Route::prefix('news-tab')->name('news-tab.')->controller(CmsNewsTabController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');

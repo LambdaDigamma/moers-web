@@ -1,6 +1,6 @@
 import { type NavItem } from '@/types';
 import { type CmsContext, type OrganisationAbility } from '@/types/cms';
-import { LayoutGrid, Newspaper, Settings, Users } from 'lucide-react';
+import { FileText, LayoutGrid, ListTree, Newspaper, Settings, Users } from 'lucide-react';
 
 export interface CmsNavItem extends NavItem {
     /** The item is only shown to members whose role grants this ability. */
@@ -46,9 +46,21 @@ function cmsNavigationGroups(slug: string): CmsNavGroup[] {
             title: 'Inhalte',
             items: [
                 {
+                    title: 'Beiträge',
+                    url: route('cms.posts.index', { organisation: slug }, false),
+                    icon: FileText,
+                    ability: 'view-content',
+                },
+                {
                     title: 'News-Tab',
                     url: route('cms.news-tab.index', { organisation: slug }, false),
                     icon: Newspaper,
+                    ability: 'view-content',
+                },
+                {
+                    title: 'Feeds',
+                    url: route('cms.feeds.index', { organisation: slug }, false),
+                    icon: ListTree,
                     ability: 'view-content',
                 },
             ],

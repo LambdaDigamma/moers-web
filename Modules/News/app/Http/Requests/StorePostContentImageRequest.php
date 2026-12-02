@@ -9,7 +9,15 @@ class StorePostContentImageRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isAdmin() ?? false;
+        return $this->user()?->can('update', $this->ownPost()) ?? false;
+    }
+
+    /**
+     * The post of the organisation in the URL that takes the picture.
+     */
+    public function ownPost(): Post
+    {
+        return once(fn (): Post => Post::query()->withNotPublished()->withArchived()->ownedBy($this->route('organisation'))->findOrFail($this->route('post')));
     }
 
     /**

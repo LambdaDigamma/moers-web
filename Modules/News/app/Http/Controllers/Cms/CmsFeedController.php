@@ -1,24 +1,27 @@
 <?php
 
-namespace Modules\News\Http\Controllers;
+namespace Modules\News\Http\Controllers\Cms;
 
-use App\Festival\FestivalFeed;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Management\Models\Organisation;
-use Modules\News\Http\Requests\StoreFeedRequest;
-use Modules\News\Http\Requests\UpdateFeedRequest;
+use Modules\News\Http\Requests\SaveFeedRequest;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 
-class FeedController extends Controller
+/**
+ * The organisation's feeds in the CMS: lists of posts in an order, which the news tab and the
+ * public APIs show. Only the organisation's own feeds are found.
+ */
+class CmsFeedController extends Controller
 {
-    public function index(): Response
+    public function index(Organisation $organisation): Response
     {
         $feeds = Feed::query()
+            ->ownedBy($organisation)
             ->withCount([
                 'posts' => fn ($query) => $query
                     ->withNotPublished()
@@ -30,26 +33,27 @@ class FeedController extends Controller
             ->through(fn (Feed $feed) => $this->feedListItem($feed))
             ->withQueryString();
 
-        return inertia('feeds/index', [
+        return inertia('cms/feeds/index', [
             'feeds' => $feeds,
+            'canArrange' => request()->user()->can('arrangeNews', $organisation),
         ]);
     }
 
-    public function create(): Response
+    public function create(Organisation $organisation): Response
     {
-        return inertia('feeds/edit-feed', [
+        return inertia('cms/feeds/edit', [
             'feed' => null,
-            'availablePosts' => $this->availablePosts(),
+            'availablePosts' => $this->availablePosts($organisation, null),
         ]);
     }
 
-    public function store(StoreFeedRequest $request): RedirectResponse
+    public function store(SaveFeedRequest $request, Organisation $organisation): RedirectResponse
     {
-        $feed = DB::transaction(function () use ($request): Feed {
+        $feed = DB::transaction(function () use ($request, $organisation): Feed {
             $feed = new Feed;
-            $this->fillFeed($feed, $request->validated());
+            $feed->setTranslation('name', app()->getLocale(), (string) $request->validated('name'));
             $feed->identifier = $request->validated('identifier');
-            $feed->organisation_id = $this->ownerOfNewFeed($feed->identifier)->id;
+            $feed->organisation()->associate($organisation);
             $feed->save();
 
             $this->syncPosts($feed, $request->validated('posts', []));
@@ -57,72 +61,67 @@ class FeedController extends Controller
             return $feed;
         });
 
-        return redirect()
-            ->route('feeds.edit', $feed)
-            ->with('success', 'Der Feed wurde erstellt.');
+        Inertia::flash('success', 'Der Feed wurde erstellt.');
+
+        return redirect()->route('cms.feeds.edit', [$organisation, $feed->id]);
     }
 
-    /**
-     * A festival feed (FestivalFeed) belongs to the festival organisation, any other feed to the
-     * city organisation.
-     */
-    private function ownerOfNewFeed(?string $identifier): Organisation
+    public function edit(Organisation $organisation, int $feed): Response
     {
-        return in_array($identifier, FestivalFeed::identifiers(), true)
-            ? Organisation::festival()
-            : Organisation::city();
-    }
-
-    public function edit(Feed $anyfeed): Response
-    {
-        $anyfeed->load([
+        $ownFeed = $this->feedOf($organisation, $feed);
+        $ownFeed->load([
             'posts' => fn ($query) => $query
                 ->withNotPublished()
                 ->withArchived(),
         ]);
 
-        return inertia('feeds/edit-feed', [
-            'feed' => $this->editableFeed($anyfeed),
-            'availablePosts' => $this->availablePosts(),
+        return inertia('cms/feeds/edit', [
+            'feed' => $this->editableFeed($ownFeed),
+            'availablePosts' => $this->availablePosts($organisation, $ownFeed),
         ]);
     }
 
-    public function update(UpdateFeedRequest $request, Feed $anyfeed): RedirectResponse
+    public function update(SaveFeedRequest $request, Organisation $organisation, int $feed): RedirectResponse
     {
-        DB::transaction(function () use ($request, $anyfeed): void {
-            $this->fillFeed($anyfeed, $request->validated());
-            $anyfeed->save();
+        $ownFeed = $request->feed();
 
-            $this->syncPosts($anyfeed, $request->validated('posts', []));
+        DB::transaction(function () use ($request, $ownFeed): void {
+            $ownFeed->setTranslation('name', app()->getLocale(), (string) $request->validated('name'));
+            $ownFeed->save();
+
+            $this->syncPosts($ownFeed, $request->validated('posts', []));
         });
 
-        return back()->with('success', 'Der Feed wurde gespeichert.');
+        Inertia::flash('success', 'Der Feed wurde gespeichert.');
+
+        return back();
     }
 
-    public function destroy(Request $request, Feed $anyfeed): RedirectResponse
+    public function destroy(Organisation $organisation, int $feed): RedirectResponse
     {
-        abort_unless($request->user()?->isAdmin(), 403);
+        $this->feedOf($organisation, $feed)->delete();
 
-        $anyfeed->delete();
+        Inertia::flash('success', 'Der Feed wurde gelöscht.');
 
-        return redirect()->route('feeds.index')->with('success', 'Der Feed wurde geloescht.');
+        return redirect()->route('cms.feeds.index', $organisation);
     }
 
-    public function restore(Request $request, Feed $anyfeed): RedirectResponse
+    public function restore(Organisation $organisation, int $feed): RedirectResponse
     {
-        abort_unless($request->user()?->isAdmin(), 403);
+        $this->feedOf($organisation, $feed)->restore();
 
-        $anyfeed->restore();
+        Inertia::flash('success', 'Der Feed wurde wiederhergestellt.');
 
-        return back()->with('success', 'Der Feed wurde wiederhergestellt.');
+        return back();
     }
 
     /**
-     * @param  array<string, mixed>  $validated
+     * A feed of the organisation in the URL, also when deleted; another organisation's feed is
+     * not found.
      */
-    private function fillFeed(Feed $feed, array $validated): void
+    private function feedOf(Organisation $organisation, int $id): Feed
     {
-        $feed->setTranslation('name', app()->getLocale(), (string) $validated['name']);
+        return Feed::query()->withTrashed()->ownedBy($organisation)->findOrFail($id);
     }
 
     /**
@@ -143,13 +142,18 @@ class FeedController extends Controller
     }
 
     /**
+     * The posts the feed can take: the organisation's own and those it already has.
+     *
      * @return array<int, array{id: int, title: string, published_at: string|null, archived_at: string|null}>
      */
-    private function availablePosts(): array
+    private function availablePosts(Organisation $organisation, ?Feed $feed): array
     {
         return Post::query()
             ->withNotPublished()
             ->withArchived()
+            ->where(fn ($posts) => $posts
+                ->where('organisation_id', $organisation->id)
+                ->when($feed, fn ($posts) => $posts->orWhereHas('feeds', fn ($feeds) => $feeds->whereKey($feed->id))))
             ->orderBy('id')
             ->get()
             ->sortBy(fn (Post $post) => mb_strtolower($post->title ?? ''))

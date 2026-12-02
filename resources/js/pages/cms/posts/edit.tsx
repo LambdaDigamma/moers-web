@@ -1,4 +1,3 @@
-import { DefaultContainer } from '@/components/default-container';
 import type { UploadedContentImage } from '@/components/post-content-nodes';
 import { RichTextEditor } from '@/components/rich-text-editor';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -12,11 +11,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import CmsLayout from '@/layouts/cms-layout';
+import { type CmsSharedData } from '@/types/cms';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import type { JSONContent } from '@tiptap/react';
 import { Archive, ImagePlus, LoaderCircle, Radio, RotateCcw, Save, Send, Trash2, Undo2, Video } from 'lucide-react';
-import { ChangeEvent, FormEvent, ReactNode, useMemo, useState } from 'react';
+import { ChangeEvent, FormEvent, useMemo, useState } from 'react';
 
 type AvailableFeed = {
     id: number;
@@ -75,6 +75,7 @@ type EditPostProps = {
     post: EditablePost | null;
     availableFeeds: AvailableFeed[];
     initialContent: JSONContent;
+    can: { publish: boolean; archive: boolean };
 };
 
 function statusBadges(post: EditablePost | null) {
@@ -156,11 +157,11 @@ function xsrfToken(): string {
     return cookie ? decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) : '';
 }
 
-async function uploadContentImage(postId: number, file: File): Promise<UploadedContentImage> {
+async function uploadContentImage(organisation: string, postId: number, file: File): Promise<UploadedContentImage> {
     const body = new FormData();
     body.append('image', file);
 
-    const response = await fetch(route('posts.content-images.store', postId), {
+    const response = await fetch(route('cms.posts.content-images.store', { organisation, post: postId }), {
         method: 'POST',
         body,
         credentials: 'same-origin',
@@ -180,7 +181,9 @@ async function uploadContentImage(postId: number, file: File): Promise<UploadedC
     return response.json();
 }
 
-function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
+export default function EditPost({ post, availableFeeds, initialContent, can }: EditPostProps) {
+    const { cms } = usePage<CmsSharedData>().props;
+    const organisation = cms.organisation.slug;
     const [headerPreviewUrl, setHeaderPreviewUrl] = useState<string | null>(
         post?.media_collections.header?.[0]?.preview_url ?? post?.media_collections.header?.[0]?.full_url ?? null,
     );
@@ -232,12 +235,12 @@ function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
         event.preventDefault();
 
         if (!post) {
-            form.post(route('posts.store'), { forceFormData: true, onSuccess: clearUploads });
+            form.post(route('cms.posts.store', { organisation }), { forceFormData: true, onSuccess: clearUploads });
             return;
         }
 
         form.transform((data) => ({ ...data, _method: 'put' }));
-        form.post(route('posts.update', post.id), {
+        form.post(route('cms.posts.update', { organisation, post: post.id }), {
             forceFormData: true,
             onSuccess: clearUploads,
             onFinish: () => form.transform((data) => data),
@@ -399,64 +402,51 @@ function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
 
     const publish = () => {
         if (post) {
-            router.post(route('posts.publish', post.id));
+            router.post(route('cms.posts.publish', { organisation, post: post.id }));
         }
     };
 
     const unpublish = () => {
         if (post) {
-            router.post(route('posts.unpublish', post.id));
+            router.post(route('cms.posts.unpublish', { organisation, post: post.id }));
         }
     };
 
     const archive = () => {
         if (post) {
-            router.post(route('posts.archive', post.id));
+            router.post(route('cms.posts.archive', { organisation, post: post.id }));
         }
     };
 
     const unarchive = () => {
         if (post) {
-            router.post(route('posts.unarchive', post.id));
+            router.post(route('cms.posts.unarchive', { organisation, post: post.id }));
         }
     };
 
     return (
-        <>
-            <Head title={post ? 'Post bearbeiten' : 'Post erstellen'} />
-            <DefaultContainer className="flex flex-col gap-6 py-8">
+        <CmsLayout
+            breadcrumbs={[
+                { title: 'Beiträge', href: route('cms.posts.index', { organisation }) },
+                {
+                    title: post ? (post.title ?? 'Beitrag bearbeiten') : 'Beitrag erstellen',
+                    href: post ? route('cms.posts.edit', { organisation, post: post.id }) : route('cms.posts.create', { organisation }),
+                },
+            ]}
+        >
+            <Head title={`${post ? 'Beitrag bearbeiten' : 'Beitrag erstellen'} · ${cms.organisation.name}`} />
+            <div className="flex flex-col gap-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex min-w-0 flex-col gap-2">
-                        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-                            <Link
-                                href={route('posts.index')}
-                                className="hover:text-foreground"
-                            >
-                                Posts
-                            </Link>
-                            <span>/</span>
-                            <Link
-                                href={route('feeds.index')}
-                                className="hover:text-foreground"
-                            >
-                                Feeds
-                            </Link>
-                        </div>
                         <div className="flex flex-col gap-2">
                             <h1 className="text-foreground text-2xl font-semibold tracking-tight md:text-3xl">
-                                {post ? (post.title ?? 'Post bearbeiten') : 'Post erstellen'}
+                                {post ? (post.title ?? 'Beitrag bearbeiten') : 'Beitrag erstellen'}
                             </h1>
                             <div className="flex flex-wrap gap-2">{statusBadges(post)}</div>
                         </div>
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                        <Button
-                            asChild
-                            variant="outline"
-                        >
-                            <Link href={route('feeds.index')}>Feeds</Link>
-                        </Button>
                         <Button
                             type="submit"
                             form="post-editor-form"
@@ -532,7 +522,7 @@ function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
                                     value={form.data.content}
                                     onChange={(content) => form.setData('content', content)}
                                     invalid={Boolean(contentError)}
-                                    onUploadImage={post ? (file) => uploadContentImage(post.id, file) : undefined}
+                                    onUploadImage={post ? (file) => uploadContentImage(organisation, post.id, file) : undefined}
                                 />
                                 {contentError ? <ErrorMessage className="mt-3">{contentError}</ErrorMessage> : null}
                             </CardContent>
@@ -558,8 +548,13 @@ function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
                                     <>
                                         <div className="flex flex-wrap gap-2">{statusBadges(post)}</div>
                                         <Separator />
+                                        {!can.publish && !can.archive ? (
+                                            <p className="text-muted-foreground text-sm">
+                                                Redakteur:innen dieser Organisation veröffentlichen den Beitrag.
+                                            </p>
+                                        ) : null}
                                         <div className="grid gap-2">
-                                            {post.published_at ? (
+                                            {!can.publish ? null : post.published_at ? (
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -578,7 +573,7 @@ function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
                                                     Veröffentlichen
                                                 </Button>
                                             )}
-                                            {post.archived_at ? (
+                                            {!can.archive ? null : post.archived_at ? (
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -917,11 +912,7 @@ function EditPost({ post, availableFeeds, initialContent }: EditPostProps) {
                         </Card>
                     </aside>
                 </form>
-            </DefaultContainer>
-        </>
+            </div>
+        </CmsLayout>
     );
 }
-
-EditPost.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;
-
-export default EditPost;

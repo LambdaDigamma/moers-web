@@ -2,15 +2,22 @@
 
 use App\Models\Page;
 use App\Models\PageBlock;
-use Database\Factories\UserFactory;
+use App\Models\User;
+use Modules\Management\Enums\OrganisationRole;
+use Modules\Management\Models\Organisation;
 use Modules\News\Models\Post;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
+beforeEach(function () {
+    $this->editor = User::factory()->create();
+    $this->organisation = Organisation::factory()->withMember($this->editor, OrganisationRole::Editor)->create();
+});
+
 test('post can be archived', function () {
-    actingAs(UserFactory::new()->admin()->create());
+    actingAs($this->editor);
     $page = Page::factory()->published()->create();
     PageBlock::factory()
         ->published()
@@ -18,10 +25,10 @@ test('post can be archived', function () {
         ->create([
             'type' => 'tiptap-text',
         ]);
-    $post = Post::factory()->published()->create(['page_id' => $page->id]);
+    $post = Post::factory()->for($this->organisation)->published()->create(['page_id' => $page->id]);
     expect($post->archived_at)->toBeNull();
 
-    postJson("/admin/posts/{$post->id}/archive")->assertStatus(200);
+    postJson(route('cms.posts.archive', [$this->organisation, $post->id]))->assertSuccessful();
     expect(Post::query()->withNotPublished()->withArchived()->find($post->id)->archived_at)
         ->not->toBeNull()
         ->and($page->refresh()->archived_at)
@@ -31,17 +38,17 @@ test('post can be archived', function () {
 });
 
 test('not published post can be archived', function () {
-    actingAs(UserFactory::new()->admin()->create());
-    $post = Post::factory()->create();
+    actingAs($this->editor);
+    $post = Post::factory()->for($this->organisation)->create();
     expect($post->archived_at)->toBeNull();
 
-    postJson("/admin/posts/{$post->id}/archive")->assertStatus(200);
+    postJson(route('cms.posts.archive', [$this->organisation, $post->id]))->assertSuccessful();
     expect(Post::query()->withNotPublished()->withArchived()->find($post->id)->archived_at)
         ->not->toBeNull();
 });
 
 test('archived post can be unarchived', function () {
-    actingAs(UserFactory::new()->admin()->create());
+    actingAs($this->editor);
     $page = Page::factory()->published()->archived()->create();
     PageBlock::factory()
         ->published()
@@ -49,10 +56,10 @@ test('archived post can be unarchived', function () {
         ->create([
             'type' => 'tiptap-text',
         ]);
-    $post = Post::factory()->published()->archived()->create(['page_id' => $page->id]);
+    $post = Post::factory()->for($this->organisation)->published()->archived()->create(['page_id' => $page->id]);
     expect($post->archived_at)->not->toBeNull();
 
-    postJson("/admin/posts/{$post->id}/unarchive")->assertStatus(200);
+    postJson(route('cms.posts.unarchive', [$this->organisation, $post->id]))->assertSuccessful();
     expect(Post::query()->withNotPublished()->withArchived()->find($post->id)->archived_at)
         ->toBeNull()
         ->and($page->refresh()->archived_at)
@@ -62,11 +69,11 @@ test('archived post can be unarchived', function () {
 });
 
 test('archived not published post can be unarchived', function () {
-    actingAs(UserFactory::new()->admin()->create());
-    $post = Post::factory()->archived()->create();
+    actingAs($this->editor);
+    $post = Post::factory()->for($this->organisation)->archived()->create();
 
     expect($post->archived_at)->not->toBeNull();
 
-    postJson("/admin/posts/{$post->id}/unarchive")->assertStatus(200);
+    postJson(route('cms.posts.unarchive', [$this->organisation, $post->id]))->assertSuccessful();
     expect(Post::query()->withNotPublished()->withArchived()->find($post->id)->archived_at)->toBeNull();
 });

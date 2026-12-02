@@ -510,103 +510,6 @@ declare module 'ziggy-js' {
             "binding": "id"
         }
     ],
-    "posts.index": [],
-    "posts.create": [],
-    "posts.edit": [
-        {
-            "name": "anypost",
-            "required": true,
-            "binding": "id"
-        }
-    ],
-    "posts.store": [],
-    "posts.update": [
-        {
-            "name": "anypost",
-            "required": true,
-            "binding": "id"
-        }
-    ],
-    "posts.publish": [
-        {
-            "name": "anypost",
-            "required": true
-        }
-    ],
-    "posts.unpublish": [
-        {
-            "name": "anypost",
-            "required": true
-        }
-    ],
-    "posts.archive": [
-        {
-            "name": "anypost",
-            "required": true
-        }
-    ],
-    "posts.unarchive": [
-        {
-            "name": "anypost",
-            "required": true
-        }
-    ],
-    "feeds.index": [],
-    "feeds.create": [],
-    "feeds.store": [],
-    "feeds.edit": [
-        {
-            "name": "anyfeed",
-            "required": true,
-            "binding": "id"
-        }
-    ],
-    "feeds.update": [
-        {
-            "name": "anyfeed",
-            "required": true,
-            "binding": "id"
-        }
-    ],
-    "feeds.destroy": [
-        {
-            "name": "anyfeed",
-            "required": true,
-            "binding": "id"
-        }
-    ],
-    "feeds.restore": [
-        {
-            "name": "anyfeed",
-            "required": true,
-            "binding": "id"
-        }
-    ],
-    "admin.posts.store": [],
-    "admin.posts.publish": [
-        {
-            "name": "anypost",
-            "required": true
-        }
-    ],
-    "admin.posts.unpublish": [
-        {
-            "name": "anypost",
-            "required": true
-        }
-    ],
-    "admin.posts.archive": [
-        {
-            "name": "anypost",
-            "required": true
-        }
-    ],
-    "admin.posts.unarchive": [
-        {
-            "name": "anypost",
-            "required": true
-        }
-    ],
     "api.v1.parking-areas.dashboard": [],
     "api.v1.parking-areas.index": [],
     "api.v1.parking-areas.show": [
@@ -754,6 +657,169 @@ declare module 'ziggy-js' {
             "name": "organisation",
             "required": true,
             "binding": "slug"
+        }
+    ],
+    "cms.posts.index": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.posts.create": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.posts.store": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.posts.edit": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "post",
+            "required": true
+        }
+    ],
+    "cms.posts.update": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "post",
+            "required": true
+        }
+    ],
+    "cms.posts.content-images.store": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "post",
+            "required": true
+        }
+    ],
+    "cms.posts.publish": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "post",
+            "required": true
+        }
+    ],
+    "cms.posts.unpublish": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "post",
+            "required": true
+        }
+    ],
+    "cms.posts.archive": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "post",
+            "required": true
+        }
+    ],
+    "cms.posts.unarchive": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "post",
+            "required": true
+        }
+    ],
+    "cms.feeds.index": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.feeds.create": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.feeds.store": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.feeds.edit": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "feed",
+            "required": true
+        }
+    ],
+    "cms.feeds.update": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "feed",
+            "required": true
+        }
+    ],
+    "cms.feeds.destroy": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "feed",
+            "required": true
+        }
+    ],
+    "cms.feeds.restore": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "feed",
+            "required": true
         }
     ],
     "cms.news-tab.index": [
