@@ -354,11 +354,17 @@ class SendPushNotificationCommand extends Command
         }
     }
 
+    /**
+     * Reads the scheme by the RFC 3986 grammar instead of parse_url(), which
+     * rejects deep links with an empty host such as moersfestival:///events/123.
+     */
     private function hasAllowedUrlScheme(string $url): bool
     {
-        $scheme = parse_url($url, PHP_URL_SCHEME);
+        if (preg_match('/^([a-z][a-z0-9+.-]*):/i', $url, $matches) !== 1) {
+            return false;
+        }
 
-        return is_string($scheme) && in_array(strtolower($scheme), self::ALLOWED_URL_SCHEMES, true);
+        return in_array(strtolower($matches[1]), self::ALLOWED_URL_SCHEMES, true);
     }
 
     private function pastTenseAction(bool $dryRun): string
