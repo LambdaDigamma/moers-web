@@ -12,6 +12,8 @@ class LocationFactory extends Factory
     public function definition(): array
     {
         return [
+            'lat' => $this->faker->latitude(51.40, 51.50),
+            'lng' => $this->faker->longitude(6.55, 6.70),
             'name' => $this->faker->words(2, true),
             'country_code' => 'DE',
             'validated_at' => now(),
