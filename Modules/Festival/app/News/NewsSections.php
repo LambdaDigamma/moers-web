@@ -2,6 +2,7 @@
 
 namespace Modules\Festival\News;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use App\Festival\FestivalFeed;
 use Modules\News\Models\Feed;
@@ -58,6 +59,10 @@ final class NewsSections
     }
 
     /**
+     * Up to `limit` posts of the feed that the layout can show, newest first (or in the manual
+     * order first). Posts are read in chunks of `limit` until enough pass the layout, so a
+     * section is only short when its feed has no more posts it can show.
+     *
      * @param  array<string, mixed>  $section
      * @param  list<int>  $shownPostIds
      * @return Collection<int, Post>
@@ -66,22 +71,29 @@ final class NewsSections
     {
         /** @var NewsSectionLayout $layout */
         $layout = $section['layout'];
+        $limit = (int) $section['limit'];
+        $relation = $feed->posts();
+        $post = $relation->getRelated();
+        $manualOrder = $relation->qualifyPivotColumn('order');
 
-        return $layout->constrain($feed->posts()->getQuery())
-            ->select('posts.*')
+        return $relation->getQuery()
+            ->select($post->qualifyColumn('*'))
             ->reorder()
             ->when(
                 $section['manual_order'] ?? false,
-                fn ($query) => $query->orderByRaw('publications.'.$query->getGrammar()->wrap('order').' asc nulls last')
+                fn (Builder $query) => $query
+                    ->orderByRaw($query->getQuery()->getGrammar()->wrap($manualOrder).' is null')
+                    ->orderBy($manualOrder)
             )
-            ->whereNotIn('posts.id', $shownPostIds)
+            ->whereNotIn($post->qualifyColumn('id'), $shownPostIds)
             ->newestFirst()
-            ->orderByDesc('posts.id')
+            ->orderByDesc($post->qualifyColumn('id'))
             ->with(['media'])
-            ->limit($section['limit'])
-            ->get()
+            ->lazy($limit)
             ->filter(fn (Post $post): bool => $layout->shows($post))
-            ->values();
+            ->take($limit)
+            ->values()
+            ->collect();
     }
 
     /**

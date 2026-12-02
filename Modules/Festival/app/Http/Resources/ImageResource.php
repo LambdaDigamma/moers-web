@@ -27,7 +27,7 @@ class ImageResource extends JsonResource
 {
     public static function fromMedia(?Media $media): ?self
     {
-        return $media !== null && str_starts_with((string) $media->mime_type, 'image/') ? new self($media) : null;
+        return $media?->isImage() ? new self($media) : null;
     }
 
     public static function urlFor(Media $media): string

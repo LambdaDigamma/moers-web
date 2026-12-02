@@ -163,6 +163,36 @@ test('a post is shown once, in the first section that has it', function () {
         ->and($response->json('data.sections.1.items.*.id'))->toBe([$older->id, $oldest->id]);
 });
 
+test('a section is filled with posts it can show although newer posts cannot be shown', function () {
+    config(['festival.news.sections' => [
+        ['id' => 'recaps', 'feed' => FestivalFeed::Recaps, 'layout' => NewsSectionLayout::Videos, 'limit' => 2],
+        ['id' => 'featured', 'feed' => FestivalFeed::Featured, 'layout' => NewsSectionLayout::Hero, 'manual_order' => true, 'limit' => 2],
+    ]]);
+    $recaps = festivalFeed(FestivalFeed::Recaps->value);
+    $featured = festivalFeed(FestivalFeed::Featured->value);
+
+    $clip = fn (string $url, int $hoursAgo): Post => festivalPost($recaps, ['published_at' => now()->subHours($hoursAgo), 'extras' => ['video' => ['url' => $url]]]);
+    $clip('', 1);
+    $clip('', 2);
+    $second = $clip('https://example.com/b.m3u8', 3);
+    $clip('', 4);
+    $first = $clip('https://example.com/a.m3u8', 5);
+    $third = $clip('https://example.com/c.m3u8', 6);
+
+    $pinned = festivalPost($featured, ['published_at' => now()->subWeek()], 1);
+    $pinned->addMedia(UploadedFile::fake()->image('pinned.jpg'))->toMediaCollection('header');
+    $document = festivalPost($featured, ['published_at' => now()], 2);
+    $document->addMedia(UploadedFile::fake()->create('flyer.pdf', 10, 'application/pdf'))->toMediaCollection('header');
+    $unpinned = festivalPost($featured, ['published_at' => now()->subDay()]);
+    $unpinned->addMedia(UploadedFile::fake()->image('unpinned.jpg'))->toMediaCollection('header');
+
+    $response = getJson('/api/v2/festival/news/feed')->assertSuccessful();
+
+    expect($response->json('data.sections.0.items.*.id'))->toBe([$second->id, $first->id])
+        ->and($response->json('data.sections.0.items.*.id'))->not->toContain($third->id)
+        ->and($response->json('data.sections.1.items.*.id'))->toBe([$pinned->id, $unpinned->id]);
+});
+
 test('the section feeds exist after migrating', function () {
     expect(Feed::query()->byIdentifier('moers-festival-featured')->sole()->getTranslation('name', 'de'))->toBe('Highlights')
         ->and(Feed::query()->byIdentifier('moers-festival-recaps')->sole()->getTranslation('name', 'en'))->toBe('Daily recaps');

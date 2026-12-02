@@ -2,10 +2,9 @@
 
 namespace Modules\Festival\News;
 
-use Illuminate\Contracts\Database\Eloquent\Builder;
-use Modules\Festival\Http\Resources\ImageResource;
-use Modules\Festival\Http\Resources\VideoResource;
+use App\Models\Media;
 use Modules\News\Models\Post;
+use Modules\News\PostVideo;
 
 /**
  * How the apps draw a section of the news tab, and so which posts it can show.
@@ -25,29 +24,21 @@ enum NewsSectionLayout: string
     case Grid = 'grid';
 
     /**
-     * Whether the layout can draw the post: decided by the same rules that produce the item's
-     * `video` and `image`.
+     * Whether the layout can draw the post: it has the video (PostVideo) or the header picture
+     * that the item's `video` and `image` are made of. This is the only rule; sections take
+     * their posts by it.
      */
     public function shows(Post $post): bool
     {
         return match ($this) {
-            self::Videos => VideoResource::ofPost($post) !== null,
-            self::Hero, self::Grid => ImageResource::fromMedia($post->getFirstMedia(Post::HEADER_COLLECTION)) !== null,
+            self::Videos => PostVideo::of($post) !== null,
+            self::Hero, self::Grid => self::isImage($post->getFirstMedia(Post::HEADER_COLLECTION)),
             self::List => true,
         };
     }
 
-    /**
-     * Limits a post query to candidates for `shows()`, so the database does most of the work.
-     */
-    public function constrain(Builder $posts): Builder
+    private static function isImage(mixed $media): bool
     {
-        return match ($this) {
-            self::Videos => $posts->where(fn (Builder $query) => $query
-                ->whereHas('media', fn (Builder $media) => $media->where('collection_name', Post::VIDEO_COLLECTION))
-                ->orWhereNotNull('extras->video')),
-            self::Hero, self::Grid => $posts->whereHas('media', fn (Builder $media) => $media->where('collection_name', Post::HEADER_COLLECTION)),
-            self::List => $posts,
-        };
+        return $media instanceof Media && $media->isImage();
     }
 }

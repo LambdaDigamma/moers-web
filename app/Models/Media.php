@@ -121,6 +121,14 @@ class Media extends BaseMedia
         return $url === '' ? '' : url($url);
     }
 
+    /**
+     * Whether the file is a picture, which the apps can show as an image.
+     */
+    public function isImage(): bool
+    {
+        return str_starts_with((string) $this->mime_type, 'image/');
+    }
+
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         return $query->when($filters['search'] ?? null, function ($query, $search) {
