@@ -1,6 +1,12 @@
 <?php
 
+use App\Models\Media;
+use App\Models\PageBlock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Modules\News\Models\Feed;
+use Modules\News\Models\Post;
 use Tests\TestCase;
 
 /*
@@ -44,7 +50,47 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function festivalFeed(string $identifier, string $name = 'Feed'): Feed
 {
-    // ..
+    return Feed::query()->byIdentifier($identifier)->first()
+        ?? Feed::factory()->create(['identifier' => $identifier, 'name' => ['en' => $name, 'de' => $name]]);
+}
+
+function festivalPost(Feed $feed, array $attributes = [], ?int $order = null): Post
+{
+    $post = Post::factory()->published()->create($attributes);
+    $feed->posts()->attach($post->id, ['order' => $order]);
+
+    return $post;
+}
+
+/**
+ * Page blocks cannot take media through the media library here, as their collections need
+ * Media Library Pro. Rows from the previous system exist, so one is written directly.
+ */
+function festivalNewsBlockImage(PageBlock $block, string $fileName, int $order, array $caption = []): Media
+{
+    $media = (new Media)->forceFill([
+        'model_type' => $block->getMorphClass(),
+        'model_id' => $block->id,
+        'uuid' => (string) Str::uuid(),
+        'collection_name' => 'images',
+        'name' => $fileName,
+        'file_name' => $fileName,
+        'mime_type' => 'image/jpeg',
+        'disk' => 'media',
+        'conversions_disk' => 'media',
+        'size' => 100,
+        'manipulations' => [],
+        'custom_properties' => [],
+        'generated_conversions' => [],
+        'responsive_images' => [],
+        'order_column' => $order,
+        'caption' => $caption,
+    ]);
+    $media->save();
+
+    Storage::disk('media')->put($media->getPathRelativeToRoot(), 'image');
+
+    return $media;
 }

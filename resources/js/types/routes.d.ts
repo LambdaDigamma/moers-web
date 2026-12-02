@@ -476,8 +476,8 @@ declare module 'ziggy-js' {
         }
     ],
     "organisations.index": [],
-    "api.v1.api.v1.radio-broadcasts.index": [],
-    "api.v1.api.v1.radio-broadcasts.show": [
+    "api.v1.radio-broadcasts.index": [],
+    "api.v1.radio-broadcasts.show": [
         {
             "name": "radioBroadcast",
             "required": true,

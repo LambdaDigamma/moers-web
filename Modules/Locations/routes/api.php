@@ -14,7 +14,7 @@ use Modules\Locations\Http\Controllers\API\LocationsController;
  *
 */
 
-Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
+Route::prefix('v1')->group(function () {
     Route::get('locations', [LocationsController::class, 'index'])->name('locations.index');
     Route::get('locations/{location}', [LocationsController::class, 'show'])->name('locations.show');
 });

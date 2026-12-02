@@ -8,9 +8,19 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Parking\Models\ParkingArea;
+use OpenApi\Attributes as OA;
 
 class ParkingAreaController extends Controller
 {
+    #[OA\Get(
+        path: '/v1/parking-areas',
+        operationId: 'api.v1.parking-areas.index',
+        summary: 'All parking areas, open ones first.',
+        tags: ['Parking'],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', required: ['parking_areas'], properties: [new OA\Property(property: 'parking_areas', type: 'array', items: new OA\Items(ref: '#/components/schemas/ParkingArea'))], type: 'object')])),
+        ],
+    )]
     public function index(): JsonResponse
     {
         $parkingAreas = Cache::remember('api_parking_areas_index', 30, function () {
@@ -26,6 +36,19 @@ class ParkingAreaController extends Controller
         ], Response::HTTP_OK);
     }
 
+    #[OA\Get(
+        path: '/v1/parking-areas/{parkingArea}',
+        operationId: 'api.v1.parking-areas.show',
+        summary: 'A parking area with its recent occupancy.',
+        tags: ['Parking'],
+        parameters: [
+            new OA\PathParameter(name: 'parkingArea', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', required: ['parking_area', 'past_occupancy'], properties: [new OA\Property(property: 'parking_area', ref: '#/components/schemas/ParkingArea'), new OA\Property(property: 'past_occupancy', description: 'The hourly occupancy of the last 23 hours.', required: ['max_capacity', 'data'], properties: [new OA\Property(property: 'max_capacity', type: 'integer'), new OA\Property(property: 'data', required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/ParkingAreaOccupancy'))], type: 'object')], type: 'object')], type: 'object')])),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
+        ],
+    )]
     public function show(ParkingArea $parkingArea): JsonResponse
     {
 

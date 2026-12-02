@@ -16,21 +16,9 @@ Route::group([
 ], function () {
 
     Route::group(['middleware' => 'cache.headers:public;max_age=0;must_revalidate;etag'], function () {
-        Route::get('organisations/{organisation:slug}/events', [OrganisationEventsController::class, 'index']);
+        Route::get('organisations/{organisation:slug}/events', [OrganisationEventsController::class, 'index'])
+            ->name('v1.organisations.events.index');
     });
-
-    //        Route::get('events/{event:slug}', [OrganisationEventsController::class, 'show']);
-
-    //    Route::get('/v1/organisations/{organisation:slug}/events/{event:slug}/bulk-download');
-    //    Route::get('/v1/organisations/{organisation:slug}/posts');
-
-    // Should also return the events at the location (used for the map of the events)
-    //    Route::get('/v1/organisations/{organisation:slug}/events/{event:slug}/locations');
-    //    Route::get('/v1/locations/{location:slug}');
-
-    //    Route::get('/v1/posts/{post:id}');
-    //    Route::get('/v1/pages/{page:id}');
-
 });
 
 Route::group([
@@ -43,6 +31,7 @@ Route::group([
         ->name('events.index');
 
     Route::get('events/{id}', [FestivalCompatController::class, 'eventsShow'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=0;must_revalidate;etag')
         ->name('events.show');
 
@@ -51,6 +40,7 @@ Route::group([
         ->name('content');
 
     Route::get('events/{id}/page', [FestivalCompatController::class, 'festivalEventShow'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=600;etag')
         ->name('event.page.show');
 
@@ -59,6 +49,7 @@ Route::group([
         ->name('locations.index');
 
     Route::get('locations/{id}', [FestivalCompatController::class, 'locationsShow'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=600;etag')
         ->name('locations.show');
 
@@ -67,10 +58,12 @@ Route::group([
         ->name('map.venues.index');
 
     Route::get('map/venues/{id}', [FestivalCompatController::class, 'mapVenuesShow'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=600;etag')
         ->name('map.venues.show');
 
     Route::get('pages/{id}', [FestivalCompatController::class, 'pageShow'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=3600;etag')
         ->name('pages.show');
 
@@ -87,6 +80,7 @@ Route::group([
         ->name('feeds.posts.index');
 
     Route::get('posts/{id}', [FestivalCompatController::class, 'postShow'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=300;etag')
         ->name('posts.show');
 

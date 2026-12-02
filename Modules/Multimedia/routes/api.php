@@ -19,7 +19,7 @@ Route::group([
     'as' => 'v1.',
 ], function () {
 
-    Route::get('/radio-broadcasts', [RadioBroadcastController::class, 'index'])->name('api.v1.radio-broadcasts.index');
-    Route::get('/radio-broadcasts/{radioBroadcast}', [RadioBroadcastController::class, 'show'])->name('api.v1.radio-broadcasts.show');
+    Route::get('/radio-broadcasts', [RadioBroadcastController::class, 'index'])->name('radio-broadcasts.index');
+    Route::get('/radio-broadcasts/{radioBroadcast}', [RadioBroadcastController::class, 'show'])->name('radio-broadcasts.show');
 
 });

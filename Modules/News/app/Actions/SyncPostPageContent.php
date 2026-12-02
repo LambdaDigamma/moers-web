@@ -2,6 +2,8 @@
 
 namespace Modules\News\Actions;
 
+use App\Festival\FestivalEdition;
+use App\Festival\FestivalFeed;
 use App\Models\Page;
 use App\Models\PageBlock;
 use Illuminate\Support\Str;
@@ -15,11 +17,6 @@ class SyncPostPageContent
     private const LEGACY_BODY_BLOCK_TYPES = [
         'tiptap-text',
         'tip-tap-text',
-    ];
-
-    private const FESTIVAL_FEED_IDENTIFIERS = [
-        'moers-festival-news',
-        'moers-festival-instagram',
     ];
 
     /**
@@ -186,7 +183,7 @@ class SyncPostPageContent
             ->toString();
 
         if ($this->hasFestivalFeed($feedIds)) {
-            return $this->legacyFestivalCollection().'/news/'.$postSlug;
+            return trim(FestivalEdition::current()->shortName(), '/').'/news/'.$postSlug;
         }
 
         return 'news/'.$postSlug;
@@ -203,23 +200,12 @@ class SyncPostPageContent
             ->withTrashed()
             ->whereIn('id', $feedIds)
             ->where(function ($query) use ($sourceFeedId) {
-                $query->whereIn('identifier', self::FESTIVAL_FEED_IDENTIFIERS);
+                $query->whereIn('identifier', FestivalFeed::identifiers());
 
                 if (is_int($sourceFeedId)) {
                     $query->orWhereKey($sourceFeedId);
                 }
             })
             ->exists();
-    }
-
-    private function legacyFestivalCollection(): string
-    {
-        $collection = (string) config('festival.current_collection');
-
-        if (preg_match('/^moers-festival-(\d{4})$/', $collection, $matches) === 1) {
-            return 'festival'.substr($matches[1], -2);
-        }
-
-        return trim($collection, '/');
     }
 }

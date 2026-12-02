@@ -4,8 +4,9 @@ namespace Modules\News\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Modules\News\Http\Resources\Feed as FeedResource;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Modules\News\Models\Feed;
+use OpenApi\Attributes as OA;
 
 class FeedController extends Controller
 {
@@ -25,14 +26,27 @@ class FeedController extends Controller
         //
     }
 
-    public function show(int $id): FeedResource
+    #[OA\Get(
+        path: '/v1/feeds/{id}',
+        operationId: 'api.v1.feeds.show',
+        summary: 'A news feed with its latest posts.',
+        tags: ['News'],
+        parameters: [
+            new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/Feed')])),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
+        ],
+    )]
+    public function show(int $id): JsonResource
     {
         $sizeParameter = config('json-api-paginate.size_parameter');
         $paginationParameter = config('json-api-paginate.pagination_parameter');
 
         $size = (int) request()->input($paginationParameter.'.'.$sizeParameter, 10);
 
-        return new FeedResource(
+        return new JsonResource(
             Feed::with([
                 'posts' => function ($query) {
                     $query

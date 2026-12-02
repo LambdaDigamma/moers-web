@@ -22,14 +22,17 @@ Route::group([
 ], function () {
 
     Route::get('/feeds/{id}', [FeedController::class, 'show'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=300;etag')
         ->name('feeds.show');
 
     Route::get('/feeds/{id}/posts', [FeedPostsController::class, 'index'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=300;etag')
         ->name('feeds.posts.index');
 
     Route::get('/posts/{id}', [PostController::class, 'show'])
+        ->whereNumber('id')
         ->middleware('cache.headers:public;max_age=300;etag')
         ->name('posts.show');
 

@@ -2,20 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Festival\FestivalEdition;
+use App\Festival\FestivalFeed;
+use App\Festival\FestivalLivestream;
 use App\Models\Page;
 use App\Services\FestivalCompatSerializer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Carbon;
 use Modules\Events\Models\Event;
-use Modules\Events\Models\LivestreamSchedule;
 use Modules\Locations\Models\Location;
-use Modules\News\Http\Resources\Feed as FeedResource;
-use Modules\News\Http\Resources\PostCollection;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
+use OpenApi\Attributes as OA;
 
 class FestivalCompatController extends Controller
 {
@@ -23,6 +25,19 @@ class FestivalCompatController extends Controller
         private readonly FestivalCompatSerializer $serializer
     ) {}
 
+    #[OA\Get(
+        path: '/v1/festival/events',
+        operationId: 'festival.v1.events.index',
+        deprecated: true,
+        summary: 'The events of the current festival, chronologically.',
+        tags: ['Festival'],
+        parameters: [
+            new OA\QueryParameter(name: 'page', required: false, schema: new OA\Schema(type: 'integer', minimum: 1)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data', 'links', 'meta'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalEvent')), new OA\Property(property: 'links', ref: '#/components/schemas/PaginationLinks'), new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta')])),
+        ],
+    )]
     public function eventsIndex(): JsonResponse
     {
         $events = $this->festivalEventsQuery()
@@ -35,6 +50,20 @@ class FestivalCompatController extends Controller
         );
     }
 
+    #[OA\Get(
+        path: '/v1/festival/events/{id}',
+        operationId: 'festival.v1.events.show',
+        deprecated: true,
+        summary: 'An event of the current festival, with its page and place.',
+        tags: ['Festival'],
+        parameters: [
+            new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalEvent')])),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
+        ],
+    )]
     public function eventsShow(int $id): JsonResponse
     {
         $event = $this->festivalEventsQuery()
@@ -46,6 +75,19 @@ class FestivalCompatController extends Controller
         ]);
     }
 
+    #[OA\Get(
+        path: '/v1/festival/content',
+        operationId: 'festival.v1.content',
+        deprecated: true,
+        summary: 'The events of the current festival with their pages, for offline use.',
+        tags: ['Festival'],
+        parameters: [
+            new OA\QueryParameter(name: 'page', required: false, schema: new OA\Schema(type: 'integer', minimum: 1)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data', 'links', 'meta'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalEvent')), new OA\Property(property: 'links', ref: '#/components/schemas/PaginationLinks'), new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta')])),
+        ],
+    )]
     public function festivalContent(): JsonResponse
     {
         $events = $this->festivalEventsQuery()
@@ -58,6 +100,20 @@ class FestivalCompatController extends Controller
         );
     }
 
+    #[OA\Get(
+        path: '/v1/festival/events/{id}/page',
+        operationId: 'festival.v1.event.page.show',
+        deprecated: true,
+        summary: 'The detail page of an event: header image, event, page and place.',
+        tags: ['Festival'],
+        parameters: [
+            new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalEventPage')])),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
+        ],
+    )]
     public function festivalEventShow(int $id): JsonResponse
     {
         $event = $this->festivalEventsQuery()
@@ -71,18 +127,28 @@ class FestivalCompatController extends Controller
             'data' => [
                 'header' => $this->serializer->headerForEvent($event),
                 'event' => $eventPayload,
-                'page' => $event->page ? $this->serializer->page($event->page) : null,
+                'page' => $event->page?->toArray(),
                 'place' => $event->place ? $this->serializer->place($event->place) : null,
             ],
         ]);
     }
 
+    #[OA\Get(
+        path: '/v1/festival/locations',
+        operationId: 'festival.v1.locations.index',
+        deprecated: true,
+        summary: 'The venues of the current festival with their events.',
+        tags: ['Festival'],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalPlace'))])),
+        ],
+    )]
     public function locationsIndex(): JsonResponse
     {
         $locations = $this->festivalLocationsQuery()
             ->with([
                 'media',
-                'events' => fn (Relation $query) => $this->applyCurrentFestivalConstraint($query)
+                'events' => fn (Relation $query) => FestivalEdition::current()->constrainEvents($query)
                     ->with(['media', 'place.media'])
                     ->chronological(),
             ])
@@ -95,13 +161,27 @@ class FestivalCompatController extends Controller
         ]);
     }
 
+    #[OA\Get(
+        path: '/v1/festival/locations/{id}',
+        operationId: 'festival.v1.locations.show',
+        deprecated: true,
+        summary: 'A venue of the current festival with its events.',
+        tags: ['Festival'],
+        parameters: [
+            new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPlace')])),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
+        ],
+    )]
     public function locationsShow(int $id): JsonResponse
     {
         $location = $this->festivalLocationsQuery()
             ->whereKey($id)
             ->with([
                 'media',
-                'events' => fn (Relation $query) => $this->applyCurrentFestivalConstraint($query)
+                'events' => fn (Relation $query) => FestivalEdition::current()->constrainEvents($query)
                     ->with(['media', 'place.media'])
                     ->chronological(),
             ])
@@ -112,10 +192,20 @@ class FestivalCompatController extends Controller
         ]);
     }
 
+    #[OA\Get(
+        path: '/v1/festival/map/venues',
+        operationId: 'festival.v1.map.venues.index',
+        deprecated: true,
+        summary: 'The venues with active or upcoming events, for the map.',
+        tags: ['Festival'],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalPlace'))])),
+        ],
+    )]
     public function mapVenuesIndex(): JsonResponse
     {
         $locations = Location::query()
-            ->whereHas('events', fn (Builder $query) => $this->applyCurrentFestivalConstraint($query)->activeOrUpcoming())
+            ->whereHas('events', fn (Builder $query) => FestivalEdition::current()->constrainEvents($query)->activeOrUpcoming())
             ->with('media')
             ->orderBy('id')
             ->get()
@@ -127,14 +217,28 @@ class FestivalCompatController extends Controller
         ]);
     }
 
+    #[OA\Get(
+        path: '/v1/festival/map/venues/{id}',
+        operationId: 'festival.v1.map.venues.show',
+        deprecated: true,
+        summary: 'A map venue with its active and upcoming events.',
+        tags: ['Festival'],
+        parameters: [
+            new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPlace')])),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
+        ],
+    )]
     public function mapVenuesShow(int $id): JsonResponse
     {
         $location = Location::query()
             ->whereKey($id)
-            ->whereHas('events', fn (Builder $query) => $this->applyCurrentFestivalConstraint($query)->activeOrUpcoming())
+            ->whereHas('events', fn (Builder $query) => FestivalEdition::current()->constrainEvents($query)->activeOrUpcoming())
             ->with([
                 'media',
-                'events' => fn (Relation $query) => $this->applyCurrentFestivalConstraint($query)
+                'events' => fn (Relation $query) => FestivalEdition::current()->constrainEvents($query)
                     ->activeOrUpcoming()
                     ->with(['media', 'place.media'])
                     ->chronological(),
@@ -146,6 +250,20 @@ class FestivalCompatController extends Controller
         ]);
     }
 
+    #[OA\Get(
+        path: '/v1/festival/pages/{id}',
+        operationId: 'festival.v1.pages.show',
+        deprecated: true,
+        summary: 'A content page with its blocks.',
+        tags: ['Festival'],
+        parameters: [
+            new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPage')])),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
+        ],
+    )]
     public function pageShow(int $id): JsonResponse
     {
         $page = Page::query()
@@ -157,12 +275,25 @@ class FestivalCompatController extends Controller
         ]);
     }
 
+    #[OA\Get(
+        path: '/v1/festival/news',
+        operationId: 'festival.v1.news.index',
+        deprecated: true,
+        summary: 'The festival news posts, newest first.',
+        tags: ['Festival'],
+        parameters: [
+            new OA\QueryParameter(name: 'page[number]', required: false, schema: new OA\Schema(type: 'integer', minimum: 1)), new OA\QueryParameter(name: 'page[size]', description: 'Larger sizes are capped at 100.', required: false, schema: new OA\Schema(type: 'integer', maximum: 100, minimum: 1)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data', 'links', 'meta'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalPost')), new OA\Property(property: 'links', ref: '#/components/schemas/PaginationLinks'), new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta')])),
+        ],
+    )]
     public function newsIndex(): JsonResponse
     {
         $posts = $this->festivalNewsPostsQuery()
             ->with(['media'])
-            ->chronological()
-            ->jsonPaginate($this->feedPostsPerPage());
+            ->newestFirst()
+            ->jsonPaginate(...$this->feedPostsPagination());
 
         return $this->paginatedResponse(
             $posts,
@@ -170,84 +301,122 @@ class FestivalCompatController extends Controller
         );
     }
 
-    public function feedShow(string|int $id): FeedResource
+    #[OA\Get(
+        path: '/v1/festival/feeds/{id}',
+        operationId: 'festival.v1.feeds.show',
+        deprecated: true,
+        summary: 'A feed with a page of its posts.',
+        tags: ['Festival'],
+        parameters: [
+            new OA\PathParameter(name: 'id', description: 'The feed id or identifier.', required: true, schema: new OA\Schema(type: 'string')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalFeed')])),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
+        ],
+    )]
+    public function feedShow(string|int $id): JsonResource
     {
-        return new FeedResource(
-            Feed::query()
-                ->byIdOrIdentifier($id)
-                ->with([
-                    'posts' => fn ($query) => $query
-                        ->with(['media'])
-                        ->chronological()
-                        ->jsonPaginate($this->feedPostsPerPage()),
-                ])->firstOrFail()
-        );
+        $feed = Feed::query()->byIdOrIdentifier($id)->firstOrFail();
+
+        return new JsonResource($feed->setRelation('posts', $this->feedPostsPage($feed)->getCollection()));
     }
 
-    public function feedPostsIndex(string|int $id): PostCollection
+    #[OA\Get(
+        path: '/v1/festival/feeds/{id}/posts',
+        operationId: 'festival.v1.feeds.posts.index',
+        deprecated: true,
+        summary: 'The posts of a feed, newest first.',
+        tags: ['Festival'],
+        parameters: [
+            new OA\PathParameter(name: 'id', description: 'The feed id or identifier.', required: true, schema: new OA\Schema(type: 'string')),
+            new OA\QueryParameter(name: 'page[number]', required: false, schema: new OA\Schema(type: 'integer', minimum: 1)), new OA\QueryParameter(name: 'page[size]', description: 'Larger sizes are capped at 100.', required: false, schema: new OA\Schema(type: 'integer', maximum: 100, minimum: 1)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data', 'links', 'meta'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalPost')), new OA\Property(property: 'links', ref: '#/components/schemas/PaginationLinks'), new OA\Property(property: 'meta', ref: '#/components/schemas/PaginationMeta')])),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
+        ],
+    )]
+    public function feedPostsIndex(string|int $id): ResourceCollection
     {
-        return new PostCollection(
-            Feed::query()
-                ->byIdOrIdentifier($id)
-                ->firstOrFail()
-                ->posts()
-                ->with(['media'])
-                ->chronological()
-                ->jsonPaginate(config('festival.pagination.feed_posts'))
-        );
+        return new ResourceCollection($this->feedPostsPage(Feed::query()->byIdOrIdentifier($id)->firstOrFail()));
     }
 
+    /**
+     * The requested page of a feed's posts, newest first, then in the feed's manual order.
+     */
+    private function feedPostsPage(Feed $feed): LengthAwarePaginator
+    {
+        return $feed->posts()
+            ->with(['media'])
+            ->reorder()
+            ->newestFirst()
+            ->orderByPivot('order')
+            ->jsonPaginate(...$this->feedPostsPagination());
+    }
+
+    #[OA\Get(
+        path: '/v1/festival/posts/{id}',
+        operationId: 'festival.v1.posts.show',
+        deprecated: true,
+        summary: 'A published post.',
+        tags: ['Festival'],
+        parameters: [
+            new OA\PathParameter(name: 'id', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/FestivalPost')])),
+            new OA\Response(ref: '#/components/responses/NotFound', response: 404),
+        ],
+    )]
     public function postShow(int $id): JsonResponse
     {
-        $post = Post::query()
-            ->whereKey($id)
-            ->with(['media'])
-            ->firstOrFail();
-
-        if (! $post->isPublished()) {
-            return response()->json(['data' => null], 404);
-        }
-
         return response()->json([
-            'data' => $post,
+            'data' => Post::query()->with(['media'])->findOrFail($id),
         ]);
     }
 
+    #[OA\Get(
+        path: '/v1/festival/update/app/ios',
+        operationId: 'festival.v1.update.app.ios',
+        deprecated: true,
+        summary: 'Whether the iOS app must be updated.',
+        tags: ['Festival'],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', ref: '#/components/schemas/IosAppUpdate')])),
+        ],
+    )]
     public function iosAppUpdate(): JsonResponse
     {
         return response()->json([
             'data' => [
-                'force_update' => (bool) config('festival.ios_app_update.force_update', false),
-                'enable_closing' => (bool) config('festival.ios_app_update.enable_closing', false),
+                'force_update' => (bool) config('festival.app_update.ios.force_update', false),
+                'enable_closing' => (bool) config('festival.app_update.ios.enable_closing', false),
             ],
         ]);
     }
 
+    #[OA\Get(
+        path: '/v1/festival/stream',
+        operationId: 'festival.v1.stream.index',
+        deprecated: true,
+        summary: 'The current or next livestream and its events.',
+        tags: ['Festival'],
+        responses: [
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(ref: '#/components/schemas/FestivalStream')),
+        ],
+    )]
     public function streamIndex(): JsonResponse
     {
-        $schedule = LivestreamSchedule::query()
-            ->with([
-                'events' => fn (Relation $query) => $this->applyCurrentFestivalConstraint($query)
-                    ->with(['place.media', 'media'])
-                    ->chronological(),
-            ])
-            ->where(function (Builder $query) {
-                $query
-                    ->where('end_date', '>=', now())
-                    ->orWhere('start_date', '>=', now());
-            })
-            ->orderBy('start_date')
-            ->first();
-
-        $configuredStartDate = config('festival.stream.start_date');
-        $startDate = $schedule?->start_date;
-
-        if ($startDate === null && is_string($configuredStartDate) && $configuredStartDate !== '') {
-            $startDate = Carbon::parse($configuredStartDate);
-        }
+        $livestream = FestivalLivestream::currentOrNext([
+            'events' => fn (Relation $query) => FestivalEdition::current()->constrainEvents($query)
+                ->with(['place.media', 'media'])
+                ->chronological(),
+        ]);
+        $schedule = $livestream->schedule;
 
         return response()->json([
-            'start_date' => $startDate,
+            'start_date' => $livestream->startsAt(),
             'url' => config('festival.stream.url'),
             'failure_title' => config('festival.stream.failure_title'),
             'failure_description' => config('festival.stream.failure_description'),
@@ -259,81 +428,52 @@ class FestivalCompatController extends Controller
 
     private function festivalEventsQuery(): Builder
     {
-        return $this->applyCurrentFestivalConstraint(Event::query())
-            ->chronological();
+        return FestivalEdition::current()->events()->chronological();
     }
 
+    /**
+     * The places of every event of the edition, scheduled or not, as v1 always listed them;
+     * the events in the payload leave out the place until it is announced.
+     */
     private function festivalLocationsQuery(): Builder
     {
         return Location::query()
-            ->whereHas('events', fn (Builder $query) => $this->applyCurrentFestivalConstraint($query))
+            ->whereHas('events', fn (Builder $query) => FestivalEdition::current()->constrainEvents($query))
             ->orderBy('id');
     }
 
-    private function applyCurrentFestivalConstraint(Builder|Relation $query): Builder|Relation
+    /**
+     * The page size limits of feed posts: clients choose the size with `page[size]`, up to the
+     * configured maximum.
+     *
+     * @return array{maxResults: int, defaultSize: int}
+     */
+    private function feedPostsPagination(): array
     {
-        return $query
-            ->where('extras->collection', $this->currentCollection())
-            ->whereNotNull('extras->external_id');
-    }
-
-    private function currentCollection(): string
-    {
-        return config('festival.current_collection');
-    }
-
-    private function feedPostsPerPage(): int
-    {
-        $sizeParameter = config('json-api-paginate.size_parameter');
-        $paginationParameter = config('json-api-paginate.pagination_parameter');
-        $defaultSize = config('festival.pagination.feed_posts');
-
-        return (int) request()->input($paginationParameter.'.'.$sizeParameter, $defaultSize);
+        return [
+            'maxResults' => (int) config('festival.pagination.max_page_size'),
+            'defaultSize' => (int) config('festival.pagination.feed_posts'),
+        ];
     }
 
     private function festivalNewsPostsQuery(): Builder
     {
-        $identifiers = ['moers-festival-news', 'moers-festival-instagram'];
         $pageSlugPatterns = $this->festivalNewsPageSlugPatterns();
 
-        return Post::query()
-            ->where(function (Builder $query) use ($identifiers, $pageSlugPatterns) {
-                $hasConstraint = false;
-
-                if ($identifiers !== []) {
-                    $hasConstraint = true;
-                    $query->whereHas('feeds', fn (Builder $feedQuery) => $feedQuery->whereIn('identifier', $identifiers));
+        return Post::query()->where(fn (Builder $query) => $query
+            ->whereHas('feeds', fn (Builder $feedQuery) => $feedQuery->whereIn('identifier', FestivalFeed::identifiers()))
+            ->when($pageSlugPatterns !== [], fn (Builder $query) => $query->orWhereHas('page', fn (Builder $pageQuery) => $pageQuery->where(function (Builder $localizedSlugQuery) use ($pageSlugPatterns) {
+                foreach (['de', 'en'] as $locale) {
+                    foreach ($pageSlugPatterns as $pattern) {
+                        $localizedSlugQuery->orWhere("slug->{$locale}", 'like', $pattern);
+                    }
                 }
-
-                if ($pageSlugPatterns !== []) {
-                    $method = $hasConstraint ? 'orWhereHas' : 'whereHas';
-
-                    $query->{$method}('page', function (Builder $pageQuery) use ($pageSlugPatterns) {
-                        $pageQuery->where(function (Builder $localizedSlugQuery) use ($pageSlugPatterns) {
-                            foreach (['de', 'en'] as $locale) {
-                                foreach ($pageSlugPatterns as $pattern) {
-                                    $localizedSlugQuery->orWhere("slug->{$locale}", 'like', $pattern);
-                                }
-                            }
-                        });
-                    });
-
-                    $hasConstraint = true;
-                }
-
-                if (! $hasConstraint) {
-                    $query->whereRaw('1 = 0');
-                }
-            });
+            }))));
     }
 
     private function festivalNewsPageSlugPatterns(): array
     {
-        $legacyCollection = $this->serializer->legacyCollectionName($this->currentCollection());
-
-        if ($legacyCollection === null) {
-            return [];
-        }
+        $legacyCollection = FestivalEdition::current()->shortName();
 
         return collect(config('festival.news.page_slug_sections', []))
             ->filter(fn (mixed $section) => is_string($section) && $section !== '')
@@ -364,7 +504,7 @@ class FestivalCompatController extends Controller
                 'current_page' => $paginator->currentPage(),
                 'from' => $paginator->firstItem(),
                 'last_page' => $paginator->lastPage(),
-                'links' => method_exists($paginator, 'linkCollection') ? $paginator->linkCollection()->toArray() : [],
+                'links' => $paginator->linkCollection()->toArray(),
                 'path' => $paginator->path(),
                 'per_page' => $paginator->perPage(),
                 'to' => $paginator->lastItem(),

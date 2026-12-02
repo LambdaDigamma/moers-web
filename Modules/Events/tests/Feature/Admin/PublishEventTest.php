@@ -12,7 +12,7 @@ test('unpublished event can be published now', function () {
     $event = Event::factory()->create();
     expect($event->published_at)->toBeNull();
 
-    postJson("/admin/events/{$event->id}/publish")->assertStatus(200);
+    postJson("/events/{$event->id}/publish")->assertStatus(200);
     expect(Event::find($event->id)->published_at)->not->toBeNull();
 });
 
@@ -23,7 +23,7 @@ test('unpublished event can be published at specific time', function () {
 
     $publishAt = Carbon::now()->addMinutes(60);
 
-    postJson("/admin/events/{$event->id}/publish", [
+    postJson("/events/{$event->id}/publish", [
         'published_at' => $publishAt->toDateTimeString(),
     ])->assertStatus(200);
     expect(Event::query()->withNotPublished()->find($event->id)->published_at->toDateTimeString())
@@ -35,7 +35,7 @@ test('published event can be unpublished', function () {
     $event = Event::factory()->published()->create();
     expect($event->published_at)->not->toBeNull();
 
-    postJson("/admin/events/{$event->id}/unpublish")->assertStatus(200);
+    postJson("/events/{$event->id}/unpublish")->assertStatus(200);
     expect(Event::query()->withNotPublished()->find($event->id)->published_at)
         ->toBeNull();
 });

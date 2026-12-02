@@ -1,0 +1,38 @@
+<?php
+
+namespace {{ namespace }};
+
+use App\Api\VersionChange;
+use Illuminate\Http\Request;
+
+class {{ class }} extends VersionChange
+{
+    public function description(): string
+    {
+        return 'Describe the breaking change for API clients.';
+    }
+
+    /**
+     * The names of the routes whose responses the change affects; `*` matches any characters.
+     *
+     * @return list<string>
+     */
+    public function routes(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    /**
+     * Turn a successful response of the new shape into the shape of the previous version.
+     * Error responses are never downgraded.
+     *
+     * @param  array<array-key, mixed>  $payload
+     * @return array<array-key, mixed>
+     */
+    public function downgrade(array $payload, Request $request): array
+    {
+        return $payload;
+    }
+}

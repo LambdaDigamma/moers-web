@@ -2,17 +2,18 @@
 
 namespace App\Blocks;
 
+use App\Models\PageBlock;
 use Spatie\MediaLibraryPro\Rules\Concerns\ValidatesMedia;
 
 class ImageCollection extends Block
 {
     use ValidatesMedia;
 
-    public static string $imagesKey = 'images';
+    public static string $imagesKey = PageBlock::IMAGE_COLLECTION_MEDIA;
 
     public static function typeIdentifier()
     {
-        return 'image-collection';
+        return PageBlock::IMAGE_COLLECTION_TYPE;
     }
 
     public function mediaCollectionRules()

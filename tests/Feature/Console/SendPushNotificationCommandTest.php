@@ -1,17 +1,12 @@
 <?php
 
+use App\Enums\PushNotificationTopic;
 use Illuminate\Console\Command;
 use Kreait\Firebase\Contract\Messaging;
 use Kreait\Firebase\Messaging\MessageTarget;
 use Kreait\Firebase\Messaging\MulticastSendReport;
 use Kreait\Firebase\Messaging\SendReport;
-use Laravel\Prompts\Key;
-use Laravel\Prompts\Prompt;
 use Mockery\MockInterface;
-
-afterEach(function (): void {
-    Prompt::interactive(false);
-});
 
 function bindPushMessagingMock(): MockInterface
 {
@@ -34,17 +29,6 @@ function successfulPushReport(array $tokens): MulticastSendReport
         ),
         $tokens,
     ));
-}
-
-/**
- * @return array<int, string>
- */
-function pushPromptKeys(string $value, string $submitKey = Key::ENTER): array
-{
-    return [
-        ...mb_str_split($value),
-        $submitKey,
-    ];
 }
 
 it('sends a notification to an allowed topic with a deep link payload', function () {
@@ -143,16 +127,6 @@ it('prompts interactively for recipients, message content, url, and confirmation
     $capturedDryRun = null;
     $messaging = bindPushMessagingMock();
 
-    Prompt::fake([
-        Key::ENTER,
-        Key::ENTER,
-        ...pushPromptKeys('Interactive title'),
-        ...pushPromptKeys('Interactive body', Key::CTRL_D),
-        ...pushPromptKeys('moersfestival:///events/interactive'),
-        'y',
-        Key::ENTER,
-    ]);
-
     $messaging
         ->shouldReceive('send')
         ->once()
@@ -167,6 +141,16 @@ it('prompts interactively for recipients, message content, url, and confirmation
     $messaging->shouldNotReceive('sendMulticast');
 
     $this->artisan('push-notifications:send --interactive')
+        ->expectsChoice('Where should the notification be sent?', 'topics', [
+            'topics' => 'Topics',
+            'tokens' => 'Device tokens',
+            'both' => 'Topics and device tokens',
+        ])
+        ->expectsChoice('Select FCM topics', ['all'], PushNotificationTopic::promptOptions())
+        ->expectsQuestion('Notification title', 'Interactive title')
+        ->expectsQuestion('Notification body', 'Interactive body')
+        ->expectsQuestion('URL to open', 'moersfestival:///events/interactive')
+        ->expectsConfirmation('Send this notification now?', 'yes')
         ->assertExitCode(Command::SUCCESS);
 
     expect($capturedDryRun)->toBeFalse()
@@ -181,8 +165,6 @@ it('prompts interactively for recipients, message content, url, and confirmation
 it('shows the final payload preview before interactive confirmation and allows cancellation', function () {
     $messaging = bindPushMessagingMock();
 
-    Prompt::fake([Key::ENTER]);
-
     $messaging->shouldNotReceive('send');
     $messaging->shouldNotReceive('sendMulticast');
 
@@ -194,6 +176,7 @@ it('shows the final payload preview before interactive confirmation and allows c
         ->expectsOutput('Title: Preview')
         ->expectsOutput('Body: Final body')
         ->expectsOutput('URL: https://moers.app/events/123')
+        ->expectsConfirmation('Validate this notification with FCM?', 'no')
         ->expectsOutput('Push notification cancelled.')
         ->assertExitCode(Command::SUCCESS);
 });

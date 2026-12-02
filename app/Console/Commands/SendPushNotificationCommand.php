@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Enums\PushNotificationTopic;
+use App\Support\UrlScheme;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 use Kreait\Firebase\Contract\Messaging;
@@ -356,9 +357,7 @@ class SendPushNotificationCommand extends Command
 
     private function hasAllowedUrlScheme(string $url): bool
     {
-        $scheme = parse_url($url, PHP_URL_SCHEME);
-
-        return is_string($scheme) && in_array(strtolower($scheme), self::ALLOWED_URL_SCHEMES, true);
+        return UrlScheme::isOneOf($url, self::ALLOWED_URL_SCHEMES);
     }
 
     private function pastTenseAction(bool $dryRun): string

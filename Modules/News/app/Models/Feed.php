@@ -9,7 +9,23 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\News\Database\Factories\FeedFactory;
+use OpenApi\Attributes as OA;
 
+#[OA\Schema(
+    schema: 'Feed',
+    required: ['id', 'name'],
+    properties: [
+        new OA\Property(property: 'id', type: 'integer'),
+        new OA\Property(property: 'name', type: 'string'),
+        new OA\Property(property: 'identifier', type: 'string', nullable: true),
+        new OA\Property(property: 'extras', description: 'Free-form extra attributes.', nullable: true),
+        new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'updated_at', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'deleted_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'posts', description: 'The latest ten posts.', type: 'array', items: new OA\Items(ref: '#/components/schemas/Post')),
+    ],
+    type: 'object',
+)]
 class Feed extends Model
 {
     use HasFactory;

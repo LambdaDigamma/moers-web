@@ -3,6 +3,7 @@
 namespace Modules\News\Models;
 
 use App\Models\Page;
+use App\Traits\RegistersPhoneConversion;
 use App\Traits\SerializeMedia;
 use App\Traits\SerializeTranslations;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -15,19 +16,79 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use LaravelArchivable\Archivable;
 use LaravelPublishable\Publishable;
 use Modules\News\Database\Factories\PostFactory;
+use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
+#[OA\Schema(
+    schema: 'Post',
+    required: ['id', 'title', 'cta'],
+    properties: [
+        new OA\Property(property: 'id', type: 'integer'),
+        new OA\Property(property: 'title', type: 'string'),
+        new OA\Property(property: 'summary', type: 'string', nullable: true),
+        new OA\Property(property: 'slug', type: 'string', nullable: true),
+        new OA\Property(property: 'page_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'external_href', type: 'string', format: 'uri', nullable: true),
+        new OA\Property(property: 'extras', description: 'Free-form extra attributes.', nullable: true),
+        new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'updated_at', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'published_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'archived_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'deleted_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'cta', type: 'string', description: 'The call to action of the post.', example: 'read'),
+        new OA\Property(property: 'media', type: 'array', items: new OA\Items(ref: '#/components/schemas/Media')),
+        new OA\Property(property: 'media_collections', ref: '#/components/schemas/MediaCollections'),
+        new OA\Property(
+            property: 'publication',
+            description: 'How the post is placed in the feed. Only present when loaded through a feed.',
+            required: ['feed_id', 'post_id', 'order'],
+            properties: [
+                new OA\Property(property: 'feed_id', type: 'integer'),
+                new OA\Property(property: 'post_id', type: 'integer'),
+                new OA\Property(property: 'order', type: 'integer'),
+                new OA\Property(property: 'created_at', type: 'string', format: 'date-time', nullable: true),
+                new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', nullable: true),
+            ],
+            type: 'object',
+        ),
+    ],
+    type: 'object',
+)]
 class Post extends Model implements HasMedia
 {
     use Archivable;
     use HasFactory;
     use InteractsWithMedia;
     use Publishable;
+    use RegistersPhoneConversion;
     use SerializeMedia;
     use SerializeTranslations;
     use SoftDeletes;
+
+    /**
+     * Pictures placed in the body by the image and gallery nodes of the editor.
+     */
+    public const HEADER_COLLECTION = 'header';
+
+    public const VIDEO_COLLECTION = 'video';
+
+    public const VIDEO_POSTER_COLLECTION = 'video_poster';
+
+    public const CONTENT_IMAGES_COLLECTION = 'content_images';
+
+    /**
+     * The picture types the body of a post accepts, for the upload rule and the collection.
+     */
+    public const CONTENT_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+    /**
+     * Collections only the typed news endpoints serve. They are left out of the plain model
+     * JSON of the older endpoints: app versions in the stores decode every media of a post and
+     * fail on the whole list when one has a type they do not know, such as a video.
+     */
+    public const APP_ONLY_COLLECTIONS = [self::VIDEO_COLLECTION, self::VIDEO_POSTER_COLLECTION, self::CONTENT_IMAGES_COLLECTION];
 
     protected $table = 'posts';
 
@@ -61,7 +122,7 @@ class Post extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('header')
+        $this->addMediaCollection(self::HEADER_COLLECTION)
             ->singleFile()
             ->withResponsiveImages()
             ->registerMediaConversions(function (Media $media) {
@@ -69,6 +130,23 @@ class Post extends Model implements HasMedia
                     ->addMediaConversion('opengraph')
                     ->width(1200)
                     ->height(630);
+                $this->addPhoneConversion();
+            });
+
+        $this->addMediaCollection(self::CONTENT_IMAGES_COLLECTION)
+            ->acceptsMimeTypes(self::CONTENT_IMAGE_MIME_TYPES)
+            ->registerMediaConversions(function (Media $media) {
+                $this->addPhoneConversion();
+            });
+
+        $this->addMediaCollection(self::VIDEO_COLLECTION)
+            ->singleFile()
+            ->acceptsMimeTypes(['video/mp4', 'video/quicktime']);
+
+        $this->addMediaCollection(self::VIDEO_POSTER_COLLECTION)
+            ->singleFile()
+            ->registerMediaConversions(function (Media $media) {
+                $this->addPhoneConversion();
             });
     }
 
@@ -97,6 +175,14 @@ class Post extends Model implements HasMedia
         }
     }
 
+    /**
+     * Orders the query newest first.
+     */
+    public function scopeNewestFirst(Builder $query): Builder
+    {
+        return $query->orderByDesc('published_at');
+    }
+
     // MARK: - Accessors and Mutators -
 
     public function getCtaAttribute()
@@ -116,10 +202,17 @@ class Post extends Model implements HasMedia
     public function toArray(): array
     {
         $attributes = parent::toArray();
+        $legacyMedia = $this->media
+            ->reject(fn (Media $media): bool => in_array($media->collection_name, self::APP_ONLY_COLLECTIONS, true))
+            ->values();
+
+        if (array_key_exists('media', $attributes)) {
+            $attributes['media'] = $legacyMedia->toArray();
+        }
 
         return array_merge(
             $attributes,
-            $this->serializeMediaCollections(),
+            $this->serializeMediaCollections($legacyMedia),
             $this->serializeTranslations(),
         );
     }

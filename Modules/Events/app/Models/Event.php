@@ -3,13 +3,13 @@
 namespace Modules\Events\Models;
 
 use App\Models\Page;
+use App\Traits\RegistersPhoneConversion;
 use App\Traits\SerializeMedia;
 use App\Traits\SerializeTranslations;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\AsCollection;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,25 +18,61 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use LaravelArchivable\Archivable;
 use LaravelPublishable\Publishable;
-use Modules\Events\Data\EventsCollection;
 use Modules\Events\Data\Link;
 use Modules\Events\Database\Factories\EventFactory;
 use Modules\Events\Enums\ScheduleDisplay;
 use Modules\Events\Exceptions\InvalidLink;
 use Modules\Locations\Models\Location;
 use Modules\Management\Models\Organisation;
+use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Spatie\Translatable\HasTranslations;
 
+#[OA\Schema(
+    schema: 'OrganisationEvent',
+    description: 'An event of an organisation, as stored.',
+    required: ['id', 'name', 'organisation_id'],
+    properties: [
+        new OA\Property(property: 'id', type: 'integer'),
+        new OA\Property(property: 'name', type: 'string'),
+        new OA\Property(property: 'slug', type: 'string', nullable: true),
+        new OA\Property(property: 'start_date', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'end_date', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'description', type: 'string', nullable: true),
+        new OA\Property(property: 'page_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'url', type: 'string', format: 'uri', nullable: true),
+        new OA\Property(property: 'category', type: 'string', nullable: true),
+        new OA\Property(property: 'organisation_id', type: 'integer'),
+        new OA\Property(property: 'place_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'parent_event_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'platform_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'extras', type: 'object', additionalProperties: true, nullable: true),
+        new OA\Property(property: 'scheduled_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'created_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'published_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'cancelled_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'archived_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'deleted_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'attendance_mode', type: 'string', enum: ['offline', 'online', 'mixed', null], nullable: true),
+        new OA\Property(property: 'duration', type: 'integer', description: 'The duration in minutes.', nullable: true),
+        new OA\Property(property: 'is_online', type: 'boolean'),
+        new OA\Property(property: 'collection', type: 'string', nullable: true),
+        new OA\Property(property: 'artists', type: 'array', items: new OA\Items(type: 'string')),
+        new OA\Property(property: 'is_multi_day', type: 'boolean'),
+        new OA\Property(property: 'place', nullable: true, oneOf: [new OA\Schema(ref: '#/components/schemas/Location')]),
+        new OA\Property(property: 'media_collections', ref: '#/components/schemas/MediaCollections'),
+    ],
+    type: 'object',
+)]
 class Event extends Model implements HasMedia
 {
     use Archivable;
     use HasFactory;
-    use HasTranslations;
     use InteractsWithMedia;
     use Publishable;
+    use RegistersPhoneConversion;
     use SerializeMedia;
     use SerializeTranslations;
     use SoftDeletes;
@@ -166,6 +202,7 @@ class Event extends Model implements HasMedia
         $this->addMediaCollection(self::HEADER_MEDIA_COLLECTION)
             ->withResponsiveImages()
             ->registerMediaConversions(function (Media $media) {
+                $this->addPhoneConversion();
                 $this
                     ->addMediaConversion('opengraph')
                     ->width(1200)
@@ -339,40 +376,6 @@ class Event extends Model implements HasMedia
         } else {
             $this->extras = collect(['tickets' => $value]);
         }
-    }
-
-    protected function startDate(): Attribute
-    {
-        return Attribute::make(
-            get: function ($value) {
-                if ($value === null) {
-                    return null;
-                }
-                if ($this->canAccessMeta()) {
-                    return \Illuminate\Support\Carbon::parse($value);
-                } else {
-                    return null;
-                }
-            }
-        );
-    }
-
-    protected function endDate(): Attribute
-    {
-        return Attribute::make(
-            get: function ($value) {
-
-                if ($value === null) {
-                    return null;
-                }
-
-                if ($this->canAccessMeta()) {
-                    return Carbon::parse($value);
-                } else {
-                    return null;
-                }
-            }
-        );
     }
 
     // MARK: - Scopes -
@@ -701,37 +704,21 @@ class Event extends Model implements HasMedia
         return false;
     }
 
-    public function canAccessMeta(): bool
+    /**
+     * Whether the venue may be shown: it is announced together with the date. The query
+     * counterpart is scopeAnnouncingVenue(); the two must agree.
+     */
+    public function announcesVenue(): bool
     {
-        $value = $this->getRawOriginal('start_date');
+        return $this->getRawOriginal('start_date') !== null;
+    }
 
-        if (! $value) {
-            return false;
-        }
-
-        $parsed = \Illuminate\Support\Carbon::parse($value);
-        $collectionName = $this->extras?->get('collection');
-
-        if ($collectionName) {
-
-            /** @var $collectionSettings EventsCollection */
-            $collectionSettings = EventsCollection::base()
-                ->first(fn ($collection) => $collection->name === $collectionName);
-
-            if ($collectionSettings) {
-                if (now()->isAfter($collectionSettings->publishMetaAt)) {
-                    return true;
-                } else {
-                    if (auth()->check() && auth()->user()->isAdmin()) {
-                        return true;
-                    }
-
-                    return false;
-                }
-            }
-        }
-
-        return true;
+    /**
+     * Limits the query to events that announce their venue (see announcesVenue()).
+     */
+    public function scopeAnnouncingVenue(Builder $query): Builder
+    {
+        return $query->whereNotNull($query->qualifyColumn('start_date'));
     }
 
     public static function newFactory(): EventFactory
@@ -743,7 +730,7 @@ class Event extends Model implements HasMedia
     {
         $attributes = parent::toArray();
 
-        if (! $this->canAccessMeta()) {
+        if (! $this->announcesVenue()) {
             $attributes['place'] = null;
             $attributes['place_id'] = null;
         }

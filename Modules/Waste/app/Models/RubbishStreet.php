@@ -7,7 +7,26 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Modules\Waste\Database\Factories\RubbishStreetFactory;
+use OpenApi\Attributes as OA;
 
+#[OA\Schema(
+    schema: 'RubbishStreet',
+    required: ['id', 'name', 'residual_tour', 'organic_tour', 'paper_tour', 'plastic_tour', 'cuttings_tour', 'year'],
+    properties: [
+        new OA\Property(property: 'id', type: 'integer'),
+        new OA\Property(property: 'name', type: 'string'),
+        new OA\Property(property: 'street_addition', type: 'string', nullable: true),
+        new OA\Property(property: 'residual_tour', type: 'integer'),
+        new OA\Property(property: 'organic_tour', type: 'integer'),
+        new OA\Property(property: 'paper_tour', type: 'integer'),
+        new OA\Property(property: 'plastic_tour', type: 'integer'),
+        new OA\Property(property: 'cuttings_tour', type: 'integer'),
+        new OA\Property(property: 'year', type: 'integer'),
+        new OA\Property(property: 'created_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', nullable: true),
+    ],
+    type: 'object',
+)]
 class RubbishStreet extends Model
 {
     use HasFactory;

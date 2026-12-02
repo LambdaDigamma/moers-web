@@ -2,6 +2,7 @@
 
 namespace Modules\Events\Console\Commands;
 
+use App\Festival\FestivalFeed;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -56,13 +57,12 @@ class LoadInstagramPosts extends Command
             $items = $rss->channel?->item ?? [];
             $count = 0;
 
-            // Resolve the feed by identifier
-            $feed = Feed::query()->byIdentifier('moers-festival-instagram')->first();
+            $feed = Feed::query()->byIdentifier(FestivalFeed::Instagram->value)->first();
 
             if (! $feed) {
                 $this->warn('Moers Festival Instagram feed not found by identifier. Creating it...');
                 $feed = Feed::create([
-                    'identifier' => 'moers-festival-instagram',
+                    'identifier' => FestivalFeed::Instagram->value,
                     'name' => [
                         'en' => 'Instagram',
                         'de' => 'Instagram',

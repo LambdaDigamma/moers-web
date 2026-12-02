@@ -3,6 +3,7 @@
 namespace Modules\Locations\Models;
 
 use App\Models\Page;
+use App\Traits\RegistersPhoneConversion;
 use App\Traits\SerializeMedia;
 use App\Traits\SerializeTranslations;
 use Illuminate\Contracts\Database\Query\Builder;
@@ -13,16 +14,44 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Events\Models\Event;
 use Modules\Locations\Database\factories\LocationFactory;
+use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Spatie\Translatable\HasTranslations;
 
+#[OA\Schema(
+    schema: 'Location',
+    required: ['id', 'name'],
+    properties: [
+        new OA\Property(property: 'id', type: 'integer'),
+        new OA\Property(property: 'lat', type: 'number', nullable: true),
+        new OA\Property(property: 'lng', type: 'number', nullable: true),
+        new OA\Property(property: 'name', type: 'string'),
+        new OA\Property(property: 'street_name', type: 'string', nullable: true),
+        new OA\Property(property: 'street_number', type: 'string', nullable: true),
+        new OA\Property(property: 'address_addition', type: 'string', nullable: true),
+        new OA\Property(property: 'postalcode', type: 'string', nullable: true),
+        new OA\Property(property: 'postal_town', type: 'string', nullable: true),
+        new OA\Property(property: 'country_code', type: 'string', nullable: true),
+        new OA\Property(property: 'opening_hours', description: 'Free-form opening hours.', nullable: true),
+        new OA\Property(property: 'tags', type: 'array', items: new OA\Items(type: 'string'), nullable: true),
+        new OA\Property(property: 'url', type: 'string', format: 'uri', nullable: true),
+        new OA\Property(property: 'phone', type: 'string', nullable: true),
+        new OA\Property(property: 'extras', type: 'object', additionalProperties: true, nullable: true),
+        new OA\Property(property: 'validated_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'created_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'deleted_at', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'media', type: 'array', items: new OA\Items(ref: '#/components/schemas/Media')),
+        new OA\Property(property: 'media_collections', ref: '#/components/schemas/MediaCollections'),
+    ],
+    type: 'object',
+)]
 class Location extends Model implements HasMedia
 {
     use HasFactory;
-    use HasTranslations;
     use InteractsWithMedia;
+    use RegistersPhoneConversion;
     use SerializeMedia;
     use SerializeTranslations;
     use SoftDeletes;
@@ -30,6 +59,8 @@ class Location extends Model implements HasMedia
     protected $table = 'locations';
 
     protected $guarded = ['*', 'id'];
+
+    public const string HEADER_MEDIA_COLLECTION = 'header';
 
     protected array $translatable = ['name', 'tags'];
 
@@ -70,9 +101,10 @@ class Location extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('header')
+        $this->addMediaCollection(self::HEADER_MEDIA_COLLECTION)
             ->withResponsiveImages()
             ->registerMediaConversions(function (Media $media) {
+                $this->addPhoneConversion();
                 $this
                     ->addMediaConversion('opengraph')
                     ->width(1200)
