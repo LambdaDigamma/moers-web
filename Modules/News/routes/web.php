@@ -1,10 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Management\Http\Routing\CmsRoutes;
 use Modules\News\Http\Controllers\Admin\PostActionController;
 use Modules\News\Http\Controllers\Admin\PostContentImageController;
 use Modules\News\Http\Controllers\Admin\PostController as AdminPostController;
 use Modules\News\Http\Controllers\Admin\PublishedPostsController;
+use Modules\News\Http\Controllers\Cms\CmsNewsTabController;
 use Modules\News\Http\Controllers\FeedController;
 use Modules\News\Http\Controllers\PostController;
 
@@ -59,4 +61,14 @@ Route::group([
     Route::post('/posts/{anypost}/archive', [PostActionController::class, 'archive'])->name('posts.archive');
     Route::post('/posts/{anypost}/unarchive', [PostActionController::class, 'unarchive'])->name('posts.unarchive');
 
+});
+
+CmsRoutes::forOrganisation(function () {
+    Route::prefix('news-tab')->name('news-tab.')->controller(CmsNewsTabController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('order', 'reorder')->name('reorder');
+        Route::put('{section}', 'update')->whereNumber('section')->name('update');
+        Route::delete('{section}', 'destroy')->whereNumber('section')->middleware('can:arrangeNews,organisation')->name('destroy');
+    });
 });

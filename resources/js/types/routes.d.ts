@@ -755,6 +755,49 @@ declare module 'ziggy-js' {
             "required": true,
             "binding": "slug"
         }
+    ],
+    "cms.news-tab.index": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.news-tab.store": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.news-tab.reorder": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "cms.news-tab.update": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "section",
+            "required": true
+        }
+    ],
+    "cms.news-tab.destroy": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "section",
+            "required": true
+        }
     ]
 }
 }

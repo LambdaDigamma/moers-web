@@ -7,7 +7,7 @@ use Modules\Management\Http\Controllers\Cms\CmsMembersController;
 use Modules\Management\Http\Controllers\Cms\CmsSettingsController;
 use Modules\Management\Http\Controllers\Cms\InvitationAcceptanceController;
 use Modules\Management\Http\Controllers\OrganisationController;
-use Modules\Management\Http\Middleware\ShareCmsContext;
+use Modules\Management\Http\Routing\CmsRoutes;
 use Modules\Management\Models\Organisation;
 
 /*
@@ -38,8 +38,8 @@ Route::get('organisations', [OrganisationController::class, 'index'])->name('org
 | The whole CMS, including accepting an invitation, needs a verified email.
 | The organisation is always explicit in the URL (/cms/{organisation}/…);
 | nothing about the current organisation is kept in the session. Every
-| route authorizes through OrganisationPolicy. Later sections (posts,
-| events, pages, …) add their routes inside the organisation group.
+| route authorizes through OrganisationPolicy. Each module adds its pages
+| through CmsRoutes::forOrganisation().
 |
 */
 
@@ -53,32 +53,30 @@ Route::middleware(['auth', 'verified'])->prefix('cms')->name('cms.')->group(func
     Route::post('invitations/{token}', [InvitationAcceptanceController::class, 'accept'])
         ->where('token', '[A-Za-z0-9]{64}')
         ->name('invitations.accept');
+});
 
-    Route::prefix('{organisation:slug}')
-        ->middleware([ShareCmsContext::class, 'can:view,organisation'])
+CmsRoutes::forOrganisation(function () {
+    Route::get('/', [CmsController::class, 'dashboard'])->name('dashboard');
+
+    Route::middleware('can:manageMembers,organisation')
+        ->prefix('members')
+        ->name('members.')
+        ->controller(CmsMembersController::class)
         ->group(function () {
-            Route::get('/', [CmsController::class, 'dashboard'])->name('dashboard');
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::patch('{member}', 'update')->whereNumber('member')->name('update');
+            Route::delete('{member}', 'destroy')->whereNumber('member')->name('destroy');
+            Route::post('invitations/{invitation}/resend', 'resendInvitation')->scopeBindings()->name('invitations.resend');
+            Route::delete('invitations/{invitation}', 'cancelInvitation')->scopeBindings()->name('invitations.destroy');
+        });
 
-            Route::middleware('can:manageMembers,organisation')
-                ->prefix('members')
-                ->name('members.')
-                ->controller(CmsMembersController::class)
-                ->group(function () {
-                    Route::get('/', 'index')->name('index');
-                    Route::post('/', 'store')->name('store');
-                    Route::patch('{member}', 'update')->whereNumber('member')->name('update');
-                    Route::delete('{member}', 'destroy')->whereNumber('member')->name('destroy');
-                    Route::post('invitations/{invitation}/resend', 'resendInvitation')->scopeBindings()->name('invitations.resend');
-                    Route::delete('invitations/{invitation}', 'cancelInvitation')->scopeBindings()->name('invitations.destroy');
-                });
-
-            Route::middleware('can:update,organisation')
-                ->prefix('settings')
-                ->name('settings.')
-                ->controller(CmsSettingsController::class)
-                ->group(function () {
-                    Route::get('/', 'edit')->name('edit');
-                    Route::put('/', 'update')->name('update');
-                });
+    Route::middleware('can:update,organisation')
+        ->prefix('settings')
+        ->name('settings.')
+        ->controller(CmsSettingsController::class)
+        ->group(function () {
+            Route::get('/', 'edit')->name('edit');
+            Route::put('/', 'update')->name('update');
         });
 });
