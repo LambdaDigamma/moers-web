@@ -1,6 +1,7 @@
 <?php
 
 use Modules\Events\Actions\CreateMoersFestivalOrganisationIfNeeded;
+use Modules\Events\Models\Event;
 use Modules\Management\Actions\ResolveImportedOrganisation;
 use Modules\Management\Exceptions\MissingContentOwner;
 use Modules\Management\Models\Organisation;
@@ -72,8 +73,8 @@ it('leaves unlisted organisations out of the organisation directory', function (
 });
 
 it('shows no organiser in the public event JSON for events the city owns', function () {
-    $cityEvent = \Modules\Events\Models\Event::factory()->for(Organisation::city())->create();
-    $festivalEvent = \Modules\Events\Models\Event::factory()->for(Organisation::festival())->create();
+    $cityEvent = Event::factory()->for(Organisation::city())->create();
+    $festivalEvent = Event::factory()->for(Organisation::festival())->create();
 
     expect($cityEvent->toArray()['organisation_id'])->toBeNull()
         ->and($cityEvent->organiser())->toBeNull()
@@ -93,7 +94,7 @@ it('never matches an imported organiser to the city organisation', function () {
 });
 
 it('never links an extracted organiser to the city organisation', function () {
-    $event = \Modules\Events\Models\Event::factory()->published()->for(Organisation::festival())->create(['extras' => ['organizer' => 'Mein Moers.']]);
+    $event = Event::factory()->published()->for(Organisation::festival())->create(['extras' => ['organizer' => 'Mein Moers.']]);
 
     $this->artisan('management:extract-organisers')->assertExitCode(0);
 
