@@ -3,11 +3,11 @@
 namespace Modules\News\Actions;
 
 use App\Festival\FestivalEdition;
-use App\Festival\FestivalFeed;
 use App\Models\Page;
 use App\Models\PageBlock;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Modules\Management\Models\Organisation;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 
@@ -213,7 +213,7 @@ class SyncPostPageContent
             ->withTrashed()
             ->whereIn('id', $feedIds)
             ->where(function ($query) use ($sourceFeedId) {
-                $query->whereIn('identifier', FestivalFeed::identifiers());
+                $query->ownedBy(Organisation::festival());
 
                 if (is_int($sourceFeedId)) {
                     $query->orWhereKey($sourceFeedId);

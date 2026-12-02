@@ -1,13 +1,13 @@
-import { DefaultContainer } from '@/components/default-container';
 import { DefaultPagination } from '@/components/default-pagination';
+import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link } from '@inertiajs/react';
-import { FilePlus2, ListTree, Newspaper, Pencil } from 'lucide-react';
-import { ReactNode } from 'react';
+import CmsLayout from '@/layouts/cms-layout';
+import { type CmsSharedData } from '@/types/cms';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { FilePlus2, ListTree, Pencil } from 'lucide-react';
 
 type FeedListItem = {
     id: number;
@@ -21,49 +21,27 @@ function formatPostCount(count: number) {
     return new Intl.NumberFormat('de-DE').format(count);
 }
 
-function FeedsIndex({ feeds }: { feeds: Paginator<FeedListItem> }) {
+export default function FeedsIndex({ feeds, canArrange }: { feeds: Paginator<FeedListItem>; canArrange: boolean }) {
+    const { cms } = usePage<CmsSharedData>().props;
+    const organisation = cms.organisation.slug;
+
     return (
-        <>
-            <Head title="Feeds" />
-            <DefaultContainer className="flex flex-col gap-6 py-8">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-col gap-3">
-                        <h1 className="text-foreground text-2xl font-semibold">Feeds</h1>
-                        <nav
-                            aria-label="News-Verwaltung"
-                            className="bg-muted/30 flex w-fit items-center gap-1 rounded-md border p-1"
-                        >
-                            <Button
-                                asChild
-                                size="sm"
-                                variant="ghost"
-                            >
-                                <Link href={route('posts.index')}>
-                                    <Newspaper data-icon="inline-start" />
-                                    Beiträge
-                                </Link>
-                            </Button>
-                            <Button
-                                asChild
-                                size="sm"
-                                variant="secondary"
-                            >
-                                <Link
-                                    href={route('feeds.index')}
-                                    aria-current="page"
-                                >
-                                    <ListTree data-icon="inline-start" />
-                                    Feeds
-                                </Link>
-                            </Button>
-                        </nav>
-                    </div>
-                    <Button asChild>
-                        <Link href={route('feeds.create')}>
-                            <FilePlus2 data-icon="inline-start" />
-                            Feed erstellen
-                        </Link>
-                    </Button>
+        <CmsLayout breadcrumbs={[{ title: 'Feeds', href: route('cms.feeds.index', { organisation }) }]}>
+            <Head title={`Feeds · ${cms.organisation.name}`} />
+            <div className="flex flex-col gap-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <Heading
+                        title="Feeds"
+                        description="Listen von Beiträgen in einer Reihenfolge. Die Bereiche des News-Tabs zeigen die Beiträge ihrer Feeds."
+                    />
+                    {canArrange && (
+                        <Button asChild>
+                            <Link href={route('cms.feeds.create', { organisation })}>
+                                <FilePlus2 data-icon="inline-start" />
+                                Feed erstellen
+                            </Link>
+                        </Button>
+                    )}
                 </div>
 
                 {feeds.data.length === 0 ? (
@@ -73,7 +51,7 @@ function FeedsIndex({ feeds }: { feeds: Paginator<FeedListItem> }) {
                                 <ListTree />
                             </EmptyMedia>
                             <EmptyTitle>Noch keine Feeds</EmptyTitle>
-                            <EmptyDescription>Es sind noch keine Feeds vorhanden.</EmptyDescription>
+                            <EmptyDescription>Diese Organisation hat noch keine Feeds.</EmptyDescription>
                         </EmptyHeader>
                     </Empty>
                 ) : (
@@ -104,16 +82,18 @@ function FeedsIndex({ feeds }: { feeds: Paginator<FeedListItem> }) {
                                             {formatPostCount(feed.posts_count)}
                                         </TableCell>
                                         <TableCell className="px-3 py-2 text-right">
-                                            <Button
-                                                asChild
-                                                size="sm"
-                                                variant="outline"
-                                            >
-                                                <Link href={route('feeds.edit', feed.id)}>
-                                                    <Pencil data-icon="inline-start" />
-                                                    Bearbeiten
-                                                </Link>
-                                            </Button>
+                                            {canArrange && (
+                                                <Button
+                                                    asChild
+                                                    size="sm"
+                                                    variant="outline"
+                                                >
+                                                    <Link href={route('cms.feeds.edit', { organisation, feed: feed.id })}>
+                                                        <Pencil data-icon="inline-start" />
+                                                        Bearbeiten
+                                                    </Link>
+                                                </Button>
+                                            )}
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -123,11 +103,7 @@ function FeedsIndex({ feeds }: { feeds: Paginator<FeedListItem> }) {
                 )}
 
                 <DefaultPagination paginator={feeds} />
-            </DefaultContainer>
-        </>
+            </div>
+        </CmsLayout>
     );
 }
-
-FeedsIndex.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;
-
-export default FeedsIndex;

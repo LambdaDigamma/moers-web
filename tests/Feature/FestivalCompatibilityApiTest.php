@@ -321,11 +321,7 @@ test('festival pages and news endpoints are available under the compat prefix', 
 });
 
 test('festival news endpoint returns posts from the festival news feed', function () {
-    $feed = Feed::factory()->create([
-        'id' => 7,
-        'identifier' => 'moers-festival-news',
-        'name' => ['en' => 'Festival News'],
-    ]);
+    $feed = Feed::query()->byIdentifier('moers-festival-news')->sole();
 
     $post = Post::factory()->published()->create([
         'title' => ['en' => 'Festival Feed Update'],

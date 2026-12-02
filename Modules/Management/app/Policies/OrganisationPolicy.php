@@ -66,6 +66,20 @@ class OrganisationPolicy
         return $user->roleIn($organisation) === OrganisationRole::Owner;
     }
 
+    /**
+     * Arranging what the organisation publishes where: its feeds and the sections of its
+     * news tab.
+     */
+    public function arrangeNews(User $user, Organisation $organisation): bool
+    {
+        return $user->hasAbilityIn($organisation, OrganisationAbility::PublishContent);
+    }
+
+    public function createContent(User $user, Organisation $organisation): bool
+    {
+        return $user->hasAbilityIn($organisation, OrganisationAbility::CreateContent);
+    }
+
     public function createEvents(User $user, Organisation $organisation): bool
     {
         return $user->hasAbilityIn($organisation, OrganisationAbility::CreateContent);

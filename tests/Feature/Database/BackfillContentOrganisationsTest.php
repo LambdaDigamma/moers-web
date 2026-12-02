@@ -64,7 +64,7 @@ function pageWithSlug(array|string $slug): Page
 
 it('gives festival feeds to the festival and all other feeds to the city', function () {
     $festival = feedFor(FestivalFeed::Recaps->value);
-    $trashedFestival = Feed::factory()->create(['identifier' => FestivalFeed::News->value]);
+    $trashedFestival = feedFor(FestivalFeed::News->value);
     $trashedFestival->delete();
     $press = Feed::factory()->create(['identifier' => 'rheinische-post']);
     $unnamed = Feed::factory()->create(['identifier' => null]);

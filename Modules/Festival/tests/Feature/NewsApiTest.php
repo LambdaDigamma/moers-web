@@ -6,8 +6,9 @@ use App\Models\PageBlock;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
-use Modules\Festival\News\NewsSectionLayout;
+use Modules\Management\Models\Organisation;
 use Modules\News\Models\Feed;
+use Modules\News\Models\NewsSection;
 use Modules\News\Models\Post;
 
 use function Pest\Laravel\getJson;
@@ -15,22 +16,16 @@ use function Pest\Laravel\getJson;
 beforeEach(function () {
     Storage::fake('media');
 
-    config([
-        'app.url' => 'https://moers.app',
-        'festival.news.sections' => [
-            ['id' => 'featured', 'feed' => FestivalFeed::Featured, 'layout' => NewsSectionLayout::Hero, 'manual_order' => true, 'limit' => 6, 'title' => null],
-            ['id' => 'recaps', 'feed' => FestivalFeed::Recaps, 'layout' => NewsSectionLayout::Videos, 'limit' => 12],
-            ['id' => 'latest', 'feed' => FestivalFeed::News, 'layout' => NewsSectionLayout::List, 'limit' => 2, 'title' => ['de' => 'Neuigkeiten', 'en' => 'News']],
-            [
-                'id' => 'instagram',
-                'feed' => FestivalFeed::Instagram,
-                'layout' => NewsSectionLayout::Grid,
-                'limit' => 18,
-                'link' => ['title' => '@moersfestival', 'url' => 'https://www.instagram.com/moersfestival/'],
-            ],
-        ],
-    ]);
+    config(['app.url' => 'https://moers.app']);
 });
+
+/**
+ * A section of the festival news tab, as the migrations seed it.
+ */
+function festivalNewsSection(string $key): NewsSection
+{
+    return NewsSection::query()->ownedBy(Organisation::festival())->where('key', $key)->sole();
+}
 
 function festivalNewsDocument(array $content): array
 {
@@ -101,6 +96,7 @@ test('the news feed matches the contract the ios app decodes', function () {
 });
 
 test('the news feed builds its sections from feeds in the configured order', function () {
+    festivalNewsSection('latest')->update(['item_limit' => 2]);
     $featured = festivalFeed('moers-festival-featured', 'Featured');
     $news = festivalFeed('moers-festival-news', 'Neuigkeiten');
     $instagram = festivalFeed('moers-festival-instagram', 'Instagram');
@@ -164,10 +160,8 @@ test('a post is shown once, in the first section that has it', function () {
 });
 
 test('a section is filled with posts it can show although newer posts cannot be shown', function () {
-    config(['festival.news.sections' => [
-        ['id' => 'recaps', 'feed' => FestivalFeed::Recaps, 'layout' => NewsSectionLayout::Videos, 'limit' => 2],
-        ['id' => 'featured', 'feed' => FestivalFeed::Featured, 'layout' => NewsSectionLayout::Hero, 'manual_order' => true, 'limit' => 2],
-    ]]);
+    festivalNewsSection('recaps')->update(['position' => 0, 'item_limit' => 2]);
+    festivalNewsSection('featured')->update(['position' => 1, 'item_limit' => 2]);
     $recaps = festivalFeed(FestivalFeed::Recaps->value);
     $featured = festivalFeed(FestivalFeed::Featured->value);
 
@@ -193,9 +187,7 @@ test('a section is filled with posts it can show although newer posts cannot be 
         ->and($response->json('data.sections.1.items.*.id'))->toBe([$pinned->id, $unpinned->id]);
 });
 
-test('the shipped sections fill the news tab from the seeded feeds', function () {
-    config(['festival.news.sections' => (require config_path('festival.php'))['news']['sections']]);
-
+test('the seeded sections fill the news tab as the shipped configuration did', function () {
     $picture = function (Post $post): Post {
         $post->addMedia(UploadedFile::fake()->image('picture.jpg'))->toMediaCollection('header');
 
@@ -220,7 +212,6 @@ test('the shipped sections fill the news tab from the seeded feeds', function ()
 });
 
 test('the news feed is cached per language', function () {
-    config(['festival.news.sections' => (require config_path('festival.php'))['news']['sections']]);
     collect(range(1, 2))->each(fn (int $hours): Post => festivalPost(festivalFeed(FestivalFeed::News->value), ['published_at' => now()->subHours($hours)]));
 
     $german = getJson('/api/v2/festival/news/feed', ['Accept-Language' => 'de'])->assertSuccessful();
@@ -437,4 +428,66 @@ test('unpublished, unknown and non-festival posts are not found', function () {
     getJson("/api/v2/festival/news/{$draft->id}")->assertNotFound();
     getJson("/api/v2/festival/news/{$city->id}")->assertNotFound();
     getJson('/api/v2/festival/news/999999')->assertNotFound();
+});
+
+test('a section shows the posts of all its feeds once, newest first', function () {
+    $interviews = Feed::factory()->for(Organisation::festival())->create(['name' => ['en' => 'Interviews']]);
+    $news = festivalFeed(FestivalFeed::News->value);
+    festivalNewsSection('latest')->feeds()->attach($interviews, ['position' => 1]);
+
+    $older = festivalPost($news, ['published_at' => now()->subDay()]);
+    $inBoth = festivalPost($interviews, ['published_at' => now()->subHours(2)]);
+    $news->posts()->attach($inBoth->id);
+    $newest = festivalPost($interviews, ['published_at' => now()->subHour()]);
+
+    expect(getJson('/api/v2/festival/news/feed')->json('data.sections.0.items.*.id'))->toBe([$newest->id, $inBoth->id, $older->id]);
+});
+
+test('a section that names no title shows the name of its first feed', function () {
+    festivalNewsSection('latest')->update(['title' => null]);
+    festivalPost(festivalFeed(FestivalFeed::News->value), ['published_at' => now()]);
+
+    expect(getJson('/api/v2/festival/news/feed', ['Accept-Language' => 'de'])->json('data.sections.0.title'))->toBe('Neuigkeiten');
+});
+
+test('inactive sections and the sections of other organisations are left out', function () {
+    festivalNewsSection('latest')->update(['is_active' => false]);
+    festivalPost(festivalFeed(FestivalFeed::News->value), ['published_at' => now()]);
+    $cityFeed = Feed::factory()->for(Organisation::city())->create();
+    festivalPost($cityFeed, ['published_at' => now()]);
+    NewsSection::factory()->for(Organisation::city())->showing($cityFeed)->create(['key' => 'city-news']);
+
+    getJson('/api/v2/festival/news/feed')->assertExactJson(['data' => ['sections' => []]]);
+});
+
+test('a post of any feed of the festival organisation opens as an article', function () {
+    $interviews = Feed::factory()->for(Organisation::festival())->create();
+    $post = festivalPost($interviews, ['title' => ['en' => 'Interview']]);
+
+    getJson("/api/v2/festival/news/{$post->id}")->assertSuccessful()->assertJsonPath('data.item.title', 'Interview');
+});
+
+test('the festival news tab is seeded with the sections it shipped with', function () {
+    $sections = NewsSection::query()->ownedBy(Organisation::festival())->inTabOrder()->with('feeds')->get();
+
+    expect($sections->pluck('key')->all())->toBe(['featured', 'recaps', 'latest', 'instagram'])
+        ->and($sections->map(fn (NewsSection $section) => $section->feeds->sole()->identifier)->all())
+        ->toBe(['moers-festival-featured', 'moers-festival-recaps', 'moers-festival-news', 'moers-festival-instagram'])
+        ->and($sections->pluck('item_limit')->all())->toBe([6, 12, 20, 18])
+        ->and($sections->pluck('manual_order')->all())->toBe([true, false, false, false])
+        ->and($sections->pluck('show_title')->all())->toBe([false, true, true, true])
+        ->and($sections->every(fn (NewsSection $section) => $section->feeds->sole()->organisation_id === Organisation::festival()->id))->toBeTrue();
+});
+
+test('seeding the news tab again changes nothing and rolling it back removes the sections', function () {
+    $migration = require database_path('migrations/2026_12_02_190001_seed_festival_news_sections.php');
+    festivalNewsSection('latest')->update(['item_limit' => 3]);
+
+    $migration->up();
+    expect(NewsSection::query()->count())->toBe(4)
+        ->and(festivalNewsSection('latest')->item_limit)->toBe(3);
+
+    $migration->down();
+    expect(NewsSection::query()->count())->toBe(0)
+        ->and(Feed::query()->byIdentifier('moers-festival-news')->exists())->toBeTrue();
 });

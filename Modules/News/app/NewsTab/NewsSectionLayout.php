@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Festival\News;
+namespace Modules\News\NewsTab;
 
 use App\Models\Media;
 use Modules\News\Models\Post;
@@ -34,6 +34,32 @@ enum NewsSectionLayout: string
             self::Videos => PostVideo::of($post) !== null,
             self::Hero, self::Grid => self::isImage($post->getFirstMedia(Post::HEADER_COLLECTION)),
             self::List => true,
+        };
+    }
+
+    /**
+     * The layout's name in the CMS.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Hero => 'Große Karten',
+            self::Videos => 'Videos',
+            self::List => 'Liste',
+            self::Grid => 'Bilderraster',
+        };
+    }
+
+    /**
+     * What the layout looks like in the apps and which posts it shows, for the CMS.
+     */
+    public function description(): string
+    {
+        return match ($this) {
+            self::Hero => 'Große Karten zum Wischen. Zeigt nur Beiträge mit Titelbild.',
+            self::Videos => 'Eine Reihe Videos, die direkt abspielen. Zeigt nur Beiträge mit Video.',
+            self::List => 'Zeilen mit Titel und kleinem Bild. Zeigt alle Beiträge.',
+            self::Grid => 'Quadratische Bildkacheln. Zeigt nur Beiträge mit Titelbild.',
         };
     }
 

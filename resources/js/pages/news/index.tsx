@@ -8,7 +8,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import AppLayout from '@/layouts/app-layout';
 import { type HomeNewsPost } from '@/types/home';
 import { Link } from '@inertiajs/react';
-import { ListTree, Newspaper, Pencil } from 'lucide-react';
+import { Newspaper, Pencil } from 'lucide-react';
 import { ReactNode } from 'react';
 
 function NewsIndex({ posts, canManageNews = false }: { posts: Paginator<HomeNewsPost>; canManageNews?: boolean }) {
@@ -27,26 +27,15 @@ function NewsIndex({ posts, canManageNews = false }: { posts: Paginator<HomeNews
                 description="Nachrichten aus der Stadt und der Region. Alle Meldungen mit Quelle, Datum und einem direkten Link zum Beitrag."
                 actions={
                     canManageNews && (
-                        <>
-                            <Button
-                                asChild
-                                variant="outline"
-                            >
-                                <Link href={route('posts.index')}>
-                                    <Pencil data-icon="inline-start" />
-                                    Posts verwalten
-                                </Link>
-                            </Button>
-                            <Button
-                                asChild
-                                variant="outline"
-                            >
-                                <Link href={route('feeds.index')}>
-                                    <ListTree data-icon="inline-start" />
-                                    Feeds verwalten
-                                </Link>
-                            </Button>
-                        </>
+                        <Button
+                            asChild
+                            variant="outline"
+                        >
+                            <Link href={route('cms.index')}>
+                                <Pencil data-icon="inline-start" />
+                                Im CMS verwalten
+                            </Link>
+                        </Button>
                     )
                 }
             />

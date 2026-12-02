@@ -4,6 +4,7 @@ use App\Festival\FestivalFeed;
 use App\Models\Page;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
+use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
@@ -11,7 +12,6 @@ use Modules\News\Models\Post;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\post;
-use function Pest\Laravel\postJson;
 
 function rssFeedWith(string $guid, string $title): string
 {
@@ -29,64 +29,35 @@ function rssFeedWith(string $guid, string $title): string
         XML;
 }
 
-it('gives a feed created in the admin to the festival only when it is a festival feed', function (string $identifier, string $owner) {
-    actingAs(User::factory()->admin()->create());
+it('gives a feed created in the CMS to the organisation in the URL', function () {
+    $editor = User::factory()->create();
+    $organisation = Organisation::factory()->withMember($editor, OrganisationRole::Editor)->create();
+    actingAs($editor);
 
-    post(route('feeds.store'), ['name' => 'Feed', 'identifier' => $identifier])->assertRedirect();
+    post(route('cms.feeds.store', $organisation), ['name' => 'Feed', 'identifier' => 'stadtteil-news'])->assertRedirect();
 
-    expect(Feed::query()->byIdentifier($identifier)->sole()->organisation->slug)->toBe($owner);
-})->with([
-    'festival feed' => [FestivalFeed::News->value, 'moers-festival'],
-    'other feed' => ['stadtmeldungen', 'mein-moers'],
-]);
+    expect(Feed::query()->byIdentifier('stadtteil-news')->sole()->organisation->is($organisation))->toBeTrue();
+});
 
-it('gives a post created in the admin to the owner of its feeds, with its page and author', function () {
-    $admin = User::factory()->admin()->create();
-    $festivalFeed = Feed::factory()->create(['organisation_id' => Organisation::festival()->id]);
-    $cityFeed = Feed::factory()->create(['organisation_id' => Organisation::city()->id]);
-    actingAs($admin);
+it('gives a post created in the CMS to the organisation in the URL, with its page and author', function () {
+    $editor = User::factory()->create();
+    $festival = Organisation::festival();
+    $festival->users()->attach($editor, ['role' => OrganisationRole::Editor->value]);
+    actingAs($editor);
 
-    post(route('posts.store'), [
-        'title' => 'Festival und Stadt',
-        'feed_ids' => [$cityFeed->id, $festivalFeed->id],
+    post(route('cms.posts.store', $festival), [
+        'title' => 'Festival',
+        'feed_ids' => [Feed::query()->byIdentifier(FestivalFeed::News->value)->sole()->id],
         'content' => ['type' => 'doc', 'content' => []],
     ])->assertRedirect();
 
     $post = Post::query()->withNotPublished()->sole();
     $page = Page::query()->withNotPublished()->findOrFail($post->page_id);
 
-    expect($post->organisation->is(Organisation::festival()))->toBeTrue()
-        ->and($post->created_by)->toBe($admin->id)
-        ->and($page->organisation_id)->toBe($post->organisation_id)
-        ->and($page->created_by)->toBe($admin->id);
-});
-
-it('gives a post created in the admin without festival feeds to the city', function () {
-    actingAs(User::factory()->admin()->create());
-    $cityFeed = Feed::factory()->create(['organisation_id' => Organisation::city()->id]);
-
-    post(route('posts.store'), [
-        'title' => 'Nur Stadt',
-        'feed_ids' => [$cityFeed->id],
-        'content' => ['type' => 'doc', 'content' => []],
-    ])->assertRedirect();
-
-    expect(Post::query()->withNotPublished()->sole()->organisation->is(Organisation::city()))->toBeTrue();
-});
-
-it('gives a post created through the json admin route to the city', function () {
-    $admin = User::factory()->admin()->create();
-    actingAs($admin);
-
-    postJson(route('admin.posts.store'), ['title' => 'Kurzmeldung', 'summary' => 'Eine Meldung'])
-        ->assertStatus(302)
-        ->assertJsonMissingPath('organisation_id')
-        ->assertJsonMissingPath('created_by');
-
-    $post = Post::query()->withNotPublished()->sole();
-
-    expect($post->organisation->is(Organisation::city()))->toBeTrue()
-        ->and($post->created_by)->toBe($admin->id);
+    expect($post->organisation->is($festival))->toBeTrue()
+        ->and($post->created_by)->toBe($editor->id)
+        ->and($page->organisation_id)->toBe($festival->id)
+        ->and($page->created_by)->toBe($editor->id);
 });
 
 it('gives imported press posts and new press feeds to the city, also in a festival feed', function () {
@@ -94,11 +65,8 @@ it('gives imported press posts and new press feeds to the city, also in a festiv
         ['key' => 'rheinische-post', 'name' => 'Rheinische Post', 'url' => 'https://example.test/rp.rss'],
         ['key' => 'nrz', 'name' => 'NRZ', 'url' => 'https://example.test/nrz.rss'],
     ]);
-    $festivalNewsFeed = Feed::factory()->create([
-        'identifier' => FestivalFeed::News->value,
-        'name' => ['de' => 'NRZ', 'en' => 'NRZ'],
-        'organisation_id' => Organisation::festival()->id,
-    ]);
+    $festivalNewsFeed = Feed::query()->byIdentifier(FestivalFeed::News->value)->sole();
+    $festivalNewsFeed->setTranslations('name', ['de' => 'NRZ', 'en' => 'NRZ'])->save();
     Http::fake([
         'https://example.test/rp.rss' => Http::response(rssFeedWith('rp-1', 'Neue Fahrradstation')),
         'https://example.test/nrz.rss' => Http::response(rssFeedWith('nrz-1', 'Neues aus Moers')),
