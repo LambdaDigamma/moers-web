@@ -2,12 +2,14 @@
 
 use Modules\Events\Models\Ticket;
 use Modules\Events\Models\TicketOption;
+use Modules\Management\Models\Organisation;
 
 test('it can be created', function () {
 
     $ticket = Ticket::create([
         'name' => 'Festivalticket',
         'description' => null,
+        'organisation_id' => Organisation::city()->id,
     ]);
 
     expect($ticket->id)->not->toBeNull();
@@ -20,6 +22,7 @@ it('has ticket options', function () {
     $ticket = Ticket::create([
         'name' => 'Festivalticket',
         'description' => null,
+        'organisation_id' => Organisation::city()->id,
     ]);
 
     $ticketOption = TicketOption::create([

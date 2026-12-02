@@ -513,6 +513,7 @@ it('can have subevents and parent', function () {
 
     $subEvent = $event->subEvents()->create([
         'name' => 'My event',
+        'organisation_id' => $event->organisation_id,
         'published_at' => now(),
     ]);
 

@@ -377,7 +377,7 @@ test('festival stream and tracker endpoints resolve from the new backend', funct
 
     $schedule->events()->attach($event->id);
 
-    Tracker::query()->create([
+    Tracker::factory()->create([
         'device_id' => 'moers_festival_pax_counter_1',
         'name' => 'Tracker 1',
         'description' => 'Main gate',
