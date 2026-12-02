@@ -24,7 +24,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'published_at', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'image', ref: '#/components/schemas/Image', description: 'Left out when the post has no picture.'),
         new OA\Property(property: 'video', ref: '#/components/schemas/Video', description: 'Left out when the post has no video.'),
-        new OA\Property(property: 'url', description: 'Where the post lives on the web: the Instagram post or the page on the festival website.', type: 'string', format: 'uri'),
+        new OA\Property(property: 'url', description: 'Where the post lives on the web: its own link, such as the Instagram post, or else its page on the Mein Moers website.', type: 'string', format: 'uri'),
     ],
     type: 'object',
 )]

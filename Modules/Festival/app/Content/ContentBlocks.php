@@ -89,7 +89,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'type', type: 'string'),
         new OA\Property(
             property: 'attrs',
-            properties: [new OA\Property(property: 'href', type: 'string')],
+            properties: [new OA\Property(property: 'href', description: 'The target of a link mark, always an http(s) URL; links to other targets are removed and their text kept.', type: 'string')],
             type: 'object',
             additionalProperties: true,
         ),
