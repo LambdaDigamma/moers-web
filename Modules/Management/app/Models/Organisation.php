@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Locations\Models\Location;
@@ -46,11 +47,22 @@ class Organisation extends Model implements HasMedia
         return OrganisationFactory::new();
     }
 
+    /**
+     * The members of this organisation; the pivot is available as `membership`.
+     */
     public function users(): BelongsToMany
     {
         return $this
             ->belongsToMany(User::class)
-            ->withPivot('organisation_id', 'user_id', 'role');
+            ->using(OrganisationMembership::class)
+            ->as('membership')
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(OrganisationMembership::class);
     }
 
     public function mainGroup(): HasOne
