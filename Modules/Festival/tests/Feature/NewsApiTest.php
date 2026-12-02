@@ -193,6 +193,33 @@ test('a section is filled with posts it can show although newer posts cannot be 
         ->and($response->json('data.sections.1.items.*.id'))->toBe([$pinned->id, $unpinned->id]);
 });
 
+test('the shipped sections fill the news tab from the seeded feeds', function () {
+    config(['festival.news.sections' => (require config_path('festival.php'))['news']['sections']]);
+    app()->setLocale('en');
+
+    $picture = function (Post $post): Post {
+        $post->addMedia(UploadedFile::fake()->image('picture.jpg'))->toMediaCollection('header');
+
+        return $post;
+    };
+
+    $highlight = $picture(festivalPost(festivalFeed(FestivalFeed::Featured->value), ['published_at' => now()], 1));
+    $recap = festivalPost(festivalFeed(FestivalFeed::Recaps->value), ['extras' => ['video' => ['url' => 'https://example.com/a.m3u8']]]);
+    $news = collect(range(1, 21))->map(fn (int $hours): Post => festivalPost(festivalFeed(FestivalFeed::News->value), ['published_at' => now()->subHours($hours)]));
+    $instagram = $picture(festivalPost(festivalFeed(FestivalFeed::Instagram->value), ['extras' => ['type' => 'instagram']]));
+
+    $response = getJson('/api/v2/festival/news/feed')->assertSuccessful();
+
+    expect($response->json('data.sections.*.id'))->toBe(['featured', 'recaps', 'latest', 'instagram'])
+        ->and($response->json('data.sections.*.layout'))->toBe(['hero', 'videos', 'list', 'grid'])
+        ->and($response->json('data.sections.*.title'))->toBe([null, 'Daily recaps', 'News', 'Instagram'])
+        ->and($response->json('data.sections.0.items.*.id'))->toBe([$highlight->id])
+        ->and($response->json('data.sections.1.items.*.id'))->toBe([$recap->id])
+        ->and($response->json('data.sections.2.items.*.id'))->toBe($news->take(20)->pluck('id')->all())
+        ->and($response->json('data.sections.3.items.*.id'))->toBe([$instagram->id])
+        ->and($response->json('data.sections.3.link.url'))->toBe('https://www.instagram.com/moersfestival/');
+});
+
 test('the section feeds exist after migrating', function () {
     expect(Feed::query()->byIdentifier('moers-festival-featured')->sole()->getTranslation('name', 'de'))->toBe('Highlights')
         ->and(Feed::query()->byIdentifier('moers-festival-recaps')->sole()->getTranslation('name', 'en'))->toBe('Daily recaps');
