@@ -3,6 +3,7 @@
 namespace Modules\News\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\News\Models\Post;
 
 class StorePostContentImageRequest extends FormRequest
 {
@@ -17,7 +18,7 @@ class StorePostContentImageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'image' => ['required', 'image', 'mimes:jpeg,png,webp,gif', 'max:10240'],
+            'image' => ['required', 'image', 'mimetypes:'.implode(',', Post::CONTENT_IMAGE_MIME_TYPES), 'max:10240'],
         ];
     }
 
@@ -29,7 +30,7 @@ class StorePostContentImageRequest extends FormRequest
         return [
             'image.required' => 'Bitte waehle ein Bild aus.',
             'image.image' => 'Es koennen nur Bilddateien eingefuegt werden.',
-            'image.mimes' => 'Erlaubt sind JPEG, PNG, WebP und GIF.',
+            'image.mimetypes' => 'Erlaubt sind JPEG, PNG, WebP und GIF.',
             'image.max' => 'Das Bild darf maximal 10 MB gross sein.',
         ];
     }

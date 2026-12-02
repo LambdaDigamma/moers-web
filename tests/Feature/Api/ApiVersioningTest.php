@@ -5,6 +5,7 @@ use App\Api\VersionChange;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 use function Pest\Laravel\getJson;
 
@@ -41,7 +42,7 @@ function pretendForceUpdateFlagWasRenamed(): void
             '2026-12-01' => [],
             '2027-03-01' => [RenameForceUpdateFlag::class],
         ],
-        'festival.ios_app_update.force_update' => true,
+        'festival.app_update.ios.force_update' => true,
     ]);
 
     app('router')->getRoutes()->getByName('festival.v1.update.app.ios')->uses(
@@ -105,15 +106,35 @@ test('etags are computed from the downgraded payload', function () {
     ])->assertStatus(304);
 });
 
-test('api version gates compare dated versions', function () {
+test('the latest version is the newest date and unknown versions are rejected', function () {
     config(['api.versions' => ['2026-12-01' => [], '2027-03-01' => []]]);
 
-    $version = new ApiVersion('2026-12-01');
-
-    expect($version->isBefore('2027-03-01'))->toBeTrue()
-        ->and($version->isAtLeast('2026-12-01'))->toBeTrue()
-        ->and(ApiVersion::latest()->value)->toBe('2027-03-01')
+    expect(ApiVersion::latest()->value)->toBe('2027-03-01')
         ->and(fn () => new ApiVersion('2020-01-01'))->toThrow(InvalidArgumentException::class);
+});
+
+test('error responses keep their shape in every version', function () {
+    pretendForceUpdateFlagWasRenamed();
+
+    app('router')->getRoutes()->getByName('festival.v1.update.app.ios')->uses(
+        fn () => response()->json(['message' => 'Not found.'], 404)
+    );
+
+    getJson('/api/v1/festival/update/app/ios', ['Moers-Version' => '2026-12-01'])
+        ->assertNotFound()
+        ->assertHeader('Moers-Version', '2026-12-01')
+        ->assertExactJson(['message' => 'Not found.']);
+});
+
+test('a version change matches route names with the same wildcard rule at runtime and in the spec', function () {
+    $change = new RenameForceUpdateFlag;
+
+    expect($change->affectsRoute('festival.v1.update.app.ios'))->toBeTrue()
+        ->and($change->affectsRoute('festival.v1.update.app.android'))->toBeFalse()
+        ->and($change->appliesTo(Request::create('/api/v1/festival/update/app/ios')->setRouteResolver(
+            fn () => app('router')->getRoutes()->getByName('festival.v1.update.app.ios')
+        )))->toBeTrue()
+        ->and($change->appliesTo(Request::create('/unrouted')))->toBeFalse();
 });
 
 test('released versions are ordered dates', function () {
@@ -144,7 +165,7 @@ test('every version change is described and affects existing routes', function (
                 ->and($change->routes())->not->toBeEmpty();
 
             foreach ($change->routes() as $pattern) {
-                expect($routeNames->contains(fn (string $name): bool => fnmatch($pattern, $name)))
+                expect($routeNames->contains(fn (string $name): bool => Str::is($pattern, $name)))
                     ->toBeTrue("{$changeClass} of {$version} names [{$pattern}], which matches no route.");
             }
         }

@@ -190,11 +190,7 @@ paths:
                   $ref: '#/components/schemas/Location'
         400:
           $ref: '#/components/responses/UnknownVersion'
-        401:
-          $ref: '#/components/responses/Unauthenticated'
-      security:
-        -
-          sanctum: []
+      security: []
   '/v1/locations/{location}':
     get:
       tags:
@@ -226,13 +222,9 @@ paths:
                 $ref: '#/components/schemas/Location'
         400:
           $ref: '#/components/responses/UnknownVersion'
-        401:
-          $ref: '#/components/responses/Unauthenticated'
         404:
           $ref: '#/components/responses/NotFound'
-      security:
-        -
-          sanctum: []
+      security: []
   /v1/radio-broadcasts:
     get:
       tags:
@@ -847,6 +839,7 @@ paths:
           $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 0
@@ -898,6 +891,7 @@ paths:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 0
@@ -956,6 +950,7 @@ paths:
           $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 600
@@ -1007,6 +1002,7 @@ paths:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 600
@@ -1052,6 +1048,7 @@ paths:
           $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 600
@@ -1103,6 +1100,7 @@ paths:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 600
@@ -1148,6 +1146,7 @@ paths:
           $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 600
@@ -1199,6 +1198,7 @@ paths:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 600
@@ -1250,6 +1250,7 @@ paths:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 3600
@@ -1317,6 +1318,7 @@ paths:
           $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 300
@@ -1369,6 +1371,7 @@ paths:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 300
@@ -1445,6 +1448,7 @@ paths:
           $ref: '#/components/responses/UnknownVersion'
         404:
           $ref: '#/components/responses/NotFound'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 300
@@ -1495,24 +1499,8 @@ paths:
         400:
           $ref: '#/components/responses/UnknownVersion'
         404:
-          description: 'The post does not exist, or it is not published yet.'
-          headers:
-            Moers-Version:
-              $ref: '#/components/headers/MoersVersion'
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  -
-                    $ref: '#/components/schemas/Error'
-                  -
-                    description: 'An unpublished post.'
-                    required:
-                      - data
-                    properties:
-                      data:
-                        type: 'null'
-                    type: object
+          $ref: '#/components/responses/NotFound'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 300
@@ -1556,6 +1544,7 @@ paths:
           $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 0
@@ -1594,103 +1583,10 @@ paths:
           $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 60
-        public: true
-        etag: true
-  /v1/festival/news/feed:
-    get:
-      tags:
-        - Festival
-      summary: 'The news tab: configured sections of posts, in order.'
-      operationId: festival.v1.news.feed
-      parameters:
-        -
-          $ref: '#/components/parameters/MoersVersion'
-        -
-          $ref: '#/components/parameters/AcceptLanguage'
-        -
-          $ref: '#/components/parameters/IfNoneMatch'
-      responses:
-        200:
-          description: OK
-          headers:
-            Moers-Version:
-              $ref: '#/components/headers/MoersVersion'
-            Content-Language:
-              $ref: '#/components/headers/ContentLanguage'
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-            ETag:
-              $ref: '#/components/headers/ETag'
-          content:
-            application/json:
-              schema:
-                required:
-                  - data
-                properties:
-                  data:
-                    $ref: '#/components/schemas/NewsFeed'
-                type: object
-        304:
-          $ref: '#/components/responses/NotModified'
-        400:
-          $ref: '#/components/responses/UnknownVersion'
-      security: []
-      x-moers-cache:
-        max_age: 300
-        public: true
-        etag: true
-  '/v1/festival/news/{post}':
-    get:
-      tags:
-        - Festival
-      summary: 'A published post with its body as typed blocks.'
-      operationId: festival.v1.news.show
-      parameters:
-        -
-          $ref: '#/components/parameters/MoersVersion'
-        -
-          $ref: '#/components/parameters/AcceptLanguage'
-        -
-          name: post
-          in: path
-          required: true
-          schema:
-            type: integer
-        -
-          $ref: '#/components/parameters/IfNoneMatch'
-      responses:
-        200:
-          description: OK
-          headers:
-            Moers-Version:
-              $ref: '#/components/headers/MoersVersion'
-            Content-Language:
-              $ref: '#/components/headers/ContentLanguage'
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-            ETag:
-              $ref: '#/components/headers/ETag'
-          content:
-            application/json:
-              schema:
-                required:
-                  - data
-                properties:
-                  data:
-                    $ref: '#/components/schemas/NewsArticle'
-                type: object
-        304:
-          $ref: '#/components/responses/NotModified'
-        400:
-          $ref: '#/components/responses/UnknownVersion'
-        404:
-          $ref: '#/components/responses/NotFound'
-      security: []
-      x-moers-cache:
-        max_age: 300
         public: true
         etag: true
   /v2/tracker:
@@ -2274,291 +2170,6 @@ components:
             - 'null'
           format: date-time
       type: object
-    NewsArticle:
-      description: 'A post with its body as a list of typed blocks.'
-      required:
-        - item
-        - blocks
-      properties:
-        item:
-          $ref: '#/components/schemas/NewsItem'
-          description: 'The post as it appears in the feed.'
-        blocks:
-          type: array
-          items:
-            $ref: '#/components/schemas/NewsBlock'
-      type: object
-    NewsBlock:
-      discriminator:
-        propertyName: type
-        mapping:
-          text: '#/components/schemas/NewsTextBlock'
-          quote: '#/components/schemas/NewsQuoteBlock'
-          image: '#/components/schemas/NewsImageBlock'
-          gallery: '#/components/schemas/NewsGalleryBlock'
-          video: '#/components/schemas/NewsVideoBlock'
-          link: '#/components/schemas/NewsLinkBlock'
-      oneOf:
-        -
-          $ref: '#/components/schemas/NewsTextBlock'
-        -
-          $ref: '#/components/schemas/NewsQuoteBlock'
-        -
-          $ref: '#/components/schemas/NewsImageBlock'
-        -
-          $ref: '#/components/schemas/NewsGalleryBlock'
-        -
-          $ref: '#/components/schemas/NewsVideoBlock'
-        -
-          $ref: '#/components/schemas/NewsLinkBlock'
-    NewsTextBlock:
-      required:
-        - type
-        - text
-      properties:
-        type:
-          type: string
-          enum:
-            - text
-        text:
-          description: 'A ProseMirror document (`type: doc`) with headings, paragraphs, lists and marks.'
-          type: object
-      type: object
-    NewsQuoteBlock:
-      required:
-        - type
-        - text
-        - source
-      properties:
-        type:
-          type: string
-          enum:
-            - quote
-        text:
-          type: string
-        source:
-          type:
-            - string
-            - 'null'
-      type: object
-    NewsImageBlock:
-      required:
-        - type
-        - image
-        - caption
-      properties:
-        type:
-          type: string
-          enum:
-            - image
-        image:
-          $ref: '#/components/schemas/NewsImage'
-        caption:
-          type:
-            - string
-            - 'null'
-      type: object
-    NewsGalleryBlock:
-      required:
-        - type
-        - images
-      properties:
-        type:
-          type: string
-          enum:
-            - gallery
-        images:
-          type: array
-          items:
-            $ref: '#/components/schemas/NewsImage'
-      type: object
-    NewsVideoBlock:
-      required:
-        - type
-        - video
-        - caption
-      properties:
-        type:
-          type: string
-          enum:
-            - video
-        video:
-          $ref: '#/components/schemas/NewsVideo'
-        caption:
-          type:
-            - string
-            - 'null'
-      type: object
-    NewsLinkBlock:
-      required:
-        - type
-        - title
-        - url
-      properties:
-        type:
-          type: string
-          enum:
-            - link
-        title:
-          type: string
-        url:
-          type: string
-          format: uri
-      type: object
-    NewsFeed:
-      description: 'The news tab of the festival app.'
-      required:
-        - sections
-      properties:
-        sections:
-          description: 'The sections that have posts, in display order.'
-          type: array
-          items:
-            $ref: '#/components/schemas/NewsSection'
-      type: object
-    NewsImage:
-      required:
-        - url
-        - width
-        - height
-        - alt
-      properties:
-        url:
-          description: "A picture sized for phones: the phone conversion with its real size, or the original\nwhile the conversion has not been generated."
-          type: string
-          format: uri
-        width:
-          type:
-            - integer
-            - 'null'
-        height:
-          type:
-            - integer
-            - 'null'
-        alt:
-          type:
-            - string
-            - 'null'
-      type: object
-    NewsItem:
-      required:
-        - id
-        - kind
-        - title
-        - summary
-        - published_at
-        - image
-        - video
-        - url
-      properties:
-        id:
-          description: 'A post as the apps show it in the news tab.'
-          type: integer
-        kind:
-          type: string
-          enum:
-            - article
-            - video
-            - instagram
-        title:
-          type: string
-        summary:
-          type:
-            - string
-            - 'null'
-        published_at:
-          type:
-            - string
-            - 'null'
-          format: date-time
-        image:
-          oneOf:
-            -
-              $ref: '#/components/schemas/NewsImage'
-            -
-              type: 'null'
-        video:
-          oneOf:
-            -
-              $ref: '#/components/schemas/NewsVideo'
-            -
-              type: 'null'
-        url:
-          type: string
-          format: uri
-      type: object
-    NewsSection:
-      required:
-        - id
-        - layout
-        - title
-        - items
-        - link
-      properties:
-        id:
-          description: "A section of the news tab. The resource is the array built by FestivalNewsController:\n`id`, `layout`, `title`, `link` and the `posts` of the section."
-          type: string
-          example: featured
-        layout:
-          type: string
-          enum:
-            - hero
-            - videos
-            - list
-            - grid
-        title:
-          type:
-            - string
-            - 'null'
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/NewsItem'
-        link:
-          required:
-            - title
-            - url
-          properties:
-            title:
-              type: string
-            url:
-              type: string
-              format: uri
-          type:
-            - object
-            - 'null'
-      type: object
-    NewsVideo:
-      required:
-        - url
-        - poster_url
-        - width
-        - height
-        - duration
-      properties:
-        url:
-          description: "The video of a post: the file in its `video` media collection, or the URL in\n`extras.video` for a stream hosted elsewhere, such as an HLS playlist.\n\nWidth, height and duration (seconds) are the custom properties of the video media,\nor the keys of `extras.video`."
-          type: string
-          format: uri
-        poster_url:
-          type:
-            - string
-            - 'null'
-          format: uri
-        width:
-          type:
-            - integer
-            - 'null'
-        height:
-          type:
-            - integer
-            - 'null'
-        duration:
-          description: 'In seconds.'
-          type:
-            - number
-            - 'null'
-      type: object
     Feed:
       required:
         - id
@@ -2946,6 +2557,7 @@ components:
           format: date-time
       type: object
     FestivalMedia:
+      description: 'A media library item as stored; a model dump, so further properties may appear.'
       required:
         - id
         - uuid
@@ -2955,7 +2567,7 @@ components:
         - full_url
       properties:
         id:
-          description: "Serializes models into the legacy payloads of the moers festival app. The OpenAPI schemas\nbelow describe those payloads; they are model dumps, so further properties may appear."
+          description: 'The media library ID.'
           type: integer
         model_type:
           type: string
@@ -3171,9 +2783,17 @@ components:
         is_multi_day:
           type: boolean
         page:
-          $ref: '#/components/schemas/FestivalPage'
+          oneOf:
+            -
+              $ref: '#/components/schemas/FestivalPage'
+            -
+              type: 'null'
         place:
-          $ref: '#/components/schemas/FestivalPlace'
+          oneOf:
+            -
+              $ref: '#/components/schemas/FestivalPlace'
+            -
+              type: 'null'
         media:
           type: array
           items:
@@ -3673,6 +3293,7 @@ components:
               - supported_versions
             properties:
               message:
+                description: 'Why the version was rejected.'
                 type: string
                 example: 'Unknown API version [1999-01-01].'
               supported_versions:
@@ -3681,8 +3302,15 @@ components:
                   type: string
                   format: date
             type: object
-    Unauthenticated:
-      description: 'The request has no valid access token.'
+    NotModified:
+      description: 'The response matching `If-None-Match` is still current; reuse the cached copy.'
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+        Moers-Version:
+          $ref: '#/components/headers/MoersVersion'
+    ValidationFailed:
+      description: 'A parameter is missing or invalid.'
       headers:
         Moers-Version:
           $ref: '#/components/headers/MoersVersion'
@@ -3691,18 +3319,18 @@ components:
           schema:
             required:
               - message
+              - errors
             properties:
               message:
                 type: string
-                example: Unauthenticated.
+              errors:
+                description: 'The messages per parameter.'
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
             type: object
-    NotModified:
-      description: 'The response matching `If-None-Match` is still current; reuse the cached copy.'
-      headers:
-        ETag:
-          $ref: '#/components/headers/ETag'
-        Moers-Version:
-          $ref: '#/components/headers/MoersVersion'
     NotFound:
       description: 'The resource does not exist.'
       headers:
@@ -3763,11 +3391,6 @@ components:
         enum:
           - de
           - en
-  securitySchemes:
-    sanctum:
-      type: http
-      description: 'A Sanctum personal access token.'
-      scheme: bearer
 tags:
   -
     name: Festival

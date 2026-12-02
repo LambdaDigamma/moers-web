@@ -4,7 +4,7 @@ namespace Modules\News\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Modules\News\Http\Resources\PostCollection;
+use Illuminate\Http\Resources\Json\ResourceCollection;
 use Modules\News\Models\Feed;
 use OpenApi\Attributes as OA;
 
@@ -24,9 +24,9 @@ class FeedPostsController extends Controller
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
-    public function index($id): PostCollection
+    public function index($id): ResourceCollection
     {
-        return new PostCollection(
+        return new ResourceCollection(
             Feed::findOrFail($id)
                 ->posts()
                 ->with(['media'])

@@ -17,13 +17,11 @@ use Modules\Events\Models\Event;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Spatie\Translatable\HasTranslations;
 
 class Page extends Model implements HasMedia
 {
     use Archivable;
     use HasFactory;
-    use HasTranslations;
     use InteractsWithMedia;
     use Publishable;
     use SerializeMedia;
@@ -110,6 +108,14 @@ class Page extends Model implements HasMedia
     public function getResourceUrlAttribute()
     {
         return url('/').$this->getFullSlugAttribute();
+    }
+
+    /**
+     * The address of the page on the website; a page without a slug has none.
+     */
+    public function publicUrl(): ?string
+    {
+        return filled($this->slug) ? $this->resource_url : null;
     }
 
     public function getFullSlugAttribute(): string

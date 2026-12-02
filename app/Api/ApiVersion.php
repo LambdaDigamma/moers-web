@@ -46,16 +46,6 @@ final class ApiVersion
         return $versions;
     }
 
-    public function isBefore(string $version): bool
-    {
-        return $this->value < $version;
-    }
-
-    public function isAtLeast(string $version): bool
-    {
-        return $this->value >= $version;
-    }
-
     /**
      * The changes of every version newer than this one, newest first, which turn a latest-shape
      * response into the shape of this version when applied in order.

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Festival\FestivalEdition;
 use App\Models\Page;
 use Modules\Events\Enums\ScheduleDisplay;
 use Modules\Events\Models\Event;
@@ -15,9 +16,10 @@ use stdClass;
  */
 #[OA\Schema(
     schema: 'FestivalMedia',
+    description: 'A media library item as stored; a model dump, so further properties may appear.',
     required: ['id', 'uuid', 'collection_name', 'file_name', 'mime_type', 'full_url'],
     properties: [
-        new OA\Property(property: 'id', type: 'integer'),
+        new OA\Property(property: 'id', description: 'The media library ID.', type: 'integer'),
         new OA\Property(property: 'model_type', type: 'string'),
         new OA\Property(property: 'model_id', type: 'integer'),
         new OA\Property(property: 'uuid', type: 'string'),
@@ -98,8 +100,8 @@ use stdClass;
         new OA\Property(property: 'collection', type: 'string', nullable: true, description: 'The legacy collection name, e.g. `festival26`.'),
         new OA\Property(property: 'artists', type: 'array', items: new OA\Items(type: 'string')),
         new OA\Property(property: 'is_multi_day', type: 'boolean'),
-        new OA\Property(property: 'page', ref: '#/components/schemas/FestivalPage'),
-        new OA\Property(property: 'place', ref: '#/components/schemas/FestivalPlace'),
+        new OA\Property(property: 'page', ref: '#/components/schemas/FestivalPage', nullable: true),
+        new OA\Property(property: 'place', ref: '#/components/schemas/FestivalPlace', nullable: true),
         new OA\Property(property: 'media', type: 'array', items: new OA\Items(ref: '#/components/schemas/FestivalMedia')),
         new OA\Property(property: 'media_collections', ref: '#/components/schemas/FestivalMediaCollections'),
     ],
@@ -314,11 +316,6 @@ class FestivalCompatSerializer
         return $this->placeFromArray($location->toArray());
     }
 
-    public function page(Page $page): array
-    {
-        return $page->toArray();
-    }
-
     public function headerForEvent(Event $event): array
     {
         $pageHeader = $event->page?->getFirstMedia('header');
@@ -336,22 +333,10 @@ class FestivalCompatSerializer
         return $this->defaultHeader();
     }
 
-    public function legacyCollectionName(?string $collection): ?string
-    {
-        if ($collection === null) {
-            return null;
-        }
-
-        if (preg_match('/^moers-festival-(\d{4})$/', $collection, $matches) === 1) {
-            return 'festival'.substr($matches[1], -2);
-        }
-
-        return $collection;
-    }
-
     public function eventFromArray(array $payload): array
     {
-        $legacyCollection = $this->legacyCollectionName($payload['collection'] ?? null);
+        $collection = $payload['collection'] ?? null;
+        $legacyCollection = is_string($collection) ? (new FestivalEdition($collection))->shortName() : null;
 
         if (array_key_exists('collection', $payload)) {
             $payload['collection'] = $legacyCollection;

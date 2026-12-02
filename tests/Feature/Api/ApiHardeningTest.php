@@ -66,7 +66,7 @@ test('the changelog lists the changes of every version, newest first', function 
 
         public function routes(): array
         {
-            return ['festival.v1.news.*'];
+            return ['festival.v2.news.*'];
         }
 
         public function downgrade(array $payload, Request $request): array

@@ -11,9 +11,9 @@ use Inertia\Response;
 use Modules\News\Actions\SyncPostPageContent;
 use Modules\News\Http\Requests\StorePostRequest;
 use Modules\News\Http\Requests\UpdatePostRequest;
-use Modules\News\Http\Resources\NewsVideo;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
+use Modules\News\PostVideo;
 
 class PostController extends Controller
 {
@@ -138,7 +138,7 @@ class PostController extends Controller
                 'published_at' => $post->published_at?->toIso8601String(),
                 'external_href' => $post->external_href,
                 'source_name' => $post->feeds->map(fn (Feed $feed) => $feed->name)->filter()->first(),
-                'header_image_url' => $post->getFirstMediaUrl('header') ?: null,
+                'header_image_url' => $post->getFirstMediaUrl(Post::HEADER_COLLECTION) ?: null,
                 'canManage' => $request->user()?->isAdmin() ?? false,
             ])
             ->withQueryString();
@@ -171,13 +171,13 @@ class PostController extends Controller
     private function syncHeaderMedia(Post $post, Request $request): void
     {
         if ($request->boolean('remove_header_image')) {
-            $post->clearMediaCollection('header');
+            $post->clearMediaCollection(Post::HEADER_COLLECTION);
         }
 
         if ($request->hasFile('header_image')) {
             $post
                 ->addMedia($request->file('header_image'))
-                ->toMediaCollection('header');
+                ->toMediaCollection(Post::HEADER_COLLECTION);
         }
     }
 
@@ -198,7 +198,7 @@ class PostController extends Controller
         $externalVideo = $extras->get('video');
 
         if ($request->boolean('remove_video') || $request->hasFile('video') || $request->filled('video_url')) {
-            $post->clearMediaCollection('video');
+            $post->clearMediaCollection(Post::VIDEO_COLLECTION);
         }
 
         if ($request->boolean('remove_video') || $request->hasFile('video')) {
@@ -209,7 +209,7 @@ class PostController extends Controller
             $post
                 ->addMedia($request->file('video'))
                 ->withCustomProperties($metadata)
-                ->toMediaCollection('video');
+                ->toMediaCollection(Post::VIDEO_COLLECTION);
         } elseif ($request->filled('video_url')) {
             $url = $request->string('video_url')->toString();
             $previous = $extras->get('video');
@@ -218,7 +218,7 @@ class PostController extends Controller
                 'url' => $url,
                 ...$metadata,
             ];
-        } elseif ($metadata !== [] && ($video = $post->getFirstMedia('video')) !== null) {
+        } elseif ($metadata !== [] && ($video = $post->getFirstMedia(Post::VIDEO_COLLECTION)) !== null) {
             foreach ($metadata as $name => $value) {
                 $video->setCustomProperty($name, $value);
             }
@@ -233,13 +233,13 @@ class PostController extends Controller
         }
 
         if ($request->boolean('remove_video_poster')) {
-            $post->clearMediaCollection('video_poster');
+            $post->clearMediaCollection(Post::VIDEO_POSTER_COLLECTION);
         }
 
         if ($request->hasFile('video_poster')) {
             $post
                 ->addMedia($request->file('video_poster'))
-                ->toMediaCollection('video_poster');
+                ->toMediaCollection(Post::VIDEO_POSTER_COLLECTION);
         }
     }
 
@@ -325,19 +325,25 @@ class PostController extends Controller
      */
     private function editableVideo(Post $post): ?array
     {
-        $video = NewsVideo::fromPost($post)?->resolve();
+        $video = PostVideo::of($post);
 
         if ($video === null) {
             return null;
         }
 
-        $file = $post->getFirstMedia('video');
+        $file = $post->getFirstMedia(Post::VIDEO_COLLECTION);
 
         return [
             'source' => $file === null ? 'url' : 'file',
             'file_name' => $file?->file_name,
-            'has_poster' => $post->getFirstMedia('video_poster') !== null,
-            ...$video,
+            'has_poster' => $post->getFirstMedia(Post::VIDEO_POSTER_COLLECTION) !== null,
+            'url' => $video->url,
+            'poster_url' => $video->posterUrl
+                ?? ($post->getFirstMediaUrl(Post::VIDEO_POSTER_COLLECTION) ?: null)
+                ?? ($post->getFirstMediaUrl(Post::HEADER_COLLECTION) ?: null),
+            'width' => $video->width,
+            'height' => $video->height,
+            'duration' => $video->duration,
         ];
     }
 
@@ -376,7 +382,7 @@ class PostController extends Controller
             'archived_at' => $post->archived_at?->toIso8601String(),
             'external_href' => $post->external_href,
             'source_name' => $post->feeds->map(fn (Feed $feed) => $feed->name)->filter()->first(),
-            'header_image_url' => $post->getFirstMediaUrl('header') ?: null,
+            'header_image_url' => $post->getFirstMediaUrl(Post::HEADER_COLLECTION) ?: null,
         ];
     }
 }

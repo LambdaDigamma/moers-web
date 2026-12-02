@@ -3,6 +3,7 @@
 namespace App\Api;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
  * A breaking change introduced by an API version.
@@ -18,8 +19,8 @@ abstract class VersionChange
     abstract public function description(): string;
 
     /**
-     * The names of the routes whose responses the change affects; wildcards are allowed. The
-     * spec lists the change on the matching operations.
+     * The names of the routes whose responses the change affects; `*` matches any characters.
+     * The spec lists the change on the matching operations.
      *
      * @return list<string>
      */
@@ -27,6 +28,9 @@ abstract class VersionChange
 
     /**
      * Turn the payload from the new shape into the shape of the previous version.
+     *
+     * Only successful (2xx) responses are downgraded. Error bodies (404, 422, …) have the same
+     * shape in every version and never reach this method.
      *
      * @param  array<array-key, mixed>  $payload
      * @return array<array-key, mixed>
@@ -38,20 +42,17 @@ abstract class VersionChange
      */
     public function appliesTo(Request $request): bool
     {
-        return $request->routeIs(...$this->routes());
+        $routeName = $request->route()?->getName();
+
+        return is_string($routeName) && $this->affectsRoute($routeName);
     }
 
     /**
-     * Whether the change affects the operation of the given route name.
+     * Whether the change affects the route of the given name, which is also the operationId of
+     * its operation in the spec.
      */
     public function affectsRoute(string $routeName): bool
     {
-        foreach ($this->routes() as $pattern) {
-            if (fnmatch($pattern, $routeName)) {
-                return true;
-            }
-        }
-
-        return false;
+        return Str::is($this->routes(), $routeName);
     }
 }

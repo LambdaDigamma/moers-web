@@ -14,10 +14,8 @@ class LocationsController extends Controller
         operationId: 'api.locations.index',
         summary: 'All locations with their media.',
         tags: ['Locations'],
-        security: [['sanctum' => []]],
         responses: [
             new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Location'))),
-            new OA\Response(ref: '#/components/responses/Unauthenticated', response: 401),
         ],
     )]
     public function index(): JsonResponse
@@ -35,13 +33,11 @@ class LocationsController extends Controller
         operationId: 'api.locations.show',
         summary: 'A location with its media.',
         tags: ['Locations'],
-        security: [['sanctum' => []]],
         parameters: [
             new OA\PathParameter(name: 'location', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(ref: '#/components/schemas/Location')),
-            new OA\Response(ref: '#/components/responses/Unauthenticated', response: 401),
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]

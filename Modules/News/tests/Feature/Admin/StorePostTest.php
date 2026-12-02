@@ -269,6 +269,18 @@ test('content pictures must be images', function () {
         ->assertJsonValidationErrors('image');
 });
 
+test('content pictures must be of a type the body accepts', function () {
+    $post = Post::factory()->create();
+
+    actingAs(UserFactory::new()->admin()->create());
+
+    post(route('posts.content-images.store', $post), [
+        'image' => UploadedFile::fake()->image('scan.bmp'),
+    ], ['Accept' => 'application/json'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['image' => 'Erlaubt sind JPEG, PNG, WebP und GIF.']);
+});
+
 test('admin users can save typed blocks in the body of a post', function () {
     app()->setLocale('de');
 
@@ -343,6 +355,7 @@ test('admin users can attach a video file with its measured size and a poster', 
 
     post(route('posts.store'), [
         'title' => 'Tagesrückblick',
+        'feed_ids' => [Feed::query()->byIdentifier('moers-festival-recaps')->sole()->id],
         'video' => postVideoFile(),
         'video_width' => 1080,
         'video_height' => 1920,
@@ -369,14 +382,14 @@ test('admin users can attach a video file with its measured size and a poster', 
             ->where('post.video.has_poster', true)
             ->etc());
 
-    put(route('posts.update', $post), ['title' => 'Tagesrückblick', 'video_width' => 720, 'video_height' => 1280, 'video_duration' => 34.5])
+    put(route('posts.update', $post), ['title' => 'Tagesrückblick', 'feed_ids' => $post->feeds->pluck('id')->all(), 'video_width' => 720, 'video_height' => 1280, 'video_duration' => 34.5])
         ->assertSessionHasNoErrors();
 
     expect($post->refresh()->getFirstMedia('video')?->getCustomProperty('width'))->toBe(720);
 
     $post->publish();
 
-    getJson("/api/v1/festival/news/{$post->id}")
+    getJson("/api/v2/festival/news/{$post->id}")
         ->assertSuccessful()
         ->assertJsonPath('data.item.kind', 'video')
         ->assertJsonPath('data.item.video.width', 720)

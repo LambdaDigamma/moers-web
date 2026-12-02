@@ -1,0 +1,11 @@
+{
+    "name": "Festival",
+    "alias": "festival",
+    "description": "The moers festival app API (v2).",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Festival\\Providers\\FestivalServiceProvider"
+    ],
+    "files": []
+}

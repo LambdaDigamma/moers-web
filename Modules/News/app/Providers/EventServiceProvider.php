@@ -3,9 +3,6 @@
 namespace Modules\News\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
-use Modules\News\Listeners\StoreMediaDimensions;
-use Spatie\MediaLibrary\Conversions\Events\ConversionHasBeenCompletedEvent;
-use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -14,14 +11,7 @@ class EventServiceProvider extends ServiceProvider
      *
      * @var array<string, array<int, string>>
      */
-    protected $listen = [
-        MediaHasBeenAddedEvent::class => [
-            StoreMediaDimensions::class.'@handleMediaAdded',
-        ],
-        ConversionHasBeenCompletedEvent::class => [
-            StoreMediaDimensions::class.'@handleConversionCompleted',
-        ],
-    ];
+    protected $listen = [];
 
     /**
      * Indicates if events should be discovered.

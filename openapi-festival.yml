@@ -1,0 +1,1081 @@
+openapi: 3.1.0
+info:
+  title: 'moers festival API'
+  description: "The API of the moers festival apps.\n\n## Versioning\n\nResponse shapes are pinned with a dated version in the `Moers-Version` request header,\ne.g. `Moers-Version: 2026-12-01`. Requests without the header get the oldest version.\nEvery response echoes the version it was rendered for. Unknown versions are rejected\nwith `400`. Clients send the version of the document they were generated from.\n\nA version never removes or renames a field, and never adds an enum value or block\ntype; such changes come with a new version. New optional fields may appear in any\nversion, so clients ignore keys they do not know.\n\n## Errors\n\nErrors are JSON objects with a human-readable `message`.\n\n## Changelog\n\n- `2026-12-01`: Baseline."
+  version: '2026-12-01'
+servers:
+  -
+    url: /api
+paths:
+  /v2/festival/app-config:
+    get:
+      tags:
+        - App
+      summary: 'Settings the app reads at launch.'
+      operationId: festival.v2.app-config.show
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: platform
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - ios
+              - android
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AppConfig'
+                type: object
+        304:
+          $ref: '#/components/responses/NotModified'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        422:
+          $ref: '#/components/responses/ValidationFailed'
+      security: []
+      x-moers-cache:
+        max_age: 0
+        public: true
+        etag: true
+  /v2/festival/events:
+    get:
+      tags:
+        - Events
+      summary: 'All events of the current festival, chronologically, with their bodies.'
+      operationId: festival.v2.events.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Event'
+                type: object
+        304:
+          $ref: '#/components/responses/NotModified'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+      security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
+  '/v2/festival/events/{event}':
+    get:
+      tags:
+        - Events
+      summary: 'An event of the current festival.'
+      operationId: festival.v2.events.show
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: event
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Event'
+                type: object
+        304:
+          $ref: '#/components/responses/NotModified'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
+  /v2/festival/map/layers:
+    get:
+      tags:
+        - Map
+      summary: 'The layers of the festival ground map, bottom to top.'
+      operationId: festival.v2.map.layers.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MapLayer'
+                type: object
+        304:
+          $ref: '#/components/responses/NotModified'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+      security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
+  /v2/festival/news/feed:
+    get:
+      tags:
+        - News
+      summary: 'The news tab: sections of posts, in order.'
+      operationId: festival.v2.news.feed
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NewsFeed'
+                type: object
+        304:
+          $ref: '#/components/responses/NotModified'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+      security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
+  '/v2/festival/news/{post}':
+    get:
+      tags:
+        - News
+      summary: 'A published post of a festival feed, with its body.'
+      operationId: festival.v2.news.show
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: post
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NewsArticle'
+                type: object
+        304:
+          $ref: '#/components/responses/NotModified'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
+  /v2/festival/stream:
+    get:
+      tags:
+        - Stream
+      summary: 'The current or next livestream.'
+      operationId: festival.v2.stream.show
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Stream'
+                type: object
+        304:
+          $ref: '#/components/responses/NotModified'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+      security: []
+      x-moers-cache:
+        max_age: 60
+        public: true
+        etag: true
+  /v2/festival/venues:
+    get:
+      tags:
+        - Venues
+      summary: 'The venues of the current festival: the places of its scheduled events.'
+      operationId: festival.v2.venues.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Venue'
+                type: object
+        304:
+          $ref: '#/components/responses/NotModified'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+      security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
+  '/v2/festival/venues/{venue}':
+    get:
+      tags:
+        - Venues
+      summary: 'A venue of the current festival.'
+      operationId: festival.v2.venues.show
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: venue
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Venue'
+                type: object
+        304:
+          $ref: '#/components/responses/NotModified'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
+components:
+  schemas:
+    Error:
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: 'Not Found'
+      type: object
+    ContentBlock:
+      description: 'One part of a body. A new block type comes with a new API version; clients pinned to an older version never receive it.'
+      discriminator:
+        propertyName: type
+        mapping:
+          text: '#/components/schemas/TextBlock'
+          image: '#/components/schemas/ImageBlock'
+          gallery: '#/components/schemas/GalleryBlock'
+          video: '#/components/schemas/VideoBlock'
+          quote: '#/components/schemas/QuoteBlock'
+          link: '#/components/schemas/LinkBlock'
+      oneOf:
+        -
+          $ref: '#/components/schemas/TextBlock'
+        -
+          $ref: '#/components/schemas/ImageBlock'
+        -
+          $ref: '#/components/schemas/GalleryBlock'
+        -
+          $ref: '#/components/schemas/VideoBlock'
+        -
+          $ref: '#/components/schemas/QuoteBlock'
+        -
+          $ref: '#/components/schemas/LinkBlock'
+    TextBlock:
+      required:
+        - type
+        - text
+      properties:
+        type:
+          description: 'Always `text`.'
+          type: string
+          enum:
+            - text
+        text:
+          $ref: '#/components/schemas/RichTextNode'
+          description: 'A ProseMirror document (`type: doc`).'
+      type: object
+    RichTextNode:
+      description: 'A ProseMirror node. Known node types: doc, paragraph, heading, text, hardBreak, horizontalRule, bulletList, orderedList, listItem. Known marks: bold, italic, link. Render the text of unknown nodes and ignore unknown marks.'
+      required:
+        - type
+      properties:
+        type:
+          type: string
+        text:
+          type: string
+        attrs:
+          properties:
+            level:
+              description: 'Heading level, 1 to 6.'
+              type: integer
+            start:
+              description: 'First number of an ordered list.'
+              type: integer
+            href:
+              description: 'Target of a link mark.'
+              type: string
+          type: object
+          additionalProperties: true
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/RichTextNode'
+        marks:
+          type: array
+          items:
+            $ref: '#/components/schemas/RichTextMark'
+      type: object
+    RichTextMark:
+      required:
+        - type
+      properties:
+        type:
+          type: string
+        attrs:
+          properties:
+            href:
+              description: 'The target of a link mark: an http(s), `mailto:` or `tel:` URL; links to other targets are removed and their text kept.'
+              type: string
+          type: object
+          additionalProperties: true
+      type: object
+    ImageBlock:
+      required:
+        - type
+        - image
+        - caption
+      properties:
+        type:
+          type: string
+          enum:
+            - image
+        image:
+          $ref: '#/components/schemas/Image'
+        caption:
+          type:
+            - string
+            - 'null'
+      type: object
+    GalleryBlock:
+      required:
+        - type
+        - images
+      properties:
+        type:
+          type: string
+          enum:
+            - gallery
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/Image'
+      type: object
+    VideoBlock:
+      required:
+        - type
+        - video
+        - caption
+      properties:
+        type:
+          type: string
+          enum:
+            - video
+        video:
+          $ref: '#/components/schemas/Video'
+        caption:
+          type:
+            - string
+            - 'null'
+      type: object
+    QuoteBlock:
+      required:
+        - type
+        - text
+        - source
+      properties:
+        type:
+          type: string
+          enum:
+            - quote
+        text:
+          type: string
+        source:
+          type:
+            - string
+            - 'null'
+      type: object
+    LinkBlock:
+      required:
+        - type
+        - title
+        - url
+      properties:
+        type:
+          type: string
+          enum:
+            - link
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
+      type: object
+    AppConfig:
+      description: 'Settings the app reads at launch.'
+      required:
+        - force_update
+        - enable_closing
+      properties:
+        force_update:
+          description: 'This app version must be updated before it can be used.'
+          type: boolean
+        enable_closing:
+          description: 'The update prompt can be dismissed.'
+          type: boolean
+      type: object
+    Event:
+      description: 'A concert, performance or other event of the festival.'
+      required:
+        - id
+        - title
+        - start_date
+        - end_date
+        - schedule_display
+        - open_end
+        - artists
+        - venue_id
+        - url
+        - body
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        start_date:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        end_date:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        schedule_display:
+          description: 'What of the start date to show: `date_time`, only the `date` (time not announced yet), or nothing (`hidden`).'
+          type: string
+          enum:
+            - date_time
+            - date
+            - hidden
+        open_end:
+          description: 'The end date is only an estimate.'
+          type: boolean
+        artists:
+          type: array
+          items:
+            type: string
+        venue_id:
+          description: 'Null until the event is scheduled.'
+          type:
+            - integer
+            - 'null'
+        image:
+          $ref: '#/components/schemas/Image'
+          description: 'Left out when the event has no picture.'
+        url:
+          description: 'Where to read more about the event: its own link, otherwise its page on the festival website.'
+          type:
+            - string
+            - 'null'
+          format: uri
+        body:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentBlock'
+      type: object
+    Image:
+      description: 'A picture sized for phones, at most 1200 px wide.'
+      required:
+        - url
+        - width
+        - height
+        - alt
+        - credits
+      properties:
+        url:
+          type: string
+          format: uri
+        width:
+          description: 'In pixels; null when unknown.'
+          type:
+            - integer
+            - 'null'
+        height:
+          description: 'In pixels; null when unknown.'
+          type:
+            - integer
+            - 'null'
+        alt:
+          type:
+            - string
+            - 'null'
+        credits:
+          description: 'Who took or owns the picture.'
+          type:
+            - string
+            - 'null'
+      type: object
+    MapLayer:
+      description: 'A layer of the festival ground map, as a GeoJSON FeatureCollection file. Clients draw the layers they know by key and skip the others.'
+      required:
+        - key
+        - url
+      properties:
+        key:
+          description: 'Which layer this is, such as `stages` or `toilets`.'
+          type: string
+          example: stages
+        url:
+          description: 'The GeoJSON file (`application/geo+json`).'
+          type: string
+          format: uri
+      type: object
+    NewsArticle:
+      description: 'A post with its body.'
+      required:
+        - item
+        - blocks
+      properties:
+        item:
+          $ref: '#/components/schemas/NewsItem'
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentBlock'
+      type: object
+    NewsFeed:
+      description: 'The news tab: sections that have posts, in display order.'
+      required:
+        - sections
+      properties:
+        sections:
+          description: 'The sections that have posts, in display order.'
+          type: array
+          items:
+            $ref: '#/components/schemas/NewsSection'
+      type: object
+    NewsItem:
+      description: 'A post as the news tab shows it.'
+      required:
+        - id
+        - kind
+        - title
+        - summary
+        - published_at
+        - url
+      properties:
+        id:
+          type: integer
+        kind:
+          type: string
+          enum:
+            - article
+            - video
+            - instagram
+        title:
+          type: string
+        summary:
+          type:
+            - string
+            - 'null'
+        published_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        image:
+          $ref: '#/components/schemas/Image'
+          description: 'Left out when the post has no picture.'
+        video:
+          $ref: '#/components/schemas/Video'
+          description: 'Left out when the post has no video.'
+        url:
+          description: 'Where the post lives on the web: its own link, such as the Instagram post, or else its page on the Mein Moers website.'
+          type: string
+          format: uri
+      type: object
+    NewsSection:
+      description: 'A section of the news tab, drawn with its layout.'
+      required:
+        - id
+        - layout
+        - title
+        - items
+      properties:
+        id:
+          type: string
+          example: featured
+        layout:
+          type: string
+          enum:
+            - hero
+            - videos
+            - list
+            - grid
+        title:
+          type:
+            - string
+            - 'null'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NewsItem'
+        link:
+          $ref: '#/components/schemas/Link'
+          description: 'A link for the section header, e.g. the Instagram profile. Left out when there is none.'
+      type: object
+    Link:
+      required:
+        - title
+        - url
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
+      type: object
+    Stream:
+      description: 'The festival livestream.'
+      required:
+        - url
+        - starts_at
+        - event_ids
+      properties:
+        url:
+          description: 'The HLS playlist; null while no stream is planned.'
+          type:
+            - string
+            - 'null'
+          format: uri
+        starts_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        event_ids:
+          description: 'The events the stream shows, in order.'
+          type: array
+          items:
+            type: integer
+      type: object
+    Venue:
+      description: 'A place where festival events happen.'
+      required:
+        - id
+        - name
+        - street_name
+        - street_number
+        - address_addition
+        - postal_code
+        - postal_town
+        - coordinate
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        street_name:
+          type:
+            - string
+            - 'null'
+        street_number:
+          type:
+            - string
+            - 'null'
+        address_addition:
+          type:
+            - string
+            - 'null'
+        postal_code:
+          type:
+            - string
+            - 'null'
+        postal_town:
+          type:
+            - string
+            - 'null'
+        coordinate:
+          $ref: '#/components/schemas/Coordinate'
+        image:
+          $ref: '#/components/schemas/Image'
+          description: 'Left out when the venue has no picture.'
+      type: object
+    Coordinate:
+      description: 'A WGS 84 position.'
+      required:
+        - latitude
+        - longitude
+      properties:
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+      type: object
+    Video:
+      description: 'A video file or an HLS playlist the system player can open.'
+      required:
+        - url
+        - poster_url
+        - width
+        - height
+        - duration
+      properties:
+        url:
+          type: string
+          format: uri
+        poster_url:
+          type:
+            - string
+            - 'null'
+          format: uri
+        width:
+          description: 'In pixels.'
+          type:
+            - integer
+            - 'null'
+        height:
+          description: 'In pixels.'
+          type:
+            - integer
+            - 'null'
+        duration:
+          description: 'In seconds.'
+          type:
+            - number
+            - 'null'
+          format: double
+      type: object
+  responses:
+    UnknownVersion:
+      description: 'The `Moers-Version` header names a version that does not exist.'
+      headers:
+        Moers-Version:
+          $ref: '#/components/headers/MoersVersion'
+      content:
+        application/json:
+          schema:
+            required:
+              - message
+              - supported_versions
+            properties:
+              message:
+                description: 'Why the version was rejected.'
+                type: string
+                example: 'Unknown API version [1999-01-01].'
+              supported_versions:
+                type: array
+                items:
+                  type: string
+                  format: date
+            type: object
+    NotModified:
+      description: 'The response matching `If-None-Match` is still current; reuse the cached copy.'
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+        Moers-Version:
+          $ref: '#/components/headers/MoersVersion'
+    ValidationFailed:
+      description: 'A parameter is missing or invalid.'
+      headers:
+        Moers-Version:
+          $ref: '#/components/headers/MoersVersion'
+      content:
+        application/json:
+          schema:
+            required:
+              - message
+              - errors
+            properties:
+              message:
+                type: string
+              errors:
+                description: 'The messages per parameter.'
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
+            type: object
+    NotFound:
+      description: 'The resource does not exist.'
+      headers:
+        Moers-Version:
+          $ref: '#/components/headers/MoersVersion'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  parameters:
+    MoersVersion:
+      name: Moers-Version
+      in: header
+      description: 'The dated API version to render the response for. Defaults to the oldest version.'
+      required: false
+      schema:
+        type: string
+        format: date
+        default: '2026-12-01'
+        enum:
+          - '2026-12-01'
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      description: 'The preferred languages of translated content, as a standard `Accept-Language` value. Supported languages are `de` and `en`; the response says which one it used in `Content-Language`.'
+      required: false
+      schema:
+        type: string
+        example: 'de-DE,de;q=0.9,en;q=0.8'
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: 'The `ETag` of a cached response; the server answers `304` when it is still current.'
+      required: false
+      schema:
+        type: string
+  headers:
+    ETag:
+      description: 'Identifies this version of the response; send it back in `If-None-Match`.'
+      schema:
+        type: string
+    CacheControl:
+      description: 'How long clients and shared caches may reuse the response.'
+      schema:
+        type: string
+        example: 'max-age=300, public'
+    MoersVersion:
+      description: 'The dated API version the response was rendered for.'
+      schema:
+        type: string
+        format: date
+        enum:
+          - '2026-12-01'
+    ContentLanguage:
+      description: 'The language of translated content.'
+      schema:
+        type: string
+        enum:
+          - de
+          - en
+tags:
+  -
+    name: Events
+    description: 'The program of the festival.'
+  -
+    name: Venues
+    description: 'Where events happen.'
+  -
+    name: News
+    description: 'The news tab.'
+  -
+    name: Map
+    description: 'The festival ground map.'
+  -
+    name: Stream
+    description: 'The livestream.'
+  -
+    name: App
+    description: 'App settings.'

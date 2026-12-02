@@ -52,6 +52,11 @@ use Throwable;
 )]
 class Media extends BaseMedia
 {
+    /**
+     * The conversion apps load; see App\Traits\RegistersPhoneConversion.
+     */
+    public const string PHONE_CONVERSION = 'phone';
+
     use SerializeTranslations;
 
     protected array $translatable = ['alt', 'credits', 'caption'];
@@ -84,7 +89,9 @@ class Media extends BaseMedia
             }
 
             return $this->storageExistence[$cacheKey] = Storage::disk($diskName)->exists($path);
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            report($exception);
+
             return false;
         }
     }
@@ -98,11 +105,28 @@ class Media extends BaseMedia
         return parent::getUrl($conversionName);
     }
 
+    /**
+     * The absolute URL of the file or a generated conversion, trusting the database instead of
+     * asking the storage whether the file exists.
+     */
+    public function storedFullUrl(string $conversionName = ''): string
+    {
+        return url(parent::getUrl($conversionName));
+    }
+
     public function getFullUrl(string $conversionName = ''): string
     {
         $url = $this->getUrl($conversionName);
 
         return $url === '' ? '' : url($url);
+    }
+
+    /**
+     * Whether the file is a picture, which the apps can show as an image.
+     */
+    public function isImage(): bool
+    {
+        return str_starts_with((string) $this->mime_type, 'image/');
     }
 
     public function scopeFilter(Builder $query, array $filters): Builder

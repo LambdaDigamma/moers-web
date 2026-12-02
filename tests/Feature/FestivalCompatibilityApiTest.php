@@ -1,8 +1,10 @@
 <?php
 
+use App\Festival\FestivalEdition;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\Tracker;
+use App\Services\FestivalCompatSerializer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Modules\Events\Models\Event;
@@ -20,7 +22,6 @@ beforeEach(function () {
         'app.url' => 'https://moers.app',
         'festival.current_collection' => 'moers-festival-2026',
         'festival.stream.url' => 'https://moers.app/live/stream.m3u8',
-        'festival.feed_aliases' => [3 => 3],
         'festival.news.source_feed_id' => null,
         'festival.news.page_slug_sections' => ['n', 'news', 'neuigkeiten'],
     ]);
@@ -28,8 +29,8 @@ beforeEach(function () {
 
 test('festival ios app update endpoint returns disabled defaults', function () {
     config([
-        'festival.ios_app_update.force_update' => false,
-        'festival.ios_app_update.enable_closing' => false,
+        'festival.app_update.ios.force_update' => false,
+        'festival.app_update.ios.enable_closing' => false,
     ]);
 
     getJson('/api/v1/festival/update/app/ios')
@@ -44,8 +45,8 @@ test('festival ios app update endpoint returns disabled defaults', function () {
 
 test('festival ios app update endpoint returns configured force update values', function () {
     config([
-        'festival.ios_app_update.force_update' => true,
-        'festival.ios_app_update.enable_closing' => true,
+        'festival.app_update.ios.force_update' => true,
+        'festival.app_update.ios.enable_closing' => true,
     ]);
 
     getJson('/api/v1/festival/update/app/ios')
@@ -394,4 +395,15 @@ test('festival stream and tracker endpoints resolve from the new backend', funct
         ->assertOk()
         ->assertJsonPath('0.device_id', 'moers_festival_pax_counter_1')
         ->assertJsonPath('0.is_enabled', true);
+});
+
+test('an event collection that is not named after a year reaches older apps unchanged', function () {
+    $payload = app(FestivalCompatSerializer::class)->eventFromArray([
+        'collection' => '/archive/',
+        'extras' => ['schedule_display' => null],
+    ]);
+
+    expect($payload['collection'])->toBe('/archive/')
+        ->and($payload['extras']['collection'])->toBe('/archive/')
+        ->and((new FestivalEdition('moers-festival-2026'))->shortName())->toBe('festival26');
 });

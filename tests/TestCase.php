@@ -13,22 +13,37 @@ use Symfony\Component\Yaml\Yaml;
 abstract class TestCase extends BaseTestCase
 {
     /**
-     * Whether responses of documented API routes are checked against openapi.yml.
+     * The committed API documents. A strict document's responses may not contain undocumented
+     * fields: its object schemas are closed for the check unless they say otherwise. The
+     * published document stays open, so clients tolerate fields added later.
+     *
+     * @var array<string, bool>
+     */
+    private const OPEN_API_DOCUMENTS = [
+        'openapi.yml' => false,
+        'openapi-festival.yml' => true,
+    ];
+
+    /**
+     * Whether responses of documented API routes are checked against their API document.
      */
     protected bool $validatesOpenApiResponses = true;
 
-    private static ?ValidatorInterface $openApiValidator = null;
-
     /**
-     * The documented operations, keyed by operationId (the route name).
+     * Per documented operation (the route name): its path, method and document.
      *
-     * @var array<string, array{path: string, method: string}>|null
+     * @var array<string, array{path: string, method: string, document: string}>|null
      */
     private static ?array $openApiOperations = null;
 
     /**
-     * Every response of a documented API route must match its operation in openapi.yml, so the
-     * spec cannot drift from what the API actually returns.
+     * @var array<string, ValidatorInterface>
+     */
+    private static array $openApiValidators = [];
+
+    /**
+     * Every response of a documented API route must match its operation, so the documents
+     * cannot drift from what the API actually returns.
      *
      * {@inheritDoc}
      */
@@ -62,10 +77,12 @@ abstract class TestCase extends BaseTestCase
             return;
         }
 
+        $validator = self::openApiValidator($operation['document']);
+
         try {
-            self::openApiValidator()->validate($response->baseResponse, $operation['path'], $operation['method']);
+            $validator->validate($response->baseResponse, $operation['path'], $operation['method']);
         } catch (ValidationException $exception) {
-            Assert::fail("The response of [{$routeName}] does not match openapi.yml: {$exception->getMessage()}");
+            Assert::fail("The response of [{$routeName}] does not match {$operation['document']}: {$exception->getMessage()}");
         }
 
         if ($response->baseResponse->getStatusCode() >= 400) {
@@ -73,19 +90,51 @@ abstract class TestCase extends BaseTestCase
         }
 
         try {
-            self::openApiValidator()->validate($response->baseRequest, $operation['path'], $operation['method']);
+            $validator->validate($response->baseRequest, $operation['path'], $operation['method']);
         } catch (ValidationException $exception) {
-            Assert::fail("[{$routeName}] accepted a request that openapi.yml does not allow: {$exception->getMessage()}");
+            Assert::fail("[{$routeName}] accepted a request that {$operation['document']} does not allow: {$exception->getMessage()}");
         }
     }
 
-    private static function openApiValidator(): ValidatorInterface
+    private static function openApiValidator(string $document): ValidatorInterface
     {
-        return self::$openApiValidator ??= ValidatorBuilder::fromYamlFile(dirname(__DIR__).'/openapi.yml')->getValidator();
+        if (isset(self::$openApiValidators[$document])) {
+            return self::$openApiValidators[$document];
+        }
+
+        $spec = Yaml::parseFile(dirname(__DIR__).'/'.$document);
+
+        if (self::OPEN_API_DOCUMENTS[$document]) {
+            $spec = self::closeObjectSchemas($spec);
+        }
+
+        return self::$openApiValidators[$document] = ValidatorBuilder::fromYaml(Yaml::dump($spec, 64, 2, Yaml::DUMP_OBJECT_AS_MAP))->getValidator();
     }
 
     /**
-     * @return array<string, array{path: string, method: string}>
+     * Sets `additionalProperties: false` on every object schema with properties that does not
+     * set it itself.
+     *
+     * @param  array<array-key, mixed>  $node
+     * @return array<array-key, mixed>
+     */
+    private static function closeObjectSchemas(array $node): array
+    {
+        foreach ($node as $key => $value) {
+            if (is_array($value)) {
+                $node[$key] = self::closeObjectSchemas($value);
+            }
+        }
+
+        if (isset($node['properties']) && is_array($node['properties']) && ! array_key_exists('additionalProperties', $node)) {
+            $node['additionalProperties'] = false;
+        }
+
+        return $node;
+    }
+
+    /**
+     * @return array<string, array{path: string, method: string, document: string}>
      */
     private static function openApiOperations(): array
     {
@@ -95,10 +144,12 @@ abstract class TestCase extends BaseTestCase
 
         $operations = [];
 
-        foreach (Yaml::parseFile(dirname(__DIR__).'/openapi.yml')['paths'] ?? [] as $path => $methods) {
-            foreach ($methods as $method => $operation) {
-                if (is_array($operation) && isset($operation['operationId'])) {
-                    $operations[$operation['operationId']] = ['path' => $path, 'method' => $method];
+        foreach (array_keys(self::OPEN_API_DOCUMENTS) as $document) {
+            foreach (Yaml::parseFile(dirname(__DIR__).'/'.$document)['paths'] ?? [] as $path => $methods) {
+                foreach ($methods as $method => $operation) {
+                    if (is_array($operation) && isset($operation['operationId'])) {
+                        $operations[$operation['operationId']] = ['path' => $path, 'method' => $method, 'document' => $document];
+                    }
                 }
             }
         }

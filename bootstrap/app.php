@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Lambdadigamma\LaravelApiLanguage\Http\Middleware\AcceptLanguageMiddleware;
 use Lambdadigamma\LaravelApiLanguage\Http\Middleware\ContentLanguageMiddleware;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -47,4 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson()
         );
+        $exceptions->render(fn (NotFoundHttpException $exception, Request $request) => $request->is('api/v2/*')
+            ? response()->json(['message' => 'Not Found'], 404)
+            : null);
     })->create();

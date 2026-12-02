@@ -3,6 +3,7 @@
 namespace Modules\News\Models;
 
 use App\Models\Page;
+use App\Traits\RegistersPhoneConversion;
 use App\Traits\SerializeMedia;
 use App\Traits\SerializeTranslations;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -16,7 +17,6 @@ use LaravelArchivable\Archivable;
 use LaravelPublishable\Publishable;
 use Modules\News\Database\Factories\PostFactory;
 use OpenApi\Attributes as OA;
-use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -62,23 +62,33 @@ class Post extends Model implements HasMedia
     use HasFactory;
     use InteractsWithMedia;
     use Publishable;
+    use RegistersPhoneConversion;
     use SerializeMedia;
     use SerializeTranslations;
     use SoftDeletes;
 
-    public const PHONE_CONVERSION = 'phone';
-
     /**
      * Pictures placed in the body by the image and gallery nodes of the editor.
      */
+    public const HEADER_COLLECTION = 'header';
+
+    public const VIDEO_COLLECTION = 'video';
+
+    public const VIDEO_POSTER_COLLECTION = 'video_poster';
+
     public const CONTENT_IMAGES_COLLECTION = 'content_images';
+
+    /**
+     * The picture types the body of a post accepts, for the upload rule and the collection.
+     */
+    public const CONTENT_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
     /**
      * Collections only the typed news endpoints serve. They are left out of the plain model
      * JSON of the older endpoints: app versions in the stores decode every media of a post and
      * fail on the whole list when one has a type they do not know, such as a video.
      */
-    public const APP_ONLY_COLLECTIONS = ['video', 'video_poster', self::CONTENT_IMAGES_COLLECTION];
+    public const APP_ONLY_COLLECTIONS = [self::VIDEO_COLLECTION, self::VIDEO_POSTER_COLLECTION, self::CONTENT_IMAGES_COLLECTION];
 
     protected $table = 'posts';
 
@@ -112,7 +122,7 @@ class Post extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('header')
+        $this->addMediaCollection(self::HEADER_COLLECTION)
             ->singleFile()
             ->withResponsiveImages()
             ->registerMediaConversions(function (Media $media) {
@@ -124,31 +134,20 @@ class Post extends Model implements HasMedia
             });
 
         $this->addMediaCollection(self::CONTENT_IMAGES_COLLECTION)
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+            ->acceptsMimeTypes(self::CONTENT_IMAGE_MIME_TYPES)
             ->registerMediaConversions(function (Media $media) {
                 $this->addPhoneConversion();
             });
 
-        $this->addMediaCollection('video')
+        $this->addMediaCollection(self::VIDEO_COLLECTION)
             ->singleFile()
             ->acceptsMimeTypes(['video/mp4', 'video/quicktime']);
 
-        $this->addMediaCollection('video_poster')
+        $this->addMediaCollection(self::VIDEO_POSTER_COLLECTION)
             ->singleFile()
             ->registerMediaConversions(function (Media $media) {
                 $this->addPhoneConversion();
             });
-    }
-
-    /**
-     * The picture apps load: at most 1200 px wide, never upscaled.
-     * Its real size is stored on the media by StoreMediaDimensions.
-     */
-    private function addPhoneConversion(): void
-    {
-        $this
-            ->addMediaConversion(self::PHONE_CONVERSION)
-            ->fit(Fit::Max, 1200, 2400);
     }
 
     public function registerMediaConversions(?Media $media = null): void
@@ -177,14 +176,10 @@ class Post extends Model implements HasMedia
     }
 
     /**
-     * Orders the query newest first. Posts without a published date go last.
+     * Orders the query newest first.
      */
     public function scopeNewestFirst(Builder $query): Builder
     {
-        if (config('database.default') === 'pgsql') {
-            return $query->orderByRaw('published_at DESC NULLS LAST');
-        }
-
         return $query->orderByDesc('published_at');
     }
 
@@ -217,12 +212,7 @@ class Post extends Model implements HasMedia
 
         return array_merge(
             $attributes,
-            [
-                'media_collections' => $legacyMedia
-                    ->filter(fn (Media $media): bool => $media->existsOnDisk())
-                    ->groupBy('collection_name')
-                    ->toArray(),
-            ],
+            $this->serializeMediaCollections($legacyMedia),
             $this->serializeTranslations(),
         );
     }

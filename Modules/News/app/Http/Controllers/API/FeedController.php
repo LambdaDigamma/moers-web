@@ -4,7 +4,7 @@ namespace Modules\News\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Modules\News\Http\Resources\Feed as FeedResource;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Modules\News\Models\Feed;
 use OpenApi\Attributes as OA;
 
@@ -39,14 +39,14 @@ class FeedController extends Controller
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
-    public function show(int $id): FeedResource
+    public function show(int $id): JsonResource
     {
         $sizeParameter = config('json-api-paginate.size_parameter');
         $paginationParameter = config('json-api-paginate.pagination_parameter');
 
         $size = (int) request()->input($paginationParameter.'.'.$sizeParameter, 10);
 
-        return new FeedResource(
+        return new JsonResource(
             Feed::with([
                 'posts' => function ($query) {
                     $query

@@ -3,6 +3,7 @@
 namespace Modules\Locations\Models;
 
 use App\Models\Page;
+use App\Traits\RegistersPhoneConversion;
 use App\Traits\SerializeMedia;
 use App\Traits\SerializeTranslations;
 use Illuminate\Contracts\Database\Query\Builder;
@@ -17,7 +18,6 @@ use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Spatie\Translatable\HasTranslations;
 
 #[OA\Schema(
     schema: 'Location',
@@ -50,8 +50,8 @@ use Spatie\Translatable\HasTranslations;
 class Location extends Model implements HasMedia
 {
     use HasFactory;
-    use HasTranslations;
     use InteractsWithMedia;
+    use RegistersPhoneConversion;
     use SerializeMedia;
     use SerializeTranslations;
     use SoftDeletes;
@@ -59,6 +59,8 @@ class Location extends Model implements HasMedia
     protected $table = 'locations';
 
     protected $guarded = ['*', 'id'];
+
+    public const string HEADER_MEDIA_COLLECTION = 'header';
 
     protected array $translatable = ['name', 'tags'];
 
@@ -99,9 +101,10 @@ class Location extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('header')
+        $this->addMediaCollection(self::HEADER_MEDIA_COLLECTION)
             ->withResponsiveImages()
             ->registerMediaConversions(function (Media $media) {
+                $this->addPhoneConversion();
                 $this
                     ->addMediaConversion('opengraph')
                     ->width(1200)

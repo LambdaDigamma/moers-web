@@ -1,12 +1,12 @@
 <?php
 
-use App\Models\Media;
+use App\Festival\FestivalFeed;
 use App\Models\Page;
 use App\Models\PageBlock;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Modules\Festival\News\NewsSectionLayout;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 
@@ -18,64 +18,19 @@ beforeEach(function () {
     config([
         'app.url' => 'https://moers.app',
         'festival.news.sections' => [
-            ['id' => 'featured', 'feed' => 'moers-festival-featured', 'layout' => 'hero', 'order' => 'manual', 'limit' => 6, 'title' => null],
-            ['id' => 'recaps', 'feed' => 'moers-festival-recaps', 'layout' => 'videos', 'limit' => 12],
-            ['id' => 'latest', 'feed' => 'moers-festival-news', 'layout' => 'list', 'limit' => 2, 'title' => ['de' => 'Neuigkeiten', 'en' => 'News']],
+            ['id' => 'featured', 'feed' => FestivalFeed::Featured, 'layout' => NewsSectionLayout::Hero, 'manual_order' => true, 'limit' => 6, 'title' => null],
+            ['id' => 'recaps', 'feed' => FestivalFeed::Recaps, 'layout' => NewsSectionLayout::Videos, 'limit' => 12],
+            ['id' => 'latest', 'feed' => FestivalFeed::News, 'layout' => NewsSectionLayout::List, 'limit' => 2, 'title' => ['de' => 'Neuigkeiten', 'en' => 'News']],
             [
                 'id' => 'instagram',
-                'feed' => 'moers-festival-instagram',
-                'layout' => 'grid',
+                'feed' => FestivalFeed::Instagram,
+                'layout' => NewsSectionLayout::Grid,
                 'limit' => 18,
                 'link' => ['title' => '@moersfestival', 'url' => 'https://www.instagram.com/moersfestival/'],
             ],
         ],
     ]);
 });
-
-function festivalNewsFeed(string $identifier, string $name = 'Feed'): Feed
-{
-    return Feed::query()->byIdentifier($identifier)->first()
-        ?? Feed::factory()->create(['identifier' => $identifier, 'name' => ['en' => $name, 'de' => $name]]);
-}
-
-function festivalNewsPost(Feed $feed, array $attributes = [], ?int $order = null): Post
-{
-    $post = Post::factory()->published()->create($attributes);
-    $feed->posts()->attach($post->id, ['order' => $order]);
-
-    return $post;
-}
-
-/**
- * Page blocks cannot take media through the media library here, as their collections need
- * Media Library Pro. Rows from the previous system exist, so one is written directly.
- */
-function festivalNewsBlockImage(PageBlock $block, string $fileName, int $order, array $caption = []): Media
-{
-    $media = (new Media)->forceFill([
-        'model_type' => $block->getMorphClass(),
-        'model_id' => $block->id,
-        'uuid' => (string) Str::uuid(),
-        'collection_name' => 'images',
-        'name' => $fileName,
-        'file_name' => $fileName,
-        'mime_type' => 'image/jpeg',
-        'disk' => 'media',
-        'conversions_disk' => 'media',
-        'size' => 100,
-        'manipulations' => [],
-        'custom_properties' => [],
-        'generated_conversions' => [],
-        'responsive_images' => [],
-        'order_column' => $order,
-        'caption' => $caption,
-    ]);
-    $media->save();
-
-    Storage::disk('media')->put($media->getPathRelativeToRoot(), 'image');
-
-    return $media;
-}
 
 function festivalNewsDocument(array $content): array
 {
@@ -88,7 +43,7 @@ function festivalNewsParagraph(string $text): array
 }
 
 test('the news feed matches the contract the ios app decodes', function () {
-    $post = festivalNewsPost(festivalNewsFeed('moers-festival-recaps', 'Daily recaps'), [
+    $post = festivalPost(festivalFeed('moers-festival-recaps', 'Daily recaps'), [
         'title' => ['en' => 'Day 1'],
         'summary' => ['en' => 'The first day in 30 seconds.'],
         'external_href' => ['en' => 'https://www.instagram.com/reel/abc/'],
@@ -107,7 +62,7 @@ test('the news feed matches the contract the ios app decodes', function () {
     $post->addMedia(UploadedFile::fake()->image('a.jpg', 1080, 1350))->toMediaCollection('header');
     $header = $post->refresh()->getFirstMedia('header');
 
-    getJson('https://moers.app/api/v1/festival/news/feed')
+    getJson('https://moers.app/api/v2/festival/news/feed')
         ->assertSuccessful()
         ->assertHeader('ETag')
         ->assertExactJson([
@@ -116,18 +71,18 @@ test('the news feed matches the contract the ios app decodes', function () {
                     'id' => 'recaps',
                     'layout' => 'videos',
                     'title' => 'Daily recaps',
-                    'link' => null,
                     'items' => [[
                         'id' => $post->id,
                         'kind' => 'video',
                         'title' => 'Day 1',
                         'summary' => 'The first day in 30 seconds.',
-                        'published_at' => '2026-11-29T09:00:13+00:00',
+                        'published_at' => '2026-11-29T09:00:13Z',
                         'image' => [
                             'url' => $header->getFullUrl('phone'),
                             'width' => 1080,
                             'height' => 1350,
                             'alt' => null,
+                            'credits' => null,
                         ],
                         'video' => [
                             'url' => 'https://example.com/a.m3u8',
@@ -146,21 +101,21 @@ test('the news feed matches the contract the ios app decodes', function () {
 });
 
 test('the news feed builds its sections from feeds in the configured order', function () {
-    $featured = festivalNewsFeed('moers-festival-featured', 'Featured');
-    $news = festivalNewsFeed('moers-festival-news', 'Neuigkeiten');
-    $instagram = festivalNewsFeed('moers-festival-instagram', 'Instagram');
-    festivalNewsFeed('moers-festival-recaps', 'Recaps');
+    $featured = festivalFeed('moers-festival-featured', 'Featured');
+    $news = festivalFeed('moers-festival-news', 'Neuigkeiten');
+    $instagram = festivalFeed('moers-festival-instagram', 'Instagram');
+    festivalFeed('moers-festival-recaps', 'Recaps');
 
-    $old = festivalNewsPost($news, ['title' => ['en' => 'Old'], 'published_at' => now()->subDays(3)]);
-    $newest = festivalNewsPost($news, ['title' => ['en' => 'Newest'], 'published_at' => now()->subHour()]);
-    $middle = festivalNewsPost($news, ['title' => ['en' => 'Middle'], 'published_at' => now()->subDay()]);
-    festivalNewsPost($news, ['title' => ['en' => 'Draft'], 'published_at' => null]);
+    $old = festivalPost($news, ['title' => ['en' => 'Old'], 'published_at' => now()->subDays(3)]);
+    $newest = festivalPost($news, ['title' => ['en' => 'Newest'], 'published_at' => now()->subHour()]);
+    $middle = festivalPost($news, ['title' => ['en' => 'Middle'], 'published_at' => now()->subDay()]);
+    festivalPost($news, ['title' => ['en' => 'Draft'], 'published_at' => null]);
 
-    $pinnedSecond = festivalNewsPost($featured, ['published_at' => now()], 2);
-    $pinnedFirst = festivalNewsPost($featured, ['published_at' => now()->subWeek()], 1);
-    $withoutPicture = festivalNewsPost($featured, ['published_at' => now()], 0);
+    $pinnedSecond = festivalPost($featured, ['published_at' => now()], 2);
+    $pinnedFirst = festivalPost($featured, ['published_at' => now()->subWeek()], 1);
+    $withoutPicture = festivalPost($featured, ['published_at' => now()], 0);
 
-    $picture = festivalNewsPost($instagram, [
+    $picture = festivalPost($instagram, [
         'title' => ['en' => 'A caption that was cut...'],
         'external_href' => ['en' => 'https://www.instagram.com/p/abc'],
         'extras' => ['guid' => 'x', 'type' => 'instagram'],
@@ -170,17 +125,15 @@ test('the news feed builds its sections from feeds in the configured order', fun
         $post->addMedia(UploadedFile::fake()->image('picture.jpg', 2000, 1500))->toMediaCollection('header');
     }
 
-    $response = getJson('https://moers.app/api/v1/festival/news/feed')->assertSuccessful();
+    $response = getJson('https://moers.app/api/v2/festival/news/feed')->assertSuccessful();
 
     expect($response->json('data.sections.*.id'))->toBe(['featured', 'latest', 'instagram'])
         ->and($response->json('data.sections.*.layout'))->toBe(['hero', 'list', 'grid'])
         ->and($response->json('data.sections.*.title'))->toBe([null, 'News', 'Instagram'])
         ->and($response->json('data.sections.0.items.*.id'))->toBe([$pinnedFirst->id, $pinnedSecond->id])
-        ->and($response->json('data.sections.0.items.*.id'))->not->toContain($withoutPicture->id)
         ->and($response->json('data.sections.1.items.*.id'))->toBe([$newest->id, $middle->id])
-        ->and($response->json('data.sections.1.items.*.id'))->not->toContain($old->id)
         ->and($response->json('data.sections.1.items.0.kind'))->toBe('article')
-        ->and($response->json('data.sections.1.items.0.image'))->toBeNull()
+        ->and($response->json('data.sections.1.items.0'))->not->toHaveKeys(['image', 'video'])
         ->and($response->json('data.sections.1.items.0.url'))->toBe("https://moers.app/news/{$newest->id}")
         ->and($response->json('data.sections.2.link'))->toBe(['title' => '@moersfestival', 'url' => 'https://www.instagram.com/moersfestival/'])
         ->and($response->json('data.sections.2.items.0'))->toMatchArray([
@@ -194,20 +147,87 @@ test('the news feed builds its sections from feeds in the configured order', fun
 });
 
 test('a post is shown once, in the first section that has it', function () {
-    $featured = festivalNewsFeed('moers-festival-featured');
-    $news = festivalNewsFeed('moers-festival-news');
+    $featured = festivalFeed('moers-festival-featured');
+    $news = festivalFeed('moers-festival-news');
 
-    $both = festivalNewsPost($news, ['published_at' => now()]);
+    $both = festivalPost($news, ['published_at' => now()]);
     $featured->posts()->attach($both->id, ['order' => 1]);
     $both->addMedia(UploadedFile::fake()->image('picture.jpg'))->toMediaCollection('header');
 
-    $older = festivalNewsPost($news, ['published_at' => now()->subDay()]);
-    $oldest = festivalNewsPost($news, ['published_at' => now()->subDays(2)]);
+    $older = festivalPost($news, ['published_at' => now()->subDay()]);
+    $oldest = festivalPost($news, ['published_at' => now()->subDays(2)]);
 
-    $response = getJson('/api/v1/festival/news/feed')->assertSuccessful();
+    $response = getJson('/api/v2/festival/news/feed')->assertSuccessful();
 
     expect($response->json('data.sections.0.items.*.id'))->toBe([$both->id])
         ->and($response->json('data.sections.1.items.*.id'))->toBe([$older->id, $oldest->id]);
+});
+
+test('a section is filled with posts it can show although newer posts cannot be shown', function () {
+    config(['festival.news.sections' => [
+        ['id' => 'recaps', 'feed' => FestivalFeed::Recaps, 'layout' => NewsSectionLayout::Videos, 'limit' => 2],
+        ['id' => 'featured', 'feed' => FestivalFeed::Featured, 'layout' => NewsSectionLayout::Hero, 'manual_order' => true, 'limit' => 2],
+    ]]);
+    $recaps = festivalFeed(FestivalFeed::Recaps->value);
+    $featured = festivalFeed(FestivalFeed::Featured->value);
+
+    $clip = fn (string $url, int $hoursAgo): Post => festivalPost($recaps, ['published_at' => now()->subHours($hoursAgo), 'extras' => ['video' => ['url' => $url]]]);
+    $clip('', 1);
+    $clip('', 2);
+    $second = $clip('https://example.com/b.m3u8', 3);
+    $clip('', 4);
+    $first = $clip('https://example.com/a.m3u8', 5);
+    $third = $clip('https://example.com/c.m3u8', 6);
+
+    $pinned = festivalPost($featured, ['published_at' => now()->subWeek()], 1);
+    $pinned->addMedia(UploadedFile::fake()->image('pinned.jpg'))->toMediaCollection('header');
+    $document = festivalPost($featured, ['published_at' => now()], 2);
+    $document->addMedia(UploadedFile::fake()->create('flyer.pdf', 10, 'application/pdf'))->toMediaCollection('header');
+    $unpinned = festivalPost($featured, ['published_at' => now()->subDay()]);
+    $unpinned->addMedia(UploadedFile::fake()->image('unpinned.jpg'))->toMediaCollection('header');
+
+    $response = getJson('/api/v2/festival/news/feed')->assertSuccessful();
+
+    expect($response->json('data.sections.0.items.*.id'))->toBe([$second->id, $first->id])
+        ->and($response->json('data.sections.0.items.*.id'))->not->toContain($third->id)
+        ->and($response->json('data.sections.1.items.*.id'))->toBe([$pinned->id, $unpinned->id]);
+});
+
+test('the shipped sections fill the news tab from the seeded feeds', function () {
+    config(['festival.news.sections' => (require config_path('festival.php'))['news']['sections']]);
+
+    $picture = function (Post $post): Post {
+        $post->addMedia(UploadedFile::fake()->image('picture.jpg'))->toMediaCollection('header');
+
+        return $post;
+    };
+
+    $highlight = $picture(festivalPost(festivalFeed(FestivalFeed::Featured->value), ['published_at' => now()], 1));
+    $recap = festivalPost(festivalFeed(FestivalFeed::Recaps->value), ['extras' => ['video' => ['url' => 'https://example.com/a.m3u8']]]);
+    $news = collect(range(1, 21))->map(fn (int $hours): Post => festivalPost(festivalFeed(FestivalFeed::News->value), ['published_at' => now()->subHours($hours)]));
+    $instagram = $picture(festivalPost(festivalFeed(FestivalFeed::Instagram->value), ['extras' => ['type' => 'instagram']]));
+
+    $response = getJson('/api/v2/festival/news/feed')->assertSuccessful();
+
+    expect($response->json('data.sections.*.id'))->toBe(['featured', 'recaps', 'latest', 'instagram'])
+        ->and($response->json('data.sections.*.layout'))->toBe(['hero', 'videos', 'list', 'grid'])
+        ->and($response->json('data.sections.*.title'))->toBe([null, 'Daily recaps', 'News', 'Instagram'])
+        ->and($response->json('data.sections.0.items.*.id'))->toBe([$highlight->id])
+        ->and($response->json('data.sections.1.items.*.id'))->toBe([$recap->id])
+        ->and($response->json('data.sections.2.items.*.id'))->toBe($news->take(20)->pluck('id')->all())
+        ->and($response->json('data.sections.3.items.*.id'))->toBe([$instagram->id])
+        ->and($response->json('data.sections.3.link.url'))->toBe('https://www.instagram.com/moersfestival/');
+});
+
+test('the news feed is cached per language', function () {
+    config(['festival.news.sections' => (require config_path('festival.php'))['news']['sections']]);
+    collect(range(1, 2))->each(fn (int $hours): Post => festivalPost(festivalFeed(FestivalFeed::News->value), ['published_at' => now()->subHours($hours)]));
+
+    $german = getJson('/api/v2/festival/news/feed', ['Accept-Language' => 'de'])->assertSuccessful();
+    $english = getJson('/api/v2/festival/news/feed', ['Accept-Language' => 'en'])->assertSuccessful();
+
+    expect($german->json('data.sections.*.title'))->toBe(['Neuigkeiten'])
+        ->and($english->json('data.sections.*.title'))->toBe(['News']);
 });
 
 test('the section feeds exist after migrating', function () {
@@ -216,13 +236,13 @@ test('the section feeds exist after migrating', function () {
 });
 
 test('the news feed is empty without posts', function () {
-    getJson('/api/v1/festival/news/feed')
+    getJson('/api/v2/festival/news/feed')
         ->assertSuccessful()
         ->assertExactJson(['data' => ['sections' => []]]);
 });
 
 test('a video in the media collection of a post is served with its stored size and duration', function () {
-    $post = festivalNewsPost(festivalNewsFeed('moers-festival-recaps'), ['title' => ['en' => 'Recap']]);
+    $post = festivalPost(festivalFeed('moers-festival-recaps'), ['title' => ['en' => 'Recap']]);
 
     $post->addMedia(UploadedFile::fake()->createWithContent('recap.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free"))
         ->withCustomProperties(['width' => 1080, 'height' => 1920, 'duration' => 34.5])
@@ -230,7 +250,7 @@ test('a video in the media collection of a post is served with its stored size a
     $post->addMedia(UploadedFile::fake()->image('poster.jpg', 1080, 1920))->toMediaCollection('video_poster');
     $post->refresh();
 
-    getJson('https://moers.app/api/v1/festival/news/feed')
+    getJson('https://moers.app/api/v2/festival/news/feed')
         ->assertSuccessful()
         ->assertJsonPath('data.sections.0.items.0.kind', 'video')
         ->assertJsonPath('data.sections.0.items.0.video', [
@@ -240,6 +260,18 @@ test('a video in the media collection of a post is served with its stored size a
             'height' => 1920,
             'duration' => 34.5,
         ]);
+});
+
+test('the url of a video file comes from the database without asking the storage', function () {
+    $post = festivalPost(festivalFeed('moers-festival-recaps'), ['title' => ['en' => 'Recap']]);
+
+    $video = $post->addMedia(UploadedFile::fake()->createWithContent('recap.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free"))
+        ->toMediaCollection('video');
+    Storage::disk('media')->delete($video->getPathRelativeToRoot());
+
+    getJson('https://moers.app/api/v2/festival/news/feed')
+        ->assertSuccessful()
+        ->assertJsonPath('data.sections.0.items.0.video.url', $video->storedFullUrl());
 });
 
 test('a post is served as typed blocks built from its page', function () {
@@ -278,9 +310,9 @@ test('a post is served as typed blocks built from its page', function () {
         'en' => ['text' => festivalNewsDocument([festivalNewsParagraph('Draft block.')])],
     ]]);
 
-    $post = Post::factory()->published()->create(['title' => ['en' => 'Festival Update'], 'page_id' => $page->id]);
+    $post = festivalPost(festivalFeed(FestivalFeed::News->value), ['title' => ['en' => 'Festival Update'], 'page_id' => $page->id]);
 
-    $response = getJson("https://moers.app/api/v1/festival/news/{$post->id}")
+    $response = getJson("https://moers.app/api/v2/festival/news/{$post->id}")
         ->assertSuccessful()
         ->assertHeader('ETag')
         ->assertJsonPath('data.item.id', $post->id)
@@ -300,7 +332,7 @@ test('a post is served as typed blocks built from its page', function () {
 
 test('the typed blocks of the post editor are served as blocks of their own', function () {
     $page = Page::factory()->published()->create(['slug' => ['en' => 'festival26/news/typed']]);
-    $post = Post::factory()->published()->create(['page_id' => $page->id]);
+    $post = festivalPost(festivalFeed(FestivalFeed::News->value), ['page_id' => $page->id]);
     $stage = $post->addMedia(UploadedFile::fake()->image('stage.jpg', 800, 600))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
     $crowd = $post->addMedia(UploadedFile::fake()->image('crowd.jpg', 800, 600))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
     $foreign = Post::factory()->create()->addMedia(UploadedFile::fake()->image('foreign.jpg'))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
@@ -324,7 +356,7 @@ test('the typed blocks of the post editor are served as blocks of their own', fu
         ])]],
     ]);
 
-    $response = getJson("https://moers.app/api/v1/festival/news/{$post->id}")->assertSuccessful();
+    $response = getJson("https://moers.app/api/v2/festival/news/{$post->id}")->assertSuccessful();
 
     expect($response->json('data.blocks.*.type'))->toBe(['text', 'image', 'gallery', 'text', 'quote', 'link', 'video'])
         ->and($response->json('data.blocks.6'))->toBe([
@@ -341,13 +373,55 @@ test('the typed blocks of the post editor are served as blocks of their own', fu
         ->and($response->json('data.blocks.5'))->toBe(['type' => 'link', 'title' => 'moers-festival.de', 'url' => 'https://www.moers-festival.de/programm']);
 });
 
+test('link marks in a text keep only targets the apps can open', function () {
+    $page = Page::factory()->published()->create(['slug' => ['en' => 'festival26/news/links']]);
+    $post = festivalPost(festivalFeed(FestivalFeed::News->value), ['page_id' => $page->id]);
+    $link = fn (string $text, string $href): array => ['type' => 'text', 'text' => $text, 'marks' => [['type' => 'bold'], ['type' => 'link', 'attrs' => ['href' => $href]]]];
+
+    PageBlock::factory()->published()->create([
+        'page_id' => $page->id,
+        'type' => 'tiptap-text',
+        'order' => 1,
+        'data' => ['en' => ['text' => festivalNewsDocument([
+            ['type' => 'paragraph', 'content' => [
+                $link('Program', 'https://www.moers-festival.de/programm'),
+                $link('Script', 'javascript:alert(1)'),
+                $link('Shouting', ' JavaScript:alert(1)'),
+                $link('Mail', 'mailto:info@moers-festival.de'),
+                $link('Phone', 'tel:+492841000'),
+                $link('Emergency', 'tel:112'),
+                $link('Spaced', ' https://www.moers-festival.de/tickets '),
+                $link('Relative', '/programm'),
+            ]],
+            ['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [
+                ['type' => 'paragraph', 'content' => [$link('Nested', 'data:text/html,<script>alert(1)</script>')]],
+            ]]]],
+        ])]],
+    ]);
+
+    $text = getJson("/api/v2/festival/news/{$post->id}")->assertSuccessful()->json('data.blocks.0.text');
+
+    expect($text['content'][0]['content'])->toBe([
+        $link('Program', 'https://www.moers-festival.de/programm'),
+        ['type' => 'text', 'text' => 'Script', 'marks' => [['type' => 'bold']]],
+        ['type' => 'text', 'text' => 'Shouting', 'marks' => [['type' => 'bold']]],
+        $link('Mail', 'mailto:info@moers-festival.de'),
+        $link('Phone', 'tel:+492841000'),
+        $link('Emergency', 'tel:112'),
+        $link('Spaced', 'https://www.moers-festival.de/tickets'),
+        ['type' => 'text', 'text' => 'Relative', 'marks' => [['type' => 'bold']]],
+    ])
+        ->and($text['content'][1]['content'][0]['content'][0]['content'][0])
+        ->toBe(['type' => 'text', 'text' => 'Nested', 'marks' => [['type' => 'bold']]]);
+});
+
 test('a post without a page yields its summary as one text block', function () {
-    $post = Post::factory()->published()->create([
+    $post = festivalPost(festivalFeed(FestivalFeed::Instagram->value), [
         'title' => ['en' => 'Caption'],
         'summary' => ['en' => "First line.\n\nSecond line."],
     ]);
 
-    getJson("/api/v1/festival/news/{$post->id}")
+    getJson("/api/v2/festival/news/{$post->id}")
         ->assertSuccessful()
         ->assertJsonPath('data.blocks', [[
             'type' => 'text',
@@ -355,68 +429,12 @@ test('a post without a page yields its summary as one text block', function () {
         ]]);
 });
 
-test('unpublished and unknown posts are not found', function () {
-    $post = Post::factory()->notPublished()->create();
+test('unpublished, unknown and non-festival posts are not found', function () {
+    $draft = Post::factory()->notPublished()->create();
+    festivalFeed(FestivalFeed::News->value)->posts()->attach($draft->id);
+    $city = festivalPost(festivalFeed('rheinische-post'));
 
-    getJson("/api/v1/festival/news/{$post->id}")->assertNotFound();
-    getJson('/api/v1/festival/news/999999')->assertNotFound();
-});
-
-test('the legacy news endpoints list the newest posts first', function () {
-    $feed = festivalNewsFeed('moers-festival-news');
-
-    $old = festivalNewsPost($feed, ['published_at' => now()->subDays(2)], 0);
-    $newest = festivalNewsPost($feed, ['published_at' => now()->subHour()], 2);
-    $middle = festivalNewsPost($feed, ['published_at' => now()->subDay()], 1);
-
-    $expected = [$newest->id, $middle->id, $old->id];
-
-    expect(getJson('/api/v1/festival/news')->assertSuccessful()->json('data.*.id'))->toBe($expected)
-        ->and(getJson('/api/v1/festival/feeds/moers-festival-news/posts')->assertSuccessful()->json('data.*.id'))->toBe($expected);
-});
-
-test('the endpoints of app versions in the stores keep the payload those versions decode', function () {
-    $feed = festivalNewsFeed('moers-festival-news');
-    $post = festivalNewsPost($feed, [
-        'title' => ['en' => 'Recap'],
-        'summary' => ['en' => 'Day one.'],
-        'extras' => ['type' => 'instagram', 'video' => ['url' => 'https://example.com/a.m3u8', 'width' => 1080, 'height' => 1920, 'duration' => 34.5]],
-    ], 1);
-
-    $post->addMedia(UploadedFile::fake()->image('header.jpg', 2000, 1500))->toMediaCollection('header');
-    $post->addMedia(UploadedFile::fake()->createWithContent('recap.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free"))->toMediaCollection('video');
-    $post->addMedia(UploadedFile::fake()->image('poster.jpg'))->toMediaCollection('video_poster');
-    $post->addMedia(UploadedFile::fake()->image('inline.png'))->toMediaCollection(Post::CONTENT_IMAGES_COLLECTION);
-
-    $payloads = [
-        getJson('/api/v1/festival/news')->assertSuccessful()->json('data.0'),
-        getJson("/api/v1/festival/feeds/{$feed->id}/posts")->assertSuccessful()->json('data.0'),
-        getJson("/api/v1/festival/posts/{$post->id}")->assertSuccessful()->json('data'),
-        getJson("/api/v1/feeds/{$feed->id}/posts")->assertSuccessful()->json('data.0'),
-        getJson("/api/v1/posts/{$post->id}")->assertSuccessful()->json('data'),
-    ];
-
-    foreach ($payloads as $payload) {
-        expect($payload['id'])->toBe($post->id)
-            ->and($payload['title'])->toBe('Recap')
-            ->and($payload['summary'])->toBe('Day one.')
-            ->and($payload['extras']['type'])->toBe('instagram')
-            ->and(array_keys($payload['media_collections']))->toBe(['header'])
-            ->and($payload['media_collections']['header'][0])->toMatchArray([
-                'collection_name' => 'header',
-                'mime_type' => 'image/jpeg',
-                'file_name' => 'header.jpg',
-            ])
-            ->and($payload['media_collections']['header'][0]['full_url'])->toEndWith('/header.jpg')
-            ->and(collect($payload['media'] ?? [])->pluck('mime_type')->unique()->values()->all())->toBe(['image/jpeg']);
-    }
-});
-
-test('posts of the featured and recaps feeds are festival news for app versions in the stores', function () {
-    $recap = festivalNewsPost(festivalNewsFeed('moers-festival-recaps'), ['published_at' => now()]);
-    $highlight = festivalNewsPost(festivalNewsFeed('moers-festival-featured'), ['published_at' => now()->subDay()]);
-    $city = festivalNewsPost(festivalNewsFeed('rheinische-post'));
-
-    expect(getJson('/api/v1/festival/news')->assertSuccessful()->json('data.*.id'))->toBe([$recap->id, $highlight->id])
-        ->not->toContain($city->id);
+    getJson("/api/v2/festival/news/{$draft->id}")->assertNotFound();
+    getJson("/api/v2/festival/news/{$city->id}")->assertNotFound();
+    getJson('/api/v2/festival/news/999999')->assertNotFound();
 });
