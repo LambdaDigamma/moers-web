@@ -5,6 +5,7 @@ namespace Modules\Content\Screens;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Modules\Content\Blueprints\BlueprintRegistry;
+use Modules\Content\Collections\Collections;
 use Modules\Content\Entries\EntryRepository;
 use Modules\Content\Exceptions\StaleEntry;
 use Modules\Content\Globals\GlobalSets;
@@ -33,11 +34,6 @@ final readonly class FixedScreens
     public function handles(): array
     {
         return array_keys(config('screens', []));
-    }
-
-    public function exists(string $screen): bool
-    {
-        return is_string(config('screens.'.$screen));
     }
 
     /**
@@ -94,27 +90,32 @@ final readonly class FixedScreens
     public function page(Organisation $organisation, string $screen, string $site): ?Entry
     {
         $id = $this->assignedId($organisation, $screen);
-        $origin = $id === null ? null : $this->entries->findById($organisation, $id);
-
-        if ($origin === null || $origin->isLocalization()) {
-            return null;
-        }
-
-        $origin->setRelation('organisation', $organisation);
-        $page = $this->entries->forSite($origin, $site, publishedOnly: true);
+        $origin = $id === null ? null : $this->entries->findOrigin($organisation, Collections::PAGES, $id);
+        $page = $origin === null ? null : $this->entries->forSite($origin, $site, publishedOnly: true);
         $page?->setRelation('organisation', $organisation);
 
         return $page;
     }
 
     /**
+     * The version of the screen's assignment, which assign() expects back from an editor.
+     */
+    public function version(Organisation $organisation, string $screen): int
+    {
+        $set = $this->location($screen)['set'];
+
+        return $this->globals->version($organisation, $set, $this->sets->get($set)->originSite());
+    }
+
+    /**
      * Assigns a page to the screen, or clears it with null. The page is checked like any value
-     * of the field: it must be an entry of the organisation in the field's collections.
+     * of the field: it must be an entry of the organisation in the field's collections. An editor
+     * passes the version() it saw; without one, the assignment replaces whatever is stored.
      *
      * @throws ValidationException
-     * @throws StaleEntry
+     * @throws StaleEntry when the assignment changed since the expected version
      */
-    public function assign(Organisation $organisation, string $screen, ?string $entryId): void
+    public function assign(Organisation $organisation, string $screen, ?string $entryId, ?int $expectedVersion = null): void
     {
         ['set' => $set, 'field' => $field] = $this->location($screen);
         $site = $this->sets->get($set)->originSite();
@@ -127,7 +128,7 @@ final readonly class FixedScreens
         }
 
         try {
-            $this->globals->save($organisation, $set, $site, $values, $this->globals->version($organisation, $set, $site));
+            $this->globals->save($organisation, $set, $site, $values, $expectedVersion ?? $this->globals->version($organisation, $set, $site));
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(['page' => array_merge(...array_values($exception->errors()))]);
         }

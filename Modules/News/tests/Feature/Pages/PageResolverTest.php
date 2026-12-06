@@ -234,6 +234,22 @@ it('shows picked posts where they are placed and leaves them out of every feed s
         ->and(newsItemIds($blocks[2]))->toBe([$picked->id]);
 });
 
+it('lets a feed section show a picked post that its own row cannot draw', function () {
+    $organisation = Organisation::factory()->create();
+    $feed = Feed::factory()->for($organisation)->create();
+    $withoutPicture = festivalPost($feed, ['published_at' => now()->subHour()]);
+    $withPicture = newsPicture(festivalPost($feed, ['published_at' => now()->subHours(2)]));
+
+    $blocks = app(PageResolver::class)->blocks(newsPage($organisation, [
+        newsPostsRow('pictures', [$withoutPicture, $withPicture], ['layout' => 'grid']),
+        newsFeedRow('latest', [$feed]),
+    ]));
+
+    expect(array_map(fn (SectionBlock $block): string => $block->id, $blocks))->toBe(['pictures', 'latest'])
+        ->and(newsItemIds($blocks[0]))->toBe([$withPicture->id])
+        ->and(newsItemIds($blocks[1]))->toBe([$withoutPicture->id]);
+});
+
 it('leaves out picked posts that are unpublished, of another organisation or not drawable, and rows left empty', function () {
     $organisation = Organisation::factory()->create();
     $feed = Feed::factory()->for($organisation)->create();

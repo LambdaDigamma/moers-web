@@ -25,6 +25,7 @@ interface FixedScreen {
     handle: string;
     label: string;
     pageId: string | null;
+    version: number;
 }
 
 interface PagesIndexProps {
@@ -55,10 +56,10 @@ export default function PagesIndex({ pages, screens, can }: PagesIndexProps) {
     const { organisationAccess: access, errors } = page.props;
     const organisation = access.organisation.slug;
 
-    const assign = (screen: string, pageId: string) => {
+    const assign = (screen: FixedScreen, pageId: string) => {
         router.put(
             route('organisations.pages.screens.update', { organisation }),
-            { screen, page: pageId === NONE ? null : pageId },
+            { screen: screen.handle, page: pageId === NONE ? null : pageId, version: screen.version },
             { preserveScroll: true },
         );
     };
@@ -97,7 +98,7 @@ export default function PagesIndex({ pages, screens, can }: PagesIndexProps) {
                                 <Label htmlFor={`screen-${screen.handle}`}>{screen.label}</Label>
                                 <Select
                                     value={screen.pageId ?? NONE}
-                                    onValueChange={(value) => assign(screen.handle, value)}
+                                    onValueChange={(value) => assign(screen, value)}
                                     disabled={!can.assignScreens}
                                 >
                                     <SelectTrigger

@@ -121,13 +121,25 @@ final readonly class EntryRepository
         });
     }
 
-    public function findById(Organisation $organisation, string $id): ?Entry
+    /**
+     * The organisation's origin entry in the collection, with its organisation set. Null for an
+     * unknown id, a localization or an entry of another collection.
+     */
+    public function findOrigin(Organisation $organisation, string $collection, string $id): ?Entry
     {
         if (! Str::isUuid($id)) {
             return null;
         }
 
-        return Entry::query()->ownedBy($organisation)->whereKey($id)->first();
+        $origin = Entry::query()
+            ->ownedBy($organisation)
+            ->where('collection', $collection)
+            ->whereNull('origin_id')
+            ->whereKey($id)
+            ->first();
+        $origin?->setRelation('organisation', $organisation);
+
+        return $origin;
     }
 
     /**
@@ -183,13 +195,13 @@ final readonly class EntryRepository
     }
 
     /**
-     * The organisation's origin entries with the ids, each in the site as forSite() finds it, in
-     * two queries. Ids without such an entry are left out.
+     * The organisation's origin entries in the collection with the ids, each in the site as
+     * forSite() finds it, in two queries. Ids without such an entry are left out.
      *
      * @param  list<string>  $ids
      * @return array<string, array{origin: Entry, entry: Entry}> by origin id
      */
-    public function manyForSite(Organisation $organisation, array $ids, string $site, bool $publishedOnly = false): array
+    public function manyForSite(Organisation $organisation, string $collection, array $ids, string $site, bool $publishedOnly = false): array
     {
         $ids = array_values(array_unique(array_filter($ids, fn (string $id): bool => Str::isUuid($id))));
 
@@ -197,7 +209,7 @@ final readonly class EntryRepository
             return [];
         }
 
-        $origins = Entry::query()->ownedBy($organisation)->whereKey($ids)->whereNull('origin_id')->get();
+        $origins = Entry::query()->ownedBy($organisation)->where('collection', $collection)->whereKey($ids)->whereNull('origin_id')->get();
         $localizations = Entry::query()
             ->whereIn('origin_id', $origins->modelKeys())
             ->where('site', $site)

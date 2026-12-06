@@ -3,6 +3,7 @@
 namespace Modules\News\Pages;
 
 use Illuminate\Support\Collection;
+use Modules\Content\Collections\Collections;
 use Modules\Content\Entries\EntryRepository;
 use Modules\Content\Fields\FieldPipeline;
 use Modules\Content\Models\Entry;
@@ -22,8 +23,9 @@ use Modules\News\Pages\Blocks\TextBlock;
  *
  * - picked posts (`posts` rows, banner links to posts) show where they are placed, if they are
  *   published, in a feed of the page's organisation and drawable in the row's layout;
- * - a feed section is filled like a news tab section, leaving out every post picked anywhere on
- *   the page and every post an earlier section shows;
+ * - a feed section is filled like a news tab section, leaving out every picked post the page
+ *   shows and every post an earlier section shows; a picked post its row cannot draw may still
+ *   appear in a feed section;
  * - disabled rows, rows that end up empty and rows of unknown sets are left out.
  *
  * Titles in the page's own words come from the page's site; a feed section without a title
@@ -48,34 +50,33 @@ final readonly class PageResolver
     {
         $organisation = $page->organisation;
         $rows = $this->rows($page);
-        $pickedIds = $this->pickedPostIds($rows);
-        $picked = $this->posts($organisation, $pickedIds);
-        $feeds = $this->feeds($organisation, $rows);
+        $picked = $this->posts($organisation, array_values(array_unique(array_merge([], ...array_map($this->pickedIds(...), $rows)))));
         $linkedPages = $this->linkedPages($page, $rows);
-        $shownPostIds = [];
         $blocks = [];
 
-        foreach ($rows as $row) {
-            $block = match ($row['type']) {
-                'feed_section' => $this->feedSection($row, $feeds, [...$pickedIds, ...$shownPostIds]),
+        foreach ($rows as $index => $row) {
+            $blocks[$index] = match ($row['type']) {
                 'posts' => $this->pickedPosts($row, $picked),
                 'text' => $this->text($row),
                 'banner' => $this->banner($row, $picked, $linkedPages),
                 default => null,
             };
+        }
 
-            if ($block === null) {
+        $shownPostIds = $this->shownPostIds($blocks);
+        $feeds = $this->feeds($organisation, $rows);
+
+        foreach ($rows as $index => $row) {
+            if ($row['type'] !== 'feed_section') {
                 continue;
             }
 
-            if ($row['type'] === 'feed_section' && $block instanceof SectionBlock) {
-                $shownPostIds = [...$shownPostIds, ...$block->items->pluck('id')->all()];
-            }
-
-            $blocks[] = $block;
+            $section = $this->feedSection($row, $feeds, $shownPostIds);
+            $blocks[$index] = $section;
+            $shownPostIds = [...$shownPostIds, ...$this->shownPostIds([$section])];
         }
 
-        return $blocks;
+        return array_values(array_filter($blocks));
     }
 
     /**
@@ -108,24 +109,41 @@ final readonly class PageResolver
     }
 
     /**
-     * @param  list<array<string, mixed>>  $rows
+     * The posts a row picks: the posts of a `posts` row, or the post a banner links to.
+     *
+     * @param  array<string, mixed>  $row
      * @return list<int>
      */
-    private function pickedPostIds(array $rows): array
+    private function pickedIds(array $row): array
+    {
+        return match ($row['type']) {
+            'posts' => PostCatalog::numericIds(array_values(array_filter((array) ($row['posts'] ?? []), 'is_string'))),
+            'banner' => is_string($row['link'] ?? null) && preg_match(self::POST_LINK, $row['link'], $matches) === 1 ? [(int) $matches[1]] : [],
+            default => [],
+        };
+    }
+
+    /**
+     * The posts the blocks show, in a list or as a banner's target.
+     *
+     * @param  array<int, PageBlock|null>  $blocks
+     * @return list<int>
+     */
+    private function shownPostIds(array $blocks): array
     {
         $ids = [];
 
-        foreach ($rows as $row) {
-            if ($row['type'] === 'posts') {
-                $ids = [...$ids, ...PostCatalog::numericIds(array_values(array_filter((array) ($row['posts'] ?? []), 'is_string')))];
+        foreach ($blocks as $block) {
+            if ($block instanceof SectionBlock) {
+                $ids = [...$ids, ...$block->items->pluck('id')->all()];
             }
 
-            if ($row['type'] === 'banner' && is_string($row['link'] ?? null) && preg_match(self::POST_LINK, $row['link'], $matches) === 1) {
-                $ids[] = (int) $matches[1];
+            if ($block instanceof BannerBlock && $block->post !== null) {
+                $ids[] = $block->post->id;
             }
         }
 
-        return array_values(array_unique($ids));
+        return $ids;
     }
 
     /**
@@ -223,7 +241,7 @@ final readonly class PageResolver
             return null;
         }
 
-        $items = collect(PostCatalog::numericIds(array_values(array_filter((array) ($row['posts'] ?? []), 'is_string'))))
+        $items = collect($this->pickedIds($row))
             ->map(fn (int $id): ?Post => $picked->get($id))
             ->filter(fn (?Post $post): bool => $post !== null && $layout->shows($post))
             ->values();
@@ -264,12 +282,13 @@ final readonly class PageResolver
         }
 
         $link = is_string($row['link'] ?? null) ? $row['link'] : null;
+        $postId = $this->pickedIds($row)[0] ?? null;
         $post = null;
         $linkedPage = null;
         $url = null;
 
-        if ($link !== null && preg_match(self::POST_LINK, $link, $matches) === 1) {
-            $post = $picked->get((int) $matches[1]);
+        if ($postId !== null) {
+            $post = $picked->get($postId);
         } elseif ($link !== null && preg_match(self::ENTRY_LINK, $link, $matches) === 1) {
             $linkedPage = $linkedPages[$matches[1]] ?? null;
         } elseif ($link !== null) {
@@ -309,7 +328,7 @@ final readonly class PageResolver
                 'id' => $found['origin']->getKey(),
                 'title' => (string) ($found['entry']->data['title'] ?? $found['origin']->data['title'] ?? $found['origin']->slug ?? $found['origin']->getKey()),
             ],
-            $this->entries->manyForSite($page->organisation, $ids, $page->site, publishedOnly: true),
+            $this->entries->manyForSite($page->organisation, Collections::PAGES, $ids, $page->site, publishedOnly: true),
         );
     }
 

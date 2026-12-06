@@ -187,6 +187,19 @@ it('takes the published localizations offline with their origin', function () {
         ->and($offline->user)->toBe($user->id);
 });
 
+it('leaves the localizations offline when their origin is published again', function () {
+    $revisions = app(EntryRevisions::class);
+    $entry = revisionPage(published: true);
+    $english = app(EntryRepository::class)->localization($entry, 'en');
+
+    $entry = $revisions->unpublish($entry, $entry->version);
+    $entry = $revisions->publish($entry, $entry->version);
+
+    expect($entry->published)->toBeTrue()
+        ->and($english->refresh()->published)->toBeFalse()
+        ->and($revisions->history($english))->toHaveCount(1);
+});
+
 it('leaves the origin online when a localization goes offline', function () {
     $revisions = app(EntryRevisions::class);
     $entry = revisionPage(published: true);
