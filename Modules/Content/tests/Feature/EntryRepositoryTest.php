@@ -270,7 +270,8 @@ it('delivers no site of a page whose origin is offline', function () {
 
     expect($english->published)->toBeTrue()
         ->and($repository->forSite($origin->refresh(), 'en', publishedOnly: true))->toBeNull()
-        ->and($repository->forSite($origin, 'en')?->is($english))->toBeTrue();
+        ->and($repository->manyForSite($organisation, [$origin->id], 'en', publishedOnly: true))->toBe([])
+        ->and($repository->manyForSite($organisation, [$origin->id], 'en')[$origin->id]['entry']->is($english))->toBeTrue();
 });
 
 it('refuses to localize twice, into foreign sites or from a localization', function () {

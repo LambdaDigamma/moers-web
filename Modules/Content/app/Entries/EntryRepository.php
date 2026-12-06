@@ -206,17 +206,14 @@ final readonly class EntryRepository
         $found = [];
 
         foreach ($origins as $origin) {
+            if ($publishedOnly && ! $origin->published) {
+                continue;
+            }
+
             $localization = $site === $origin->site ? $origin : $localizations->get($origin->getKey());
 
-            $entry = match (true) {
-                $localization !== null && (! $publishedOnly || $localization->published) => $localization,
-                ! $publishedOnly || $origin->published => $origin,
-                default => null,
-            };
-
-            if ($entry !== null) {
-                $found[$origin->getKey()] = ['origin' => $origin, 'entry' => $entry];
-            }
+            $entry = $localization !== null && (! $publishedOnly || $localization->published) ? $localization : $origin;
+            $found[$origin->getKey()] = ['origin' => $origin, 'entry' => $entry];
         }
 
         return $found;
