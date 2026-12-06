@@ -33,6 +33,7 @@ OrganisationRoutes::forMembers(function () {
             Route::post('{page}/publish', 'publish')->name('publish');
             Route::post('{page}/unpublish', 'unpublish')->name('unpublish');
             Route::post('{page}/revisions', 'storeRevision')->name('revisions.store');
+            Route::get('{page}/revisions/{revision}', 'showRevision')->name('revisions.show');
             Route::post('{page}/revisions/{revision}/restore', 'restore')->name('restore');
             Route::post('{page}/discard', 'discard')->name('discard');
             Route::delete('{page}', 'destroy')->name('destroy');

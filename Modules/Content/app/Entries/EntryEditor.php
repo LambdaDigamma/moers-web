@@ -9,6 +9,7 @@ use Modules\Content\Data\EntrySiteData;
 use Modules\Content\Data\FieldMetaData;
 use Modules\Content\Fields\FieldPipeline;
 use Modules\Content\Models\Entry;
+use Modules\Content\Models\Revision;
 use Modules\Content\Revisions\EntryRevisions;
 use Modules\Content\Sites\Sites;
 
@@ -28,8 +29,27 @@ final readonly class EntryEditor
 
     public function data(Entry $entry, EntryAbilitiesData $abilities = new EntryAbilitiesData): EntryEditorData
     {
+        return $this->build($entry, $this->revisions->editable($entry), $abilities);
+    }
+
+    /**
+     * The entry as the revision stored it, for a read-only preview: nothing may be done with it.
+     */
+    public function revision(Entry $entry, Revision $revision): EntryEditorData
+    {
+        return $this->build($entry, [
+            'data' => $revision->attributes['data'],
+            'slug' => $revision->attributes['slug'],
+            'workingCopy' => false,
+        ], new EntryAbilitiesData);
+    }
+
+    /**
+     * @param  array{data: array<string, mixed>, slug: string|null, workingCopy: bool}  $editable
+     */
+    private function build(Entry $entry, array $editable, EntryAbilitiesData $abilities): EntryEditorData
+    {
         $blueprint = $this->entries->blueprint($entry);
-        $editable = $this->revisions->editable($entry);
         $context = $this->entries->context($entry->organisation, $entry->site);
         $chain = $this->entries->chain($entry);
         $isLocalization = $entry->isLocalization();
@@ -91,6 +111,7 @@ final readonly class EntryEditor
                 entryId: $member?->getKey(),
                 published: (bool) $member?->published,
                 isOrigin: $member !== null && ! $member->isLocalization(),
+                hasWorkingCopy: $member !== null && $this->revisions->workingCopy($member) !== null,
             );
         }
 

@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import { type ReactNode } from 'react';
 
 export interface FieldProps {
@@ -23,6 +24,31 @@ export interface FieldProps {
     disabled?: boolean;
     /** Shown in line after the label, such as whether a translation inherits the field. */
     labelAddon?: ReactNode;
+}
+
+/** The column span of each field width on the 12-column field grid, once the grid is wide enough. */
+const widthClasses: Record<number, string> = {
+    25: '@lg:col-span-3',
+    33: '@lg:col-span-4',
+    50: '@lg:col-span-6',
+    66: '@lg:col-span-8',
+    75: '@lg:col-span-9',
+    100: '@lg:col-span-12',
+};
+
+/**
+ * The cell of a field on the field grid: the full row in a narrow grid, its `width` in percent of
+ * the row from 32rem on. A toggle next to other fields sits on their input line.
+ */
+export function fieldCellClass(field: Modules.Content.Data.FieldData): string {
+    const width = field.width ?? 100;
+
+    return cn('col-span-12 min-w-0', widthClasses[width] ?? widthClasses[100], field.type === 'toggle' && width < 100 && '@lg:self-end @lg:pb-2');
+}
+
+/** A 12-column grid of fields that falls back to one column when it is narrow. */
+export function FieldGrid({ children, className }: { children: ReactNode; className?: string }) {
+    return <div className={cn('@container grid grid-cols-12 gap-x-4 gap-y-5', className)}>{children}</div>;
 }
 
 function stringValue(value: unknown): string {
@@ -192,7 +218,11 @@ export function Field(props: FieldProps) {
     );
 
     return (
-        <div className="grid gap-2">
+        <div
+            className="grid gap-2"
+            data-field-path={path}
+            data-field-error={errors[path] ? true : undefined}
+        >
             {(field.type !== 'toggle' || labelAddon) && (
                 <div className="flex flex-wrap items-center gap-2">
                     {field.type !== 'toggle' && <Label htmlFor={`field-${path}`}>{label}</Label>}
@@ -226,20 +256,24 @@ export function Fields({
     disabled?: boolean;
 }) {
     return (
-        <div className="grid gap-5">
+        <FieldGrid>
             {fields
                 .filter((field) => isFieldVisible(field, values))
                 .map((field) => (
-                    <Field
+                    <div
                         key={field.handle}
-                        field={field}
-                        value={values[field.handle]}
-                        onChange={(value) => onChange(field.handle, value)}
-                        path={pathPrefix === '' ? field.handle : `${pathPrefix}.${field.handle}`}
-                        meta={meta?.[field.handle]?.meta}
-                        disabled={disabled}
-                    />
+                        className={fieldCellClass(field)}
+                    >
+                        <Field
+                            field={field}
+                            value={values[field.handle]}
+                            onChange={(value) => onChange(field.handle, value)}
+                            path={pathPrefix === '' ? field.handle : `${pathPrefix}.${field.handle}`}
+                            meta={meta?.[field.handle]?.meta}
+                            disabled={disabled}
+                        />
+                    </div>
                 ))}
-        </div>
+        </FieldGrid>
     );
 }

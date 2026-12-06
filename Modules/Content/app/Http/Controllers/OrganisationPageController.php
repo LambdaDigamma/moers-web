@@ -185,11 +185,22 @@ class OrganisationPageController extends Controller
         return $this->guarded(fn () => $this->revisions->createRevision($entry, (int) $request->validated('version'), $request->validated('message'), $request->user()), 'Die Version wurde gesichert.');
     }
 
+    /**
+     * A revision of the page in the site, as the editor shows it, read-only.
+     */
+    public function showRevision(Request $request, Organisation $organisation, string $page, int $revision, EntryEditor $editor): JsonResponse
+    {
+        $entry = $this->page($organisation, $page, $request->query('site'));
+        Gate::authorize('view', $entry);
+
+        return new JsonResponse(['data' => $editor->revision($entry, $this->storedRevision($entry, $revision))]);
+    }
+
     public function restore(PageActionRequest $request, Organisation $organisation, string $page, int $revision): RedirectResponse
     {
         $entry = $this->page($organisation, $page, $request->validated('site'));
         Gate::authorize('publish', $entry);
-        $stored = Revision::query()->where('key', $this->revisions->key($entry))->where('action', '!=', RevisionAction::Working)->findOrFail($revision);
+        $stored = $this->storedRevision($entry, $revision);
 
         return $this->guarded(fn () => $this->revisions->restore($entry, $stored, (int) $request->validated('version'), $request->user()), 'Die Version wurde wiederhergestellt.');
     }
@@ -251,6 +262,14 @@ class OrganisationPageController extends Controller
         $site = $this->sites->has((string) $request->query('site')) ? $this->sites->get((string) $request->query('site')) : $this->sites->default();
 
         return new JsonResponse(['data' => $catalog->search($organisation, mb_substr($request->string('q')->toString(), 0, 100), $site)]);
+    }
+
+    /**
+     * A revision of the entry; the working copy is not one.
+     */
+    private function storedRevision(Entry $entry, int $id): Revision
+    {
+        return Revision::query()->where('key', $this->revisions->key($entry))->where('action', '!=', RevisionAction::Working)->findOrFail($id);
     }
 
     /**

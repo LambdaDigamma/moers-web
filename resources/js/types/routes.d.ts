@@ -696,6 +696,21 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
+    "organisations.pages.revisions.show": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "page",
+            "required": true
+        },
+        {
+            "name": "revision",
+            "required": true
+        }
+    ],
     "organisations.pages.restore": [
         {
             "name": "organisation",

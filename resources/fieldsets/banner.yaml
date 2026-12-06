@@ -12,6 +12,7 @@ fields:
     handle: title
     field:
       type: text
+      width: 50
       display: Titel
       required: true
       character_limit: 200
@@ -19,6 +20,7 @@ fields:
     handle: subtitle
     field:
       type: text
+      width: 50
       display: Untertitel
       character_limit: 300
   -
