@@ -10,8 +10,9 @@ use Modules\Content\Fields\FieldPipeline;
 /**
  * What a localization (of an entry or of a global set) stores: the localizable fields it
  * overrides. A field is overridden when its key is stored, whatever the value, so a
- * localization can also empty a field its origin fills (an empty list, '' or null). Leaving the
- * key out inherits the field again.
+ * localization can also empty a field its origin fills: an empty value ('', [] or null) is
+ * stored as null, which every fieldtype reads like a missing value. Leaving the key out
+ * inherits the field again.
  *
  * Fields shared by all sites cannot be overridden: sent along unchanged they are ignored,
  * changed they are an error.
@@ -50,8 +51,8 @@ final readonly class LocalizationOverrides
     }
 
     /**
-     * The data to store, in blueprint order: the processed overrides and the overrides that were
-     * sent empty (which processing leaves out).
+     * The data to store, in blueprint order: the processed overrides and, as null, the overrides
+     * that were sent empty (which processing leaves out).
      *
      * @param  array<string, mixed>  $processed  what the pipeline made of the merged values
      * @param  array<string, mixed>  $overrides
@@ -70,7 +71,7 @@ final readonly class LocalizationOverrides
             if (array_key_exists($handle, $processed)) {
                 $stored[$handle] = $processed[$handle];
             } elseif ($this->pipeline->fieldtype($field)->isEmpty($overrides[$handle]) && FieldConditions::visible($field, $merged)) {
-                $stored[$handle] = $overrides[$handle];
+                $stored[$handle] = null;
             }
         }
 

@@ -417,7 +417,10 @@ final readonly class EntryRepository
         return $slug !== null && $this->slugTaken($entry, $site, $slug) ? null : $slug;
     }
 
-    private function slugTaken(Entry $entry, string $site, string $slug): bool
+    /**
+     * Whether another entry of the collection in the site has the slug.
+     */
+    public function slugTaken(Entry $entry, string $site, string $slug): bool
     {
         return Entry::query()
             ->where('organisation_id', $entry->organisation_id)

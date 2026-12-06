@@ -23,6 +23,40 @@ use Illuminate\Validation\ValidationException;
 abstract class Fieldtype
 {
     /**
+     * German messages for the validation rules blueprints may use (BlueprintCompiler::RULES).
+     *
+     * @var array<string, string|array<string, string>>
+     */
+    private const array RULE_MESSAGES = [
+        'string' => 'Gib einen Text ein.',
+        'integer' => 'Gib eine ganze Zahl ein.',
+        'numeric' => 'Gib eine Zahl ein.',
+        'boolean' => 'Wähle an oder aus.',
+        'email' => 'Gib eine gültige E-Mail-Adresse ein.',
+        'alpha_dash' => 'Verwende nur Buchstaben, Ziffern, Binde- und Unterstriche.',
+        'lowercase' => 'Verwende nur Kleinbuchstaben.',
+        'in' => 'Wähle einen der erlaubten Werte.',
+        'min' => [
+            'string' => 'Verwende mindestens :min Zeichen.',
+            'numeric' => 'Gib eine Zahl ab :min ein.',
+            'array' => 'Wähle mindestens :min Einträge.',
+            'file' => 'Die Datei muss mindestens :min KB groß sein.',
+        ],
+        'max' => [
+            'string' => 'Verwende höchstens :max Zeichen.',
+            'numeric' => 'Gib eine Zahl bis :max ein.',
+            'array' => 'Wähle höchstens :max Einträge.',
+            'file' => 'Die Datei darf höchstens :max KB groß sein.',
+        ],
+        'between' => [
+            'string' => 'Verwende :min bis :max Zeichen.',
+            'numeric' => 'Gib eine Zahl von :min bis :max ein.',
+            'array' => 'Wähle :min bis :max Einträge.',
+            'file' => 'Die Datei muss :min bis :max KB groß sein.',
+        ],
+    ];
+
+    /**
      * The configuration keys this type accepts in a blueprint, besides the common ones.
      *
      * @return list<string>
@@ -123,7 +157,7 @@ abstract class Fieldtype
             return;
         }
 
-        $validator = Validator::make(['value' => $value], ['value' => $rules], [], ['value' => $field['display']]);
+        $validator = Validator::make(['value' => $value], ['value' => $rules], self::RULE_MESSAGES, ['value' => $field['display']]);
 
         if ($validator->fails()) {
             throw ValidationException::withMessages([$context->path => $validator->errors()->get('value')]);

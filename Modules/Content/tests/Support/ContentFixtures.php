@@ -61,8 +61,8 @@ final class ContentFixtures
 
     /**
      * Points the engine at tests/Fixtures: sites de and en, the collections `articles` (no
-     * revisions, shared fields) and `features` (revisions, a link, images), the global set
-     * `branding` (a logo) and the asset container `pages`.
+     * revisions, shared fields) and `features` (revisions, a link, images), the global sets
+     * `labels` and `branding` (a logo) and the asset container `pages`.
      */
     public static function useFixtureDefinitions(): void
     {

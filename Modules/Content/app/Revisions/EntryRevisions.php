@@ -120,7 +120,8 @@ final readonly class EntryRevisions
     /**
      * Takes the entry offline, with the working copy applied as it was saved. Nothing is
      * validated again, so an entry whose links point to something deleted since can still be
-     * taken offline.
+     * taken offline. If another entry has taken the working copy's slug meanwhile, the entry
+     * keeps its own.
      *
      * @throws StaleEntry
      */
@@ -202,13 +203,18 @@ final readonly class EntryRevisions
             $editable = $this->editable($entry);
             $attributes = $published
                 ? $this->entries->validated($entry, $this->values($entry, $editable['data'], $editable['slug']))
-                : ['data' => $editable['data'], 'slug' => $editable['slug']];
+                : ['data' => $editable['data'], 'slug' => $this->freeSlug($entry, $editable['slug'])];
             $entry = $this->entries->write($entry, $expectedVersion, [...$attributes, 'published' => $published]);
             $this->record($entry, $action, $entry->data, $entry->slug, $message, $user);
             $this->deleteWorkingCopy($entry);
 
             return $entry;
         });
+    }
+
+    private function freeSlug(Entry $entry, ?string $slug): ?string
+    {
+        return $slug !== null && $this->entries->slugTaken($entry, $entry->site, $slug) ? $entry->slug : $slug;
     }
 
     /**
