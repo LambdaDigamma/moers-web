@@ -4,11 +4,11 @@ namespace Modules\Festival\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Modules\News\NewsTab\NewsTabSection;
+use Modules\News\Pages\Blocks\SectionBlock;
 use OpenApi\Attributes as OA;
 
 /**
- * @mixin NewsTabSection
+ * @mixin SectionBlock
  */
 #[OA\Schema(
     schema: 'NewsSection',
@@ -44,7 +44,7 @@ class NewsSectionResource extends JsonResource
             'id' => $this->id,
             'layout' => $this->layout->value,
             'title' => $this->title,
-            'items' => NewsItemResource::collection($this->posts),
+            'items' => NewsItemResource::collection($this->items),
             'link' => $this->whenNotNull($this->link),
         ];
     }

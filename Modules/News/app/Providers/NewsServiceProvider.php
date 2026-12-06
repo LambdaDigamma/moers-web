@@ -5,7 +5,12 @@ namespace Modules\News\Providers;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Modules\Content\Fields\ResourceCatalogs;
+use Modules\Content\Fields\SetValidators;
 use Modules\News\Console\Commands\ImportExternalPostsCommand;
+use Modules\News\Pages\FeedCatalog;
+use Modules\News\Pages\FeedSectionRules;
+use Modules\News\Pages\PostCatalog;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -38,6 +43,15 @@ class NewsServiceProvider extends ServiceProvider
     {
         $this->app->register(EventServiceProvider::class);
         $this->app->register(RouteServiceProvider::class);
+
+        $this->callAfterResolving(ResourceCatalogs::class, function (ResourceCatalogs $catalogs): void {
+            $catalogs->register('feeds', new FeedCatalog);
+            $catalogs->register('posts', new PostCatalog);
+        });
+
+        $this->callAfterResolving(SetValidators::class, function (SetValidators $validators): void {
+            $validators->register(FeedSectionRules::SET, (new FeedSectionRules)(...));
+        });
     }
 
     /**

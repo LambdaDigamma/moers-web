@@ -1,0 +1,336 @@
+<?php
+
+namespace Modules\News\Pages;
+
+use Illuminate\Support\Collection;
+use Modules\Content\Entries\EntryRepository;
+use Modules\Content\Fields\FieldPipeline;
+use Modules\Content\Models\Entry;
+use Modules\Management\Models\Organisation;
+use Modules\News\Models\Feed;
+use Modules\News\Models\Post;
+use Modules\News\NewsTab\FeedSelection;
+use Modules\News\NewsTab\NewsSectionLayout;
+use Modules\News\NewsTab\NewsTab;
+use Modules\News\Pages\Blocks\BannerBlock;
+use Modules\News\Pages\Blocks\PageBlock;
+use Modules\News\Pages\Blocks\SectionBlock;
+use Modules\News\Pages\Blocks\TextBlock;
+
+/**
+ * Turns the rows of a delivered page into the blocks the apps draw, in one pass:
+ *
+ * - picked posts (`posts` rows, banner links to posts) show where they are placed, if they are
+ *   published, in a feed of the page's organisation and drawable in the row's layout;
+ * - a feed section is filled like a news tab section, leaving out every post picked anywhere on
+ *   the page and every post an earlier section shows;
+ * - disabled rows, rows that end up empty and rows of unknown sets are left out.
+ *
+ * Titles in the page's own words come from the page's site; a feed section without a title
+ * shows the name of its first feed in the app's language, as the news tab did.
+ */
+final readonly class PageResolver
+{
+    private const string POST_LINK = '/^post::([1-9][0-9]{0,17})$/D';
+
+    private const string ENTRY_LINK = '/^entry::([A-Za-z0-9_-]{1,100})$/D';
+
+    public function __construct(
+        private EntryRepository $entries,
+        private FieldPipeline $pipeline,
+        private NewsTab $newsTab,
+    ) {}
+
+    /**
+     * @return list<PageBlock>
+     */
+    public function blocks(Entry $page): array
+    {
+        $organisation = $page->organisation;
+        $rows = $this->rows($page);
+        $pickedIds = $this->pickedPostIds($rows);
+        $picked = $this->posts($organisation, $pickedIds);
+        $feeds = $this->feeds($organisation, $rows);
+        $shownPostIds = [];
+        $blocks = [];
+
+        foreach ($rows as $row) {
+            $block = match ($row['type']) {
+                'feed_section' => $this->feedSection($row, $feeds, [...$pickedIds, ...$shownPostIds]),
+                'posts' => $this->pickedPosts($row, $picked),
+                'text' => $this->text($row),
+                'banner' => $this->banner($row, $page, $picked),
+                default => null,
+            };
+
+            if ($block === null) {
+                continue;
+            }
+
+            if ($row['type'] === 'feed_section' && $block instanceof SectionBlock) {
+                $shownPostIds = [...$shownPostIds, ...$block->items->pluck('id')->all()];
+            }
+
+            $blocks[] = $block;
+        }
+
+        return $blocks;
+    }
+
+    /**
+     * The page's blocks of posts, for screens that only draw sections such as the old news feed.
+     *
+     * @return Collection<int, SectionBlock>
+     */
+    public function sections(Entry $page): Collection
+    {
+        return collect($this->blocks($page))->filter(fn (PageBlock $block): bool => $block instanceof SectionBlock)->values();
+    }
+
+    /**
+     * The enabled rows of the page's `blocks`, as delivered.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function rows(Entry $page): array
+    {
+        $blueprint = $this->entries->blueprint($page);
+
+        if (! $blueprint->has('blocks')) {
+            return [];
+        }
+
+        $context = $this->entries->context($page->organisation, $page->site);
+        $delivered = $this->pipeline->deliver($this->entries->values($page), $blueprint->fields, $context);
+
+        return array_values(array_filter($delivered['blocks'] ?? [], 'is_array'));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<int>
+     */
+    private function pickedPostIds(array $rows): array
+    {
+        $ids = [];
+
+        foreach ($rows as $row) {
+            if ($row['type'] === 'posts') {
+                $ids = [...$ids, ...PostCatalog::numericIds(array_values(array_filter((array) ($row['posts'] ?? []), 'is_string')))];
+            }
+
+            if ($row['type'] === 'banner' && is_string($row['link'] ?? null) && preg_match(self::POST_LINK, $row['link'], $matches) === 1) {
+                $ids[] = (int) $matches[1];
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * The picked posts that may be shown: published and in a feed of the organisation.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, Post>
+     */
+    private function posts(Organisation $organisation, array $ids): Collection
+    {
+        if ($ids === []) {
+            return collect();
+        }
+
+        return Post::query()->inFeedsOf($organisation)->whereKey($ids)->with('media')->get()->keyBy('id');
+    }
+
+    /**
+     * The organisation's feeds that the page's feed sections name.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return Collection<int, Feed>
+     */
+    private function feeds(Organisation $organisation, array $rows): Collection
+    {
+        $ids = [];
+
+        foreach ($rows as $row) {
+            if ($row['type'] === 'feed_section') {
+                $ids = [...$ids, ...$this->feedIds($row)];
+            }
+        }
+
+        if ($ids === []) {
+            return collect();
+        }
+
+        return Feed::query()->ownedBy($organisation)->whereKey(array_values(array_unique($ids)))->get()->keyBy('id');
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return list<int>
+     */
+    private function feedIds(array $row): array
+    {
+        return PostCatalog::numericIds(array_values(array_filter((array) ($row['feeds'] ?? []), 'is_string')));
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @param  Collection<int, Feed>  $feeds
+     * @param  list<int>  $excludedPostIds
+     */
+    private function feedSection(array $row, Collection $feeds, array $excludedPostIds): ?SectionBlock
+    {
+        $sectionFeeds = collect($this->feedIds($row))->map(fn (int $id): ?Feed => $feeds->get($id))->filter()->values();
+        $layout = NewsSectionLayout::tryFrom((string) ($row['layout'] ?? ''));
+
+        if ($sectionFeeds->isEmpty() || $layout === null) {
+            return null;
+        }
+
+        $posts = $this->newsTab->posts(new FeedSelection(
+            feedIds: $sectionFeeds->map(fn (Feed $feed): int => $feed->id)->all(),
+            layout: $layout,
+            limit: (int) ($row['limit'] ?? 0),
+            manualOrder: ($row['manual_order'] ?? false) === true,
+        ), $excludedPostIds);
+
+        if ($posts->isEmpty()) {
+            return null;
+        }
+
+        $link = isset($row['link_title'], $row['link_url']) ? ['title' => (string) $row['link_title'], 'url' => (string) $row['link_url']] : null;
+
+        return new SectionBlock(
+            id: $row['id'],
+            layout: $layout,
+            title: $this->title($row, $sectionFeeds->first()),
+            items: $posts,
+            link: $link,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @param  Collection<int, Post>  $picked
+     */
+    private function pickedPosts(array $row, Collection $picked): ?SectionBlock
+    {
+        $layout = NewsSectionLayout::tryFrom((string) ($row['layout'] ?? ''));
+
+        if ($layout === null) {
+            return null;
+        }
+
+        $items = collect(PostCatalog::numericIds(array_values(array_filter((array) ($row['posts'] ?? []), 'is_string'))))
+            ->map(fn (int $id): ?Post => $picked->get($id))
+            ->filter(fn (?Post $post): bool => $post !== null && $layout->shows($post))
+            ->values();
+
+        if ($items->isEmpty()) {
+            return null;
+        }
+
+        return new SectionBlock(id: $row['id'], layout: $layout, title: $this->title($row), items: $items);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private function text(array $row): ?TextBlock
+    {
+        $text = $row['body'] ?? null;
+
+        if (! is_array($text) || $text === []) {
+            return null;
+        }
+
+        return new TextBlock(id: $row['id'], heading: $this->string($row['heading'] ?? null), text: $text);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @param  Collection<int, Post>  $picked
+     */
+    private function banner(array $row, Entry $page, Collection $picked): ?BannerBlock
+    {
+        $image = $row['image'] ?? null;
+        $title = $this->string($row['title'] ?? null);
+
+        if (! is_array($image) || $title === null) {
+            return null;
+        }
+
+        $link = is_string($row['link'] ?? null) ? $row['link'] : null;
+        $post = null;
+        $linkedPage = null;
+        $url = null;
+
+        if ($link !== null && preg_match(self::POST_LINK, $link, $matches) === 1) {
+            $post = $picked->get((int) $matches[1]);
+        } elseif ($link !== null && preg_match(self::ENTRY_LINK, $link, $matches) === 1) {
+            $linkedPage = $this->linkedPage($page, $matches[1]);
+        } elseif ($link !== null) {
+            $url = $link;
+        }
+
+        return new BannerBlock(
+            id: $row['id'],
+            image: $image,
+            title: $title,
+            subtitle: $this->string($row['subtitle'] ?? null),
+            url: $url,
+            post: $post,
+            page: $linkedPage,
+        );
+    }
+
+    /**
+     * The linked page in the site of the page that links to it, if it is published.
+     *
+     * @return array{id: string, title: string}|null
+     */
+    private function linkedPage(Entry $page, string $id): ?array
+    {
+        $origin = $this->entries->findById($page->organisation, $id);
+
+        if ($origin === null || $origin->isLocalization()) {
+            return null;
+        }
+
+        $linked = $this->entries->forSite($origin, $page->site, publishedOnly: true);
+
+        if ($linked === null) {
+            return null;
+        }
+
+        return ['id' => $origin->getKey(), 'title' => (string) ($this->entries->values($linked)['title'] ?? $origin->slug ?? $id)];
+    }
+
+    /**
+     * The row's title unless it hides it; without one, the name of the first feed, if given.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function title(array $row, ?Feed $firstFeed = null): ?string
+    {
+        if (($row['show_title'] ?? true) === false) {
+            return null;
+        }
+
+        $title = $this->string($row['title'] ?? null);
+
+        if ($title !== null) {
+            return $title;
+        }
+
+        $name = $firstFeed?->name;
+
+        return is_string($name) && $name !== '' ? $name : null;
+    }
+
+    private function string(mixed $value): ?string
+    {
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+}
