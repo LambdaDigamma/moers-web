@@ -2,6 +2,8 @@
 
 namespace Modules\Content\Blueprints;
 
+use Modules\Content\Fields\Fieldtype;
+
 /**
  * A compiled blueprint. `fields` holds every top-level field by handle; `tabs` keeps the layout
  * (tabs → sections → field handles) for the editor.

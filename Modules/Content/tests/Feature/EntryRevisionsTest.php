@@ -253,3 +253,17 @@ it('reads revisions and working copies written by the factory', function () {
     expect($revisions->history($entry)->sole()->attributes['data'])->toBe(['title' => 'Alt'])
         ->and($revisions->editable($entry))->toMatchArray(['data' => ['title' => 'In Arbeit'], 'workingCopy' => true]);
 });
+
+it('keeps its own slug when going offline if another entry took the working copy slug', function () {
+    $revisions = app(EntryRevisions::class);
+    $entry = revisionPage(published: true);
+    $entry = $revisions->save($entry, revisionPageValues('Neu', 'neu'), $entry->version);
+    app(EntryRepository::class)->create($entry->organisation, 'pages', revisionPageValues('Andere', 'neu'));
+
+    $entry = $revisions->unpublish($entry, $entry->version);
+
+    expect($entry)
+        ->published->toBeFalse()
+        ->slug->toBe('programm')
+        ->data->toBe(['title' => 'Neu']);
+});

@@ -1,0 +1,11 @@
+title: Labels
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: tagline
+            field:
+              type: text
+              localizable: true

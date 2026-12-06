@@ -60,7 +60,7 @@ final class ContentFixtures
 
     /**
      * Points the engine at tests/Fixtures: sites de and en, the collections `articles` (no
-     * revisions, shared fields) and `features` (revisions, a link).
+     * revisions, shared fields) and `features` (revisions, a link), the global set `labels`.
      */
     public static function useFixtureDefinitions(): void
     {

@@ -156,25 +156,34 @@ it('keeps fields that are not localizable read-only in a localization', function
     expect($repository->values($english->refresh()))->toMatchArray(['title' => 'Report', 'category' => 'events']);
 });
 
-it('lets a localization empty a field its origin fills and inherit it again', function () {
+it('lets a localization empty a field its origin fills and inherit it again', function (mixed $empty) {
     ContentFixtures::useFixtureDefinitions();
     $repository = app(EntryRepository::class);
+    $pipeline = app(FieldPipeline::class);
     $note = [['id' => 'n1', 'type' => 'note', 'enabled' => true, 'text' => 'Hallo']];
-    $origin = $repository->create(Organisation::factory()->create(), 'articles', ['title' => 'Bericht', 'summary' => 'Kurz', 'blocks' => $note, 'slug' => 'bericht']);
+    $origin = $repository->create(Organisation::factory()->create(), 'articles', ['title' => 'Bericht', 'summary' => 'Kurz', 'link' => 'https://moers.de', 'blocks' => $note, 'slug' => 'bericht']);
 
-    $english = $repository->localize($origin, 'en', ['title' => 'Report', 'summary' => '', 'blocks' => [], 'link' => null]);
+    $english = $repository->localize($origin, 'en', ['title' => 'Report', 'summary' => $empty, 'blocks' => $empty, 'link' => $empty]);
+    $values = $repository->values($english);
+    $fields = $repository->blueprint($english)->fields;
+    $context = ContentFixtures::context($origin->organisation, 'en');
 
-    expect($english->data)->toBe(['title' => 'Report', 'summary' => '', 'link' => null, 'blocks' => []])
-        ->and($repository->values($english))->toMatchArray(['title' => 'Report', 'summary' => '', 'blocks' => []])
+    expect($english->data)->toBe(['title' => 'Report', 'summary' => null, 'link' => null, 'blocks' => null])
+        ->and($values)->toMatchArray(['title' => 'Report', 'summary' => null, 'link' => null, 'blocks' => null])
         ->and(app(EntryInheritance::class)->overridden($english->data, $repository->blueprint($english), true))->toBe(['blocks', 'link', 'summary', 'title'])
-        ->and(app(FieldPipeline::class)->deliver($repository->values($english), $repository->blueprint($english)->fields, ContentFixtures::context($origin->organisation, 'en')))
-        ->not->toHaveKeys(['summary', 'blocks']);
+        ->and($pipeline->prepare($values, $fields, $context))->toMatchArray(['summary' => null, 'link' => null, 'blocks' => []])
+        ->and($pipeline->metadata($values, $fields, $context)['blocks']['meta'])->toBeArray()
+        ->and($pipeline->deliver($values, $fields, $context))->not->toHaveKeys(['summary', 'link', 'blocks']);
 
     $english = $repository->save($english, ['title' => 'Report'], $english->version);
 
     expect($english->data)->toBe(['title' => 'Report'])
-        ->and($repository->values($english))->toMatchArray(['summary' => 'Kurz', 'blocks' => $note]);
-});
+        ->and($repository->values($english))->toMatchArray(['summary' => 'Kurz', 'link' => 'https://moers.de', 'blocks' => $note]);
+})->with([
+    'empty list' => [[]],
+    'empty string' => [''],
+    'null' => [null],
+]);
 
 it('does not let a localization empty a required field', function () {
     ContentFixtures::useFixtureDefinitions();

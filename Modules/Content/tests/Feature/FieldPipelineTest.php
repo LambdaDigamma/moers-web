@@ -86,6 +86,18 @@ it('rejects invalid scalar values with errors keyed by field', function (array $
     'a select value not offered' => [['type' => 'select', 'options' => ['list' => 'List']], 'grid'],
 ]);
 
+it('explains failed blueprint rules in German', function (array $field, mixed $value, string $message) {
+    expect(processContentFields([['handle' => 'value', 'field' => $field]], ['value' => $value])['errors'])
+        ->toBe(['value' => [$message]]);
+})->with([
+    'text max' => [['type' => 'text', 'validate' => ['max:3']], 'vier', 'Verwende höchstens 3 Zeichen.'],
+    'text between' => [['type' => 'text', 'validate' => ['between:2,3']], 'x', 'Verwende 2 bis 3 Zeichen.'],
+    'integer min' => [['type' => 'integer', 'validate' => ['min:3']], 1, 'Gib eine Zahl ab 3 ein.'],
+    'email' => [['type' => 'text', 'validate' => 'email'], 'nope', 'Gib eine gültige E-Mail-Adresse ein.'],
+    'in' => [['type' => 'text', 'validate' => ['in:a,b']], 'c', 'Wähle einen der erlaubten Werte.'],
+    'lowercase' => [['type' => 'text', 'validate' => 'lowercase'], 'ABC', 'Verwende nur Kleinbuchstaben.'],
+]);
+
 it('refuses undeclared keys and requires required fields', function () {
     $result = processContentFields([
         ['handle' => 'title', 'field' => ['type' => 'text', 'required' => true]],
