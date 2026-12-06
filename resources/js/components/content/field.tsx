@@ -21,6 +21,8 @@ export interface FieldProps {
     /** What the server added for the field (labels of picked items, rows, …), if it was loaded. */
     meta?: Record<string, unknown>;
     disabled?: boolean;
+    /** Shown in line after the label, such as whether a translation inherits the field. */
+    labelAddon?: ReactNode;
 }
 
 function stringValue(value: unknown): string {
@@ -181,7 +183,7 @@ function Control({ field, value, onChange, path, meta, disabled }: FieldProps): 
  */
 export function Field(props: FieldProps) {
     const { errors } = useContentEditor();
-    const { field, path } = props;
+    const { field, path, labelAddon } = props;
     const label = (
         <>
             {field.display}
@@ -191,7 +193,12 @@ export function Field(props: FieldProps) {
 
     return (
         <div className="grid gap-2">
-            {field.type !== 'toggle' && <Label htmlFor={`field-${path}`}>{label}</Label>}
+            {(field.type !== 'toggle' || labelAddon) && (
+                <div className="flex flex-wrap items-center gap-2">
+                    {field.type !== 'toggle' && <Label htmlFor={`field-${path}`}>{label}</Label>}
+                    {labelAddon}
+                </div>
+            )}
             {field.instructions && field.type !== 'replicator' && <p className="text-muted-foreground -mt-1 text-xs">{field.instructions}</p>}
             <Control {...props} />
             <InputError message={errors[path]} />

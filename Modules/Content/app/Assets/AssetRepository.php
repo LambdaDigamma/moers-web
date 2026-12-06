@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Content\Blueprints\BlueprintRegistry;
 use Modules\Content\Exceptions\AssetInUse;
+use Modules\Content\Exceptions\AssetStorageUnavailable;
 use Modules\Content\Fields\FieldContext;
 use Modules\Content\Fields\FieldPipeline;
 use Modules\Content\Fields\ResourceCatalogs;
@@ -21,6 +22,7 @@ use Modules\Content\Models\Asset;
 use Modules\Content\Sites\Sites;
 use Modules\Management\Models\Organisation;
 use RuntimeException;
+use Throwable;
 
 /**
  * The assets of an organisation. Files lie at `organisations/{organisation}/{container}/{path}`
@@ -31,6 +33,8 @@ use RuntimeException;
  * - The container's presets are made by a queued job, so uploads stay fast. Until a preset
  *   exists, delivery uses the original.
  * - Replacing keeps the path and gives the asset a new `version`, which every URL carries.
+ * - When the disk does not take the file, an upload leaves no row and a replacement changes
+ *   nothing; both throw AssetStorageUnavailable.
  * - Deleting is refused while content of the organisation refers to the asset.
  */
 final readonly class AssetRepository
@@ -65,6 +69,7 @@ final readonly class AssetRepository
      * @param  array<string, mixed>  $data  alt, credits and focus
      *
      * @throws ValidationException
+     * @throws AssetStorageUnavailable
      */
     public function upload(Organisation $organisation, string $container, UploadedFile $file, array $data = []): Asset
     {
@@ -75,8 +80,19 @@ final readonly class AssetRepository
         $source = $this->source($definition, $file->getRealPath(), $extension);
 
         try {
-            $asset = $this->createRow($organisation, $definition, $filename, $extension, $this->meta($source, $file->getMimeType(), $data));
-            $this->store($definition, $this->storagePath($asset), $source);
+            $asset = DB::transaction(function () use ($organisation, $definition, $filename, $extension, $source, $file, $data): Asset {
+                $asset = $this->createRow($organisation, $definition, $filename, $extension, $this->meta($source, $file->getMimeType(), $data));
+
+                try {
+                    $this->store($definition, $this->storagePath($asset), $source);
+                } catch (AssetStorageUnavailable $exception) {
+                    $this->discardPartialFile($definition, $this->storagePath($asset));
+
+                    throw $exception;
+                }
+
+                return $asset;
+            });
         } finally {
             $this->forget($source, $file->getRealPath());
         }
@@ -90,6 +106,7 @@ final readonly class AssetRepository
      * Puts a new file at the asset's path. The file must be of the same type.
      *
      * @throws ValidationException
+     * @throws AssetStorageUnavailable
      */
     public function replace(Asset $asset, UploadedFile $file): Asset
     {
@@ -452,18 +469,39 @@ final readonly class AssetRepository
         return $name;
     }
 
+    /**
+     * @throws AssetStorageUnavailable
+     */
     private function store(AssetContainer $container, string $path, string $file): void
     {
         $stream = fopen($file, 'r');
+        $failure = null;
 
         try {
-            if (Storage::disk($container->disk)->put($path, $stream) === false) {
-                throw new RuntimeException("Could not write {$path} to the disk {$container->disk}.");
-            }
+            $written = Storage::disk($container->disk)->put($path, $stream);
+        } catch (Throwable $exception) {
+            $written = false;
+            $failure = $exception;
         } finally {
             if (is_resource($stream)) {
                 fclose($stream);
             }
+        }
+
+        if ($written === false) {
+            throw AssetStorageUnavailable::writing($path, $container->disk, $failure);
+        }
+    }
+
+    /**
+     * Removes what a failed write may have left at a new asset's path. The row still holds the
+     * name here, so no other upload can have taken the path meanwhile.
+     */
+    private function discardPartialFile(AssetContainer $container, string $path): void
+    {
+        try {
+            Storage::disk($container->disk)->delete($path);
+        } catch (Throwable) {
         }
     }
 

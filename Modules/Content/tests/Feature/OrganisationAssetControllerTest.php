@@ -8,6 +8,7 @@ use Modules\Content\Assets\AssetRepository;
 use Modules\Content\Entries\EntryRepository;
 use Modules\Content\Models\Asset;
 use Modules\Content\Tests\Support\ContentFixtures;
+use Modules\Content\Tests\Support\FailingDisk;
 use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
 
@@ -105,6 +106,45 @@ it('describes and replaces an image', function () {
     ])->assertOk()->assertJson(['path' => $asset->path, 'width' => 300, 'alt' => 'Bühne']);
 
     expect($response->json('version'))->not->toBe($asset->version);
+});
+
+it('keeps nothing of an upload the storage does not take', function (bool $throws) {
+    [$user, $organisation] = assetMember(OrganisationRole::Author);
+    $working = Storage::disk('media');
+    FailingDisk::in('media', $throws);
+    actingAs($user);
+
+    postJson(route('organisations.assets.store', [$organisation, 'pages']), ['file' => UploadedFile::fake()->image('Festival Banner.png', 600, 400)])
+        ->assertServiceUnavailable()
+        ->assertExactJson([
+            'message' => 'Das Bild konnte gerade nicht gespeichert werden. Versuche es in ein paar Minuten noch einmal.',
+            'code' => 'asset_storage_unavailable',
+        ]);
+
+    expect(Asset::query()->exists())->toBeFalse();
+
+    Storage::set('media', $working);
+
+    postJson(route('organisations.assets.store', [$organisation, 'pages']), ['file' => UploadedFile::fake()->image('Festival Banner.png', 600, 400)])
+        ->assertCreated()
+        ->assertJsonPath('path', 'festival-banner.png');
+})->with(['a disk that returns false' => false, 'a disk that throws' => true]);
+
+it('leaves an image as it was when the storage does not take its replacement', function () {
+    [$user, $organisation] = assetMember(OrganisationRole::Editor);
+    $asset = storedAsset($organisation);
+    $original = Storage::disk('media')->get(app(AssetRepository::class)->storagePath($asset));
+    FailingDisk::in('media', throws: true);
+    actingAs($user);
+
+    postJson(route('organisations.assets.replace', [$organisation, 'pages', $asset->id]), ['file' => UploadedFile::fake()->image('neu.jpg', 300, 300)])
+        ->assertServiceUnavailable()
+        ->assertJsonPath('code', 'asset_storage_unavailable');
+
+    $unchanged = $asset->fresh();
+    expect($unchanged->version)->toBe($asset->version)
+        ->and($unchanged->meta['width'])->toBe(600)
+        ->and(Storage::disk('media')->get(app(AssetRepository::class)->storagePath($asset)))->toBe($original);
 });
 
 it('deletes an unused image and refuses a used one', function () {

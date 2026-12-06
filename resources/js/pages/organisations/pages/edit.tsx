@@ -1,4 +1,3 @@
-import { AutoDateTime } from '@/components/auto-time';
 import { ContentEditorContext, isFieldVisible, type PickerItem } from '@/components/content/editor-context';
 import { Field } from '@/components/content/field';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -19,6 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { formatDate } from '@/lib/date-format';
 import { cn } from '@/lib/utils';
 import { OrganisationTabPage } from '@/pages/organisations/organisation-layout';
 import { type OrganisationAccessSharedData } from '@/types/organisation-access';
@@ -399,28 +399,6 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                                                         key={field.handle}
                                                         className="grid gap-2"
                                                     >
-                                                        {isLocalization && field.localizable && field.handle !== SLUG && (
-                                                            <div className="flex flex-wrap items-center gap-2 text-xs">
-                                                                {inherited ? (
-                                                                    <Badge variant="secondary">von {originSite?.name ?? 'Deutsch'} übernommen</Badge>
-                                                                ) : (
-                                                                    <>
-                                                                        <Badge variant="outline">überschrieben</Badge>
-                                                                        <Button
-                                                                            type="button"
-                                                                            variant="link"
-                                                                            size="sm"
-                                                                            className="h-auto p-0 text-xs"
-                                                                            disabled={!abilities.save}
-                                                                            onClick={() => inheritAgain(field.handle)}
-                                                                        >
-                                                                            <RotateCcw className="size-3" />
-                                                                            {originSite?.name ?? 'Deutsch'} wieder übernehmen
-                                                                        </Button>
-                                                                    </>
-                                                                )}
-                                                            </div>
-                                                        )}
                                                         <div className={cn(inherited && 'opacity-80')}>
                                                             <Field
                                                                 field={field}
@@ -429,6 +407,31 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                                                                 path={field.handle}
                                                                 meta={entry.meta[field.handle]?.meta}
                                                                 disabled={!abilities.save || processing || readOnly}
+                                                                labelAddon={
+                                                                    isLocalization &&
+                                                                    field.localizable &&
+                                                                    field.handle !== SLUG &&
+                                                                    (inherited ? (
+                                                                        <Badge variant="secondary">
+                                                                            von {originSite?.name ?? 'Deutsch'} übernommen
+                                                                        </Badge>
+                                                                    ) : (
+                                                                        <>
+                                                                            <Badge variant="outline">überschrieben</Badge>
+                                                                            <Button
+                                                                                type="button"
+                                                                                variant="link"
+                                                                                size="sm"
+                                                                                className="h-auto p-0 text-xs"
+                                                                                disabled={!abilities.save}
+                                                                                onClick={() => inheritAgain(field.handle)}
+                                                                            >
+                                                                                <RotateCcw className="size-3" />
+                                                                                {originSite?.name ?? 'Deutsch'} wieder übernehmen
+                                                                            </Button>
+                                                                        </>
+                                                                    ))
+                                                                }
                                                             />
                                                         </div>
                                                         {readOnly && (
@@ -486,7 +489,11 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                                             )}
                                         </div>
                                         <span className="text-muted-foreground text-xs">
-                                            {item.createdAt && <AutoDateTime dateString={item.createdAt} />}
+                                            {item.createdAt && (
+                                                <time dateTime={item.createdAt}>
+                                                    {formatDate(item.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
+                                                </time>
+                                            )}
                                             {item.author && ` · ${item.author}`}
                                         </span>
                                         {item.message && <p className="text-sm">{item.message}</p>}
