@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\User;
-use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Management\Enums\OrganisationAbility;
 use Modules\Management\Enums\OrganisationRole;
@@ -116,19 +115,11 @@ it('hides an unlisted organisation from everyone but its members', function (str
     'posts' => 'organisations.posts.index',
 ]);
 
-it('leads old CMS links to the organisation pages', function (string $old, string $new) {
-    get($old)->assertRedirect($new);
-})->with([
-    'entry' => ['/cms', '/organisations'],
-    'dashboard' => ['/cms/moers-kultur', '/organisations/moers-kultur'],
-    'posts' => ['/cms/moers-kultur/posts', '/organisations/moers-kultur/posts'],
-    'post editor' => ['/cms/moers-kultur/posts/5/edit', '/organisations/moers-kultur/posts/5/edit'],
-    'members' => ['/cms/moers-kultur/members', '/organisations/moers-kultur/members'],
-]);
+it('has no /cms section', function (string $path) {
+    actingAs(User::factory()->admin()->create());
 
-it('keeps the query string when leading old CMS links on', function () {
-    get('/cms/moers-kultur/posts?page=2')->assertRedirect('/organisations/moers-kultur/posts?page=2');
-});
+    get($path)->assertNotFound();
+})->with(['/cms', '/cms/moers-kultur/posts', '/cms/invitations/'.str_repeat('a', 64)]);
 
 it('treats a member without a verified email like a guest on the public tabs', function () {
     $unverified = User::factory()->unverified()->create();
@@ -144,10 +135,4 @@ it('treats a member without a verified email like a guest on the public tabs', f
             ->where('organisationAccess.role', null)
             ->where('organisationAccess.abilities', []));
     get(route('organisations.show', $city))->assertNotFound();
-});
-
-it('leads old invitation links to the invitation', function () {
-    $token = Str::random(64);
-
-    get('/cms/invitations/'.$token)->assertRedirect(route('invitations.show', $token));
 });
