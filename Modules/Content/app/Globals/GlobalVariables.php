@@ -22,7 +22,7 @@ use Modules\Management\Models\Organisation;
  * Reads and writes the values of an organisation's global sets. The set's first site holds the
  * values; another site stores only the localizable fields it overrides and inherits the rest,
  * as entries do. Writes go through the field pipeline and need the version that was loaded
- * (0 while nothing is stored yet).
+ * (0 while nothing is stored yet); validation and the write share one transaction.
  */
 final readonly class GlobalVariables
 {
@@ -83,26 +83,29 @@ final readonly class GlobalVariables
         $blueprint = $this->blueprint($handle);
         $isOrigin = $site === $definition->originSite();
         $context = new FieldContext($organisation, $this->sites->get($site), $this->catalogs);
-        $errors = [];
-        $merged = $values;
 
-        if (! $isOrigin) {
-            $inherited = $this->values($organisation, $handle, $definition->originSite());
-            ['overrides' => $values, 'errors' => $errors] = $this->overrides->separate($values, $inherited, $blueprint, $context);
-            $merged = $this->inheritance->resolve([$values, $inherited], $blueprint);
-        }
+        return DB::transaction(function () use ($organisation, $handle, $site, $values, $expectedVersion, $definition, $blueprint, $isOrigin, $context): GlobalSetVariables {
+            $errors = [];
+            $merged = $values;
 
-        try {
-            $processed = $this->pipeline->process($merged, $blueprint->fields, $context);
-        } catch (ValidationException $exception) {
-            throw ValidationException::withMessages(array_merge_recursive($errors, $exception->errors()));
-        }
+            if (! $isOrigin) {
+                $inherited = $this->values($organisation, $handle, $definition->originSite());
+                ['overrides' => $values, 'errors' => $errors] = $this->overrides->separate($values, $inherited, $blueprint, $context);
+                $merged = $this->inheritance->resolve([$values, $inherited], $blueprint);
+            }
 
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
+            try {
+                $processed = $this->pipeline->process($merged, $blueprint->fields, $context);
+            } catch (ValidationException $exception) {
+                throw ValidationException::withMessages(array_merge_recursive($errors, $exception->errors()));
+            }
 
-        return $this->write($organisation, $handle, $site, $isOrigin ? $processed : $this->overrides->stored($processed, $values, $blueprint, $merged), $expectedVersion);
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+
+            return $this->write($organisation, $handle, $site, $isOrigin ? $processed : $this->overrides->stored($processed, $values, $blueprint, $merged), $expectedVersion);
+        });
     }
 
     /**

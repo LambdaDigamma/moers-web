@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Modules\Content\Assets\AssetRepository;
 use Modules\Content\Entries\EntryRepository;
 use Modules\Content\Models\Asset;
@@ -12,6 +13,7 @@ use Modules\Management\Models\Organisation;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\delete;
+use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
@@ -86,7 +88,7 @@ it('lists and searches the assets of the organisation only', function () {
 });
 
 it('describes and replaces an image', function () {
-    [$user, $organisation] = assetMember(OrganisationRole::Author);
+    [$user, $organisation] = assetMember(OrganisationRole::Editor);
     $asset = storedAsset($organisation);
     actingAs($user);
 
@@ -113,7 +115,7 @@ it('deletes an unused image and refuses a used one', function () {
     actingAs($user);
 
     delete(route('organisations.assets.destroy', [$organisation, 'pages', $unused->id]))->assertNoContent();
-    delete(route('organisations.assets.destroy', [$organisation, 'pages', $used->id]), [], ['Accept' => 'application/json'])
+    deleteJson(route('organisations.assets.destroy', [$organisation, 'pages', $used->id]))
         ->assertConflict()
         ->assertJsonPath('code', 'asset_in_use');
 
@@ -135,7 +137,11 @@ it('rejects uploads that are not images or too large', function (Closure $file) 
     'too large' => fn () => UploadedFile::fake()->image('riesig.jpg', 10, 10)->size(20000),
 ]);
 
-it('allows each role what it may do with assets', function (?OrganisationRole $role, array $statuses) {
+/**
+ * Sends one asset request as the role (null: a user who is not a member).
+ */
+function sendAssetRequest(?OrganisationRole $role, string $action): TestResponse
+{
     $user = User::factory()->create();
     $organisation = $role === null
         ? Organisation::factory()->create()
@@ -143,21 +149,47 @@ it('allows each role what it may do with assets', function (?OrganisationRole $r
     $asset = storedAsset($organisation);
     actingAs($user);
 
-    $actual = [
-        'index' => getJson(route('organisations.assets.index', [$organisation, 'pages']))->status(),
-        'store' => postJson(route('organisations.assets.store', [$organisation, 'pages']), ['file' => UploadedFile::fake()->image('neu.jpg', 20, 20)])->status(),
-        'update' => putJson(route('organisations.assets.update', [$organisation, 'pages', $asset->id]), ['alt' => 'Neu'])->status(),
-        'replace' => postJson(route('organisations.assets.replace', [$organisation, 'pages', $asset->id]), ['file' => UploadedFile::fake()->image('neu.jpg', 20, 20)])->status(),
-        'destroy' => delete(route('organisations.assets.destroy', [$organisation, 'pages', $asset->id]), [], ['Accept' => 'application/json'])->status(),
-    ];
+    return match ($action) {
+        'index' => getJson(route('organisations.assets.index', [$organisation, 'pages'])),
+        'store' => postJson(route('organisations.assets.store', [$organisation, 'pages']), ['file' => UploadedFile::fake()->image('neu.jpg', 20, 20)]),
+        'update' => putJson(route('organisations.assets.update', [$organisation, 'pages', $asset->id]), ['alt' => 'Neu']),
+        'replace' => postJson(route('organisations.assets.replace', [$organisation, 'pages', $asset->id]), ['file' => UploadedFile::fake()->image('neu.jpg', 20, 20)]),
+        'destroy' => deleteJson(route('organisations.assets.destroy', [$organisation, 'pages', $asset->id])),
+    };
+}
 
-    expect($actual)->toBe($statuses);
+it('lets a role do what its abilities allow', function (OrganisationRole $role, string $action) {
+    sendAssetRequest($role, $action)->assertSuccessful();
 })->with([
-    'owner' => [OrganisationRole::Owner, ['index' => 200, 'store' => 201, 'update' => 200, 'replace' => 200, 'destroy' => 204]],
-    'editor' => [OrganisationRole::Editor, ['index' => 200, 'store' => 201, 'update' => 200, 'replace' => 200, 'destroy' => 204]],
-    'author' => [OrganisationRole::Author, ['index' => 200, 'store' => 201, 'update' => 200, 'replace' => 200, 'destroy' => 403]],
-    'viewer' => [OrganisationRole::Viewer, ['index' => 200, 'store' => 403, 'update' => 403, 'replace' => 403, 'destroy' => 403]],
-    'non-member' => [null, ['index' => 403, 'store' => 403, 'update' => 403, 'replace' => 403, 'destroy' => 403]],
+    'viewer lists' => [OrganisationRole::Viewer, 'index'],
+    'author lists' => [OrganisationRole::Author, 'index'],
+    'author uploads' => [OrganisationRole::Author, 'store'],
+    'author describes' => [OrganisationRole::Author, 'update'],
+    'editor replaces' => [OrganisationRole::Editor, 'replace'],
+    'editor deletes' => [OrganisationRole::Editor, 'destroy'],
+    'owner uploads' => [OrganisationRole::Owner, 'store'],
+    'owner replaces' => [OrganisationRole::Owner, 'replace'],
+    'owner deletes' => [OrganisationRole::Owner, 'destroy'],
+]);
+
+it('forbids what a role or a non-member may not do', function (?OrganisationRole $role, string $action) {
+    sendAssetRequest($role, $action)->assertForbidden();
+
+    expect(Asset::query()->sole())
+        ->path->toBe('buehne.jpg')
+        ->and(Asset::query()->sole()->data())->toBe([]);
+})->with([
+    'viewer uploads' => [OrganisationRole::Viewer, 'store'],
+    'viewer describes' => [OrganisationRole::Viewer, 'update'],
+    'viewer replaces' => [OrganisationRole::Viewer, 'replace'],
+    'viewer deletes' => [OrganisationRole::Viewer, 'destroy'],
+    'author replaces a published image' => [OrganisationRole::Author, 'replace'],
+    'author deletes' => [OrganisationRole::Author, 'destroy'],
+    'non-member lists' => [null, 'index'],
+    'non-member uploads' => [null, 'store'],
+    'non-member describes' => [null, 'update'],
+    'non-member replaces' => [null, 'replace'],
+    'non-member deletes' => [null, 'destroy'],
 ]);
 
 it('treats an asset of another organisation as missing', function () {
@@ -167,7 +199,7 @@ it('treats an asset of another organisation as missing', function () {
 
     putJson(route('organisations.assets.update', [$organisation, 'pages', $foreign->id]), ['alt' => 'Neu'])->assertNotFound();
     postJson(route('organisations.assets.replace', [$organisation, 'pages', $foreign->id]), ['file' => UploadedFile::fake()->image('neu.jpg', 20, 20)])->assertNotFound();
-    delete(route('organisations.assets.destroy', [$organisation, 'pages', $foreign->id]), [], ['Accept' => 'application/json'])->assertNotFound();
+    deleteJson(route('organisations.assets.destroy', [$organisation, 'pages', $foreign->id]))->assertNotFound();
 
     expect($foreign->refresh()->data())->toBe([]);
 });

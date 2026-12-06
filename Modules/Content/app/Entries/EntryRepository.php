@@ -30,6 +30,8 @@ use Modules\Management\Models\Organisation;
  *   was given; the rest it inherits (EntryInheritance). Leaving a field out inherits it again.
  * - Every write raises `version` and only succeeds against the version the editor loaded
  *   (compare-and-swap); otherwise StaleEntry.
+ * - Validation and the write share one transaction, so locks fieldtypes take while validating
+ *   (such as on the assets a field refers to) hold until the values are stored.
  *
  * The `slug` field, when a blueprint has one, is stored in the `slug` column, not in `data`.
  */
@@ -70,9 +72,8 @@ final readonly class EntryRepository
         $entry->organisation_id = $organisation->getKey();
         $entry->setRelation('organisation', $organisation);
 
-        $validated = $this->validated($entry, $values);
-
-        return DB::transaction(function () use ($entry, $validated, $definition): Entry {
+        return DB::transaction(function () use ($entry, $values, $definition): Entry {
+            $validated = $this->validated($entry, $values);
             $entry->fill(['data' => $validated['data'], 'slug' => $validated['slug']]);
             $this->persist($entry);
 
@@ -110,10 +111,13 @@ final readonly class EntryRepository
         }
 
         $localization = $this->newLocalization($origin, $site, [], $origin->slug);
-        $validated = $this->validated($localization, $this->blueprint($origin)->has(self::SLUG) ? [self::SLUG => $origin->slug, ...$values] : $values);
-        $localization->fill(['data' => $validated['data'], 'slug' => $validated['slug']]);
 
-        return $this->persist($localization);
+        return DB::transaction(function () use ($localization, $origin, $values): Entry {
+            $validated = $this->validated($localization, $this->blueprint($origin)->has(self::SLUG) ? [self::SLUG => $origin->slug, ...$values] : $values);
+            $localization->fill(['data' => $validated['data'], 'slug' => $validated['slug']]);
+
+            return $this->persist($localization);
+        });
     }
 
     public function findById(Organisation $organisation, string $id): ?Entry
@@ -187,9 +191,11 @@ final readonly class EntryRepository
      */
     public function save(Entry $entry, array $values, int $expectedVersion): Entry
     {
-        $validated = $this->validated($entry, $values);
+        return DB::transaction(function () use ($entry, $values, $expectedVersion): Entry {
+            $validated = $this->validated($entry, $values);
 
-        return $this->write($entry, $expectedVersion, ['data' => $validated['data'], 'slug' => $validated['slug']]);
+            return $this->write($entry, $expectedVersion, ['data' => $validated['data'], 'slug' => $validated['slug']]);
+        });
     }
 
     /**

@@ -14,7 +14,8 @@ use Modules\Content\Support\YamlFile;
 /**
  * Images of an asset container, stored by their path in the container. With `max_files: 1` the
  * field stores one path, otherwise a list. Only assets of the content's organisation are
- * accepted; another organisation's path counts as missing.
+ * accepted; another organisation's path counts as missing. Processing locks the chosen assets
+ * against deletion until the save's transaction ends.
  */
 class AssetsFieldtype extends Fieldtype
 {
@@ -73,22 +74,22 @@ class AssetsFieldtype extends Fieldtype
         $min = $field['config']['min_files'] ?? 0;
 
         if (! array_is_list($paths) || array_filter($paths, fn (mixed $path): bool => ! is_string($path) || strlen($path) > 255 || preg_match(AssetRepository::PATH, $path) !== 1) !== []) {
-            $this->invalid($context, 'Choose images by their path.');
+            $this->invalid($context, 'Wähle Bilder über ihren Pfad.');
         }
 
         if (count(array_unique($paths)) !== count($paths)) {
-            $this->invalid($context, 'Choose each image only once.');
+            $this->invalid($context, 'Wähle jedes Bild nur einmal.');
         }
 
         if (count($paths) > $max || count($paths) < $min) {
-            $this->invalid($context, $max === 1 ? 'Choose one image.' : "Choose from {$min} to {$max} images.");
+            $this->invalid($context, $max === 1 ? 'Wähle ein Bild.' : "Wähle {$min} bis {$max} Bilder.");
         }
 
         $container = $field['config']['container'];
 
         if (! app(AssetContainers::class)->exists($container)
-            || count($this->assets()->findMany($context->organisation, $container, $paths)) !== count($paths)) {
-            $this->invalid($context, 'Choose images of this organisation.');
+            || count($this->assets()->lockedPaths($context->organisation, $container, $paths)) !== count($paths)) {
+            $this->invalid($context, 'Wähle Bilder dieser Organisation.');
         }
 
         return $max === 1 ? $paths[0] : $paths;

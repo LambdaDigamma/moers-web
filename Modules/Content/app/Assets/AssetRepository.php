@@ -4,13 +4,13 @@ namespace Modules\Content\Assets;
 
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use InvalidArgumentException;
 use Modules\Content\Blueprints\BlueprintRegistry;
 use Modules\Content\Exceptions\AssetInUse;
 use Modules\Content\Fields\FieldContext;
@@ -47,9 +47,9 @@ final readonly class AssetRepository
 
     public const string DELIVERY_PRESET = 'phone';
 
-    public const string FOCUS = '/^(100|[1-9]?[0-9])-(100|[1-9]?[0-9])-(10|[1-9](\.[0-9]{1,2})?)$/';
+    public const string FOCUS = '/^(100|[1-9]?[0-9])-(100|[1-9]?[0-9])-(10|[1-9](\.[0-9]{1,2})?)$/D';
 
-    public const string PATH = '/^(?:[a-z0-9][a-z0-9_-]*\/)*[a-z0-9][a-z0-9._-]*\.[a-z0-9]+$/';
+    public const string PATH = '/^(?:[a-z0-9][a-z0-9_-]*\/)*[a-z0-9][a-z0-9._-]*\.[a-z0-9]+$/D';
 
     public function __construct(
         private AssetContainers $containers,
@@ -139,17 +139,32 @@ final readonly class AssetRepository
     }
 
     /**
+     * Deletes the asset unless content refers to it. The check and the delete happen under a
+     * lock on the asset row; saving content takes a shared lock on the assets it refers to (see
+     * lockedPaths), so content cannot start to refer to an asset while it is being deleted.
+     *
      * @throws AssetInUse
      */
     public function delete(Asset $asset): void
     {
-        if ($this->references->isReferenced($asset)) {
-            throw AssetInUse::for($asset);
-        }
+        $deleted = DB::transaction(function () use ($asset): bool {
+            $locked = Asset::query()->whereKey($asset->getKey())->lockForUpdate()->first();
 
-        $asset->delete();
-        $this->disk($asset)->delete($this->storagePath($asset));
-        $this->deletePresets($asset);
+            if ($locked === null) {
+                return false;
+            }
+
+            if ($this->references->isReferenced($locked)) {
+                throw AssetInUse::for($locked);
+            }
+
+            return (bool) $locked->delete();
+        });
+
+        if ($deleted) {
+            $this->disk($asset)->delete($this->storagePath($asset));
+            $this->deletePresets($asset);
+        }
     }
 
     /**
@@ -226,6 +241,28 @@ final readonly class AssetRepository
     }
 
     /**
+     * The paths among the given ones that are assets of the container, locked against deletion
+     * until the surrounding transaction ends. Content saves check their assets with it.
+     *
+     * @param  list<string>  $paths
+     * @return list<string>
+     */
+    public function lockedPaths(Organisation $organisation, string $container, array $paths): array
+    {
+        if ($paths === []) {
+            return [];
+        }
+
+        return Asset::query()
+            ->ownedBy($organisation)
+            ->where('container', $container)
+            ->whereIn('path', $paths)
+            ->sharedLock()
+            ->pluck('path')
+            ->all();
+    }
+
+    /**
      * The container's assets for the picker, newest first, optionally matching a search in the
      * file name or alt text.
      *
@@ -239,7 +276,7 @@ final readonly class AssetRepository
         return Asset::query()
             ->ownedBy($organisation)
             ->where('container', $container)
-            ->when($pattern !== null, fn ($query) => $query->where(fn ($query) => $query
+            ->when($pattern !== null, fn (Builder $query): Builder => $query->where(fn (Builder $query): Builder => $query
                 ->where('basename', 'ilike', $pattern)
                 ->orWhere('meta->data->alt', 'ilike', $pattern)))
             ->latest('id')
@@ -402,7 +439,7 @@ final readonly class AssetRepository
             ->ownedBy($organisation)
             ->where('container', $container->handle)
             ->where('folder', '')
-            ->where(fn ($query) => $query->where('basename', $filename.'.'.$extension)->orWhere('basename', 'like', addcslashes($filename, '%_\\').'-%.'.$extension))
+            ->where(fn (Builder $query): Builder => $query->where('basename', $filename.'.'.$extension)->orWhere('basename', 'like', addcslashes($filename, '%_\\').'-%.'.$extension))
             ->pluck('basename')
             ->all();
 
@@ -452,13 +489,5 @@ final readonly class AssetRepository
         if ($source !== $upload) {
             @unlink($source);
         }
-    }
-
-    /**
-     * @throws InvalidArgumentException
-     */
-    public function container(string $handle): AssetContainer
-    {
-        return $this->containers->get($handle);
     }
 }

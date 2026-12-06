@@ -5,59 +5,38 @@ namespace Modules\Content\Collections;
 use Modules\Content\Blueprints\BlueprintRegistry;
 use Modules\Content\Exceptions\InvalidContentDefinition;
 use Modules\Content\Sites\Sites;
+use Modules\Content\Support\YamlDefinitions;
 use Modules\Content\Support\YamlFile;
 
 /**
  * The collection configs in `content/collections`. A config has `title`, `sites`, `propagate`,
  * `revisions` and optionally `blueprints`; without it, every blueprint in
  * `resources/blueprints/collections/{handle}` belongs to the collection.
+ *
+ * @extends YamlDefinitions<CollectionDefinition>
  */
-final class Collections
+final class Collections extends YamlDefinitions
 {
-    /**
-     * @var array<string, CollectionDefinition>
-     */
-    private array $loaded = [];
-
     public function __construct(
-        private readonly string $path,
+        string $path,
         private readonly Sites $sites,
         private readonly BlueprintRegistry $blueprints,
-    ) {}
-
-    public function exists(string $handle): bool
-    {
-        return preg_match('/^[a-z][a-z0-9_]*$/D', $handle) === 1 && is_file($this->file($handle));
+    ) {
+        parent::__construct($path);
     }
 
-    public function get(string $handle): CollectionDefinition
+    protected function directory(): string
     {
-        if (! $this->exists($handle)) {
-            throw new InvalidContentDefinition("There is no collection '{$handle}'.");
-        }
-
-        return $this->loaded[$handle] ??= $this->load($handle);
+        return 'collections';
     }
 
-    /**
-     * @return list<string>
-     */
-    public function handles(): array
+    protected function kind(): string
     {
-        $handles = array_map(fn (string $file): string => basename($file, '.yaml'), glob($this->path.'/collections/*.yaml') ?: []);
-        sort($handles);
-
-        return $handles;
+        return 'collection';
     }
 
-    private function file(string $handle): string
+    protected function load(string $handle, string $file): CollectionDefinition
     {
-        return $this->path.'/collections/'.$handle.'.yaml';
-    }
-
-    private function load(string $handle): CollectionDefinition
-    {
-        $file = $this->file($handle);
         $config = YamlFile::read($file);
         YamlFile::assertKeys($config, ['title', 'sites', 'propagate', 'revisions', 'blueprints'], $file);
 

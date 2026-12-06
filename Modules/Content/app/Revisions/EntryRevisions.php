@@ -96,9 +96,8 @@ final readonly class EntryRevisions
             return $this->entries->save($entry, $values, $expectedVersion);
         }
 
-        $validated = $this->entries->validated($entry, $values);
-
-        return DB::transaction(function () use ($entry, $validated, $expectedVersion, $user): Entry {
+        return DB::transaction(function () use ($entry, $values, $expectedVersion, $user): Entry {
+            $validated = $this->entries->validated($entry, $values);
             $entry = $this->entries->write($entry, $expectedVersion, []);
             $this->storeWorkingCopy($entry, $validated['data'], $validated['slug'], $user);
 
@@ -171,9 +170,8 @@ final readonly class EntryRevisions
             return $this->entries->save($entry, $values, $expectedVersion);
         }
 
-        $validated = $this->entries->validated($entry, $values);
-
-        return DB::transaction(function () use ($entry, $validated, $expectedVersion, $user): Entry {
+        return DB::transaction(function () use ($entry, $values, $expectedVersion, $user): Entry {
+            $validated = $this->entries->validated($entry, $values);
             $entry = $this->entries->write($entry, $expectedVersion, []);
             $this->storeWorkingCopy($entry, $validated['data'], $validated['slug'], $user);
 
@@ -200,12 +198,11 @@ final readonly class EntryRevisions
             return $this->entries->write($entry, $expectedVersion, ['published' => $published]);
         }
 
-        $editable = $this->editable($entry);
-        $attributes = $published
-            ? $this->entries->validated($entry, $this->values($entry, $editable['data'], $editable['slug']))
-            : ['data' => $editable['data'], 'slug' => $editable['slug']];
-
-        return DB::transaction(function () use ($entry, $expectedVersion, $published, $action, $message, $user, $attributes): Entry {
+        return DB::transaction(function () use ($entry, $expectedVersion, $published, $action, $message, $user): Entry {
+            $editable = $this->editable($entry);
+            $attributes = $published
+                ? $this->entries->validated($entry, $this->values($entry, $editable['data'], $editable['slug']))
+                : ['data' => $editable['data'], 'slug' => $editable['slug']];
             $entry = $this->entries->write($entry, $expectedVersion, [...$attributes, 'published' => $published]);
             $this->record($entry, $action, $entry->data, $entry->slug, $message, $user);
             $this->deleteWorkingCopy($entry);

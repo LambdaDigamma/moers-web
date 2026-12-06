@@ -4,6 +4,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Definition files
+    |--------------------------------------------------------------------------
+    |
+    | Where the YAML files live that define sites, blueprints, fieldsets and the collection,
+    | global set and asset container configs (`content/collections`, `content/globals`,
+    | `content/assets`).
+    |
+    */
+
+    'paths' => [
+        'sites' => resource_path('sites.yaml'),
+        'blueprints' => resource_path('blueprints'),
+        'fieldsets' => resource_path('fieldsets'),
+        'content' => base_path('content'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Image presets
     |--------------------------------------------------------------------------
     |
