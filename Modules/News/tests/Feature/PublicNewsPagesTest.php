@@ -1,7 +1,11 @@
 <?php
 
+use App\Models\User;
 use Database\Factories\UserFactory;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Management\Enums\OrganisationRole;
+use Modules\Management\Models\Organisation;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 
@@ -55,8 +59,8 @@ it('does not expose unpublished news publicly', function () {
         ->assertNotFound();
 });
 
-it('shows unpublished news to admin users on the same listing', function () {
-    Post::factory()->published()->create([
+it('keeps drafts off the public listing even for admins, who get a link to edit each post', function () {
+    $post = Post::factory()->published()->create([
         'title' => 'Oeffentlich',
     ]);
     Post::factory()->notPublished()->create([
@@ -69,10 +73,22 @@ it('shows unpublished news to admin users on the same listing', function () {
         ->assertSuccessful()
         ->assertInertia(fn (Assert $page) => $page
             ->component('news/index')
-            ->has('posts.data', 2));
+            ->has('posts.data', 1)
+            ->where('posts.data.0.title', 'Oeffentlich')
+            ->where('posts.data.0.edit_url', route('organisations.posts.edit', [$post->organisation->slug, $post->id])));
 });
 
-it('shows unpublished news details to admin users on the same route', function () {
+it('offers no edit link to visitors who may not edit the post', function () {
+    Post::factory()->published()->create();
+
+    get('/news')->assertInertia(fn (Assert $page) => $page->where('posts.data.0.edit_url', null));
+
+    actingAs(UserFactory::new()->create());
+
+    get('/news')->assertInertia(fn (Assert $page) => $page->where('posts.data.0.edit_url', null));
+});
+
+it('lets those who may edit a draft preview it on its public page', function () {
     $post = Post::factory()->notPublished()->create([
         'title' => 'Interner Entwurf',
     ]);
@@ -84,5 +100,62 @@ it('shows unpublished news details to admin users on the same route', function (
         ->assertInertia(fn (Assert $page) => $page
             ->component('news/show')
             ->where('post.title', 'Interner Entwurf')
-            ->where('post.canManage', true));
+            ->where('post.edit_url', route('organisations.posts.edit', [$post->organisation->slug, $post->id])));
+});
+
+it('lets only those who may edit a draft preview it', function (string $who, bool $mayPreview) {
+    $organisation = Organisation::factory()->create();
+    $author = User::factory()->create();
+    $organisation->users()->attach($author, ['role' => OrganisationRole::Author->value]);
+    $draft = Post::factory()->for($organisation)->notPublished()->create(['created_by' => $author->id]);
+
+    $viewer = match ($who) {
+        'its author' => $author,
+        'another author' => tap(User::factory()->create(), fn (User $user) => $organisation->users()->attach($user, ['role' => OrganisationRole::Author->value])),
+        'a viewer' => tap(User::factory()->create(), fn (User $user) => $organisation->users()->attach($user, ['role' => OrganisationRole::Viewer->value])),
+        'an editor' => tap(User::factory()->create(), fn (User $user) => $organisation->users()->attach($user, ['role' => OrganisationRole::Editor->value])),
+        'an unverified editor' => tap(User::factory()->unverified()->create(), fn (User $user) => $organisation->users()->attach($user, ['role' => OrganisationRole::Editor->value])),
+        'an editor elsewhere' => tap(User::factory()->create(), fn (User $user) => Organisation::factory()->create()->users()->attach($user, ['role' => OrganisationRole::Editor->value])),
+    };
+
+    actingAs($viewer);
+
+    $response = get("/news/{$draft->id}");
+
+    $mayPreview
+        ? $response->assertSuccessful()->assertInertia(fn (Assert $page) => $page->where('post.edit_url', route('organisations.posts.edit', [$organisation->slug, $draft->id])))
+        : $response->assertNotFound();
+})->with([
+    'its author' => ['its author', true],
+    'an editor' => ['an editor', true],
+    'another author' => ['another author', false],
+    'a viewer' => ['a viewer', false],
+    'an unverified editor' => ['an unverified editor', false],
+    'an editor elsewhere' => ['an editor elsewhere', false],
+]);
+
+it('checks a member\'s rights on the news list without a query per post', function () {
+    $organisation = Organisation::factory()->create();
+    $editor = User::factory()->create();
+    $organisation->users()->attach($editor, ['role' => OrganisationRole::Editor->value]);
+    Post::factory()->for($organisation)->published()->count(2)->create();
+
+    actingAs($editor);
+
+    /** Counted after a first request, which fills Bouncer's role cache. */
+    $queriesFor = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        get('/news')->assertSuccessful();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    get('/news')->assertSuccessful();
+    $withTwoPosts = $queriesFor();
+    Post::factory()->for($organisation)->published()->count(6)->create();
+
+    expect($queriesFor())->toBe($withTwoPosts);
+    get('/news')->assertInertia(fn (Assert $page) => $page->where('posts.data.0.edit_url', fn (?string $url) => $url !== null));
 });

@@ -452,30 +452,6 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "organisations.create": [],
-    "organisations.store": [],
-    "organisations.show": [
-        {
-            "name": "organisation",
-            "required": true,
-            "binding": "slug"
-        }
-    ],
-    "organisations.edit": [
-        {
-            "name": "organisation",
-            "required": true,
-            "binding": "slug"
-        }
-    ],
-    "organisations.events.index": [
-        {
-            "name": "organisation",
-            "required": true,
-            "binding": "slug"
-        }
-    ],
-    "organisations.index": [],
     "api.v1.radio-broadcasts.index": [],
     "api.v1.radio-broadcasts.show": [
         {
@@ -563,53 +539,45 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.invitations.show": [
-        {
-            "name": "token",
-            "required": true
-        }
-    ],
-    "cms.index": [],
-    "cms.invitations.accept": [
-        {
-            "name": "token",
-            "required": true
-        }
-    ],
-    "cms.dashboard": [
+    "organisations.create": [],
+    "organisations.store": [],
+    "organisations.index": [],
+    "organisations.show": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.members.index": [
+    "organisations.events.index": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.members.store": [
+    "organisations.edit": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.members.update": [
+    "organisations.members.index": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
-        },
-        {
-            "name": "member",
-            "required": true,
-            "binding": "id"
         }
     ],
-    "cms.members.destroy": [
+    "organisations.members.store": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "organisations.members.update": [
         {
             "name": "organisation",
             "required": true,
@@ -621,7 +589,19 @@ declare module 'ziggy-js' {
             "binding": "id"
         }
     ],
-    "cms.members.invitations.resend": [
+    "organisations.members.destroy": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "member",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "organisations.members.invitations.resend": [
         {
             "name": "organisation",
             "required": true,
@@ -633,7 +613,7 @@ declare module 'ziggy-js' {
             "binding": "id"
         }
     ],
-    "cms.members.invitations.destroy": [
+    "organisations.members.invitations.destroy": [
         {
             "name": "organisation",
             "required": true,
@@ -645,42 +625,54 @@ declare module 'ziggy-js' {
             "binding": "id"
         }
     ],
-    "cms.settings.edit": [
+    "organisations.settings.edit": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.settings.update": [
+    "organisations.settings.update": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.posts.index": [
+    "invitations.show": [
+        {
+            "name": "token",
+            "required": true
+        }
+    ],
+    "invitations.accept": [
+        {
+            "name": "token",
+            "required": true
+        }
+    ],
+    "organisations.posts.index": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.posts.create": [
+    "organisations.posts.create": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.posts.store": [
+    "organisations.posts.store": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.posts.edit": [
+    "organisations.posts.edit": [
         {
             "name": "organisation",
             "required": true,
@@ -691,7 +683,7 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.posts.update": [
+    "organisations.posts.update": [
         {
             "name": "organisation",
             "required": true,
@@ -702,7 +694,7 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.posts.content-images.store": [
+    "organisations.posts.content-images.store": [
         {
             "name": "organisation",
             "required": true,
@@ -713,7 +705,7 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.posts.publish": [
+    "organisations.posts.publish": [
         {
             "name": "organisation",
             "required": true,
@@ -724,7 +716,7 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.posts.unpublish": [
+    "organisations.posts.unpublish": [
         {
             "name": "organisation",
             "required": true,
@@ -735,7 +727,7 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.posts.archive": [
+    "organisations.posts.archive": [
         {
             "name": "organisation",
             "required": true,
@@ -746,7 +738,7 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.posts.unarchive": [
+    "organisations.posts.unarchive": [
         {
             "name": "organisation",
             "required": true,
@@ -757,28 +749,28 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.feeds.index": [
+    "organisations.feeds.index": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.feeds.create": [
+    "organisations.feeds.create": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.feeds.store": [
+    "organisations.feeds.store": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.feeds.edit": [
+    "organisations.feeds.edit": [
         {
             "name": "organisation",
             "required": true,
@@ -789,7 +781,7 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.feeds.update": [
+    "organisations.feeds.update": [
         {
             "name": "organisation",
             "required": true,
@@ -800,7 +792,7 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.feeds.destroy": [
+    "organisations.feeds.destroy": [
         {
             "name": "organisation",
             "required": true,
@@ -811,7 +803,7 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.feeds.restore": [
+    "organisations.feeds.restore": [
         {
             "name": "organisation",
             "required": true,
@@ -822,28 +814,28 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.news-tab.index": [
+    "organisations.news-tab.index": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.news-tab.store": [
+    "organisations.news-tab.store": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.news-tab.reorder": [
+    "organisations.news-tab.reorder": [
         {
             "name": "organisation",
             "required": true,
             "binding": "slug"
         }
     ],
-    "cms.news-tab.update": [
+    "organisations.news-tab.update": [
         {
             "name": "organisation",
             "required": true,
@@ -854,7 +846,7 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
-    "cms.news-tab.destroy": [
+    "organisations.news-tab.destroy": [
         {
             "name": "organisation",
             "required": true,

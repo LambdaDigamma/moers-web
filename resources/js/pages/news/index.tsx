@@ -3,15 +3,13 @@ import { DefaultPagination } from '@/components/default-pagination';
 import { NewsPreview } from '@/components/news-preview';
 import { PageHeader } from '@/components/page-header';
 import { SeoHead } from '@/components/seo-head';
-import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import AppLayout from '@/layouts/app-layout';
 import { type HomeNewsPost } from '@/types/home';
-import { Link } from '@inertiajs/react';
-import { Newspaper, Pencil } from 'lucide-react';
+import { Newspaper } from 'lucide-react';
 import { ReactNode } from 'react';
 
-function NewsIndex({ posts, canManageNews = false }: { posts: Paginator<HomeNewsPost>; canManageNews?: boolean }) {
+function NewsIndex({ posts }: { posts: Paginator<HomeNewsPost> }) {
     const [leadPost, ...remainingPosts] = posts.data;
     const topPosts = remainingPosts.slice(0, 3);
     const morePosts = remainingPosts.slice(3);
@@ -25,19 +23,6 @@ function NewsIndex({ posts, canManageNews = false }: { posts: Paginator<HomeNews
                 badge="Nachrichten"
                 title="Aktuelles aus Moers"
                 description="Nachrichten aus der Stadt und der Region. Alle Meldungen mit Quelle, Datum und einem direkten Link zum Beitrag."
-                actions={
-                    canManageNews && (
-                        <Button
-                            asChild
-                            variant="outline"
-                        >
-                            <Link href={route('cms.index')}>
-                                <Pencil data-icon="inline-start" />
-                                Im CMS verwalten
-                            </Link>
-                        </Button>
-                    )
-                }
             />
             <DefaultContainer className="flex flex-col gap-12 py-12 md:py-16">
                 {!leadPost ? (

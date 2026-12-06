@@ -6,8 +6,6 @@ import React from 'react';
 
 type ShowOrganisationProps = {
     organisation: Modules.Management.Data.Organisation;
-    canEdit?: boolean;
-    canCreateEvents?: boolean;
 };
 
 const ShowOrganisation = ({ organisation }: ShowOrganisationProps) => {

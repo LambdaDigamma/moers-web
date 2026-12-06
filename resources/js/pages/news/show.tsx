@@ -4,7 +4,7 @@ import { SeoHead } from '@/components/seo-head';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { Link } from '@inertiajs/react';
-import { ArrowUpRight, ChevronLeft } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, Pencil } from 'lucide-react';
 import { ReactNode } from 'react';
 
 type PostProps = {
@@ -14,6 +14,8 @@ type PostProps = {
         summary: string | null;
         published_at: string | null;
         external_href: string | null;
+        /** Set when the viewer may edit the post. */
+        edit_url: string | null;
     };
 };
 
@@ -45,15 +47,25 @@ function NewsShow({ post }: PostProps) {
                 title={post.title}
                 description={formatDate(post.published_at) ?? 'Aktuell'}
                 actions={
-                    <Button
-                        asChild
-                        variant="outline"
-                    >
-                        <Link href={route('news.index')}>
-                            <ChevronLeft data-icon="inline-start" />
-                            Alle Nachrichten
-                        </Link>
-                    </Button>
+                    <>
+                        {post.edit_url && (
+                            <Button asChild>
+                                <Link href={post.edit_url}>
+                                    <Pencil data-icon="inline-start" />
+                                    Bearbeiten
+                                </Link>
+                            </Button>
+                        )}
+                        <Button
+                            asChild
+                            variant="outline"
+                        >
+                            <Link href={route('news.index')}>
+                                <ChevronLeft data-icon="inline-start" />
+                                Alle Nachrichten
+                            </Link>
+                        </Button>
+                    </>
                 }
             />
             <DefaultContainer className="py-12 md:py-16">

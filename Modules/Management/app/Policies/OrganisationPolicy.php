@@ -32,7 +32,7 @@ class OrganisationPolicy
     }
 
     /**
-     * Opening the organisation in the CMS: any member.
+     * The organisation's pages for members: any member.
      */
     public function view(User $user, Organisation $organisation): bool
     {

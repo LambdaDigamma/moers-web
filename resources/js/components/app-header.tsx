@@ -12,7 +12,7 @@ import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Calendar, CircleParking, Handshake, LayoutGrid, Menu, Newspaper, PencilRuler, Trash2 } from 'lucide-react';
+import { Calendar, CircleParking, Handshake, LayoutGrid, Menu, Newspaper, Trash2 } from 'lucide-react';
 import AppLogo from './app-logo';
 import AppLogoIcon from './app-logo-icon';
 
@@ -78,15 +78,6 @@ export function AppHeader({ breadcrumbs = [], variant = 'default' }: AppHeaderPr
                   url: '/abfallkalender',
                   icon: Trash2,
               },
-              ...(auth.canAccessCms
-                  ? [
-                        {
-                            title: 'Redaktion',
-                            url: '/cms',
-                            icon: PencilRuler,
-                        },
-                    ]
-                  : []),
           ]
         : [
               {

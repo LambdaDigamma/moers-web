@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import AppLayout from '@/layouts/app-layout';
+import { type MemberOrganisation } from '@/types/organisation-access';
 import { Link, router } from '@inertiajs/react';
 import { ArrowUpRight, Plus, Search, UserRound } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
@@ -18,10 +19,11 @@ interface Props {
     filters: {
         search: string;
     };
+    memberOrganisations: MemberOrganisation[];
     canCreate: boolean;
 }
 
-const OrganisationsIndex = ({ organisations, filters, canCreate }: Props) => {
+const OrganisationsIndex = ({ organisations, filters, memberOrganisations, canCreate }: Props) => {
     const [search, setSearch] = useState(filters.search || '');
     const [debouncedSearch] = useDebounce(search, 300);
 
@@ -67,7 +69,36 @@ const OrganisationsIndex = ({ organisations, filters, canCreate }: Props) => {
                     />
                 </PageHeader>
 
-                <DefaultContainer className="py-12">
+                <DefaultContainer className="flex flex-col gap-12 py-12">
+                    {memberOrganisations.length > 0 && (
+                        <section
+                            aria-labelledby="member-organisations"
+                            className="flex flex-col gap-4"
+                        >
+                            <h2
+                                id="member-organisations"
+                                className="font-display tracking-heading text-xl font-semibold"
+                            >
+                                Deine Organisationen
+                            </h2>
+                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                {memberOrganisations.map((organisation) => (
+                                    <Link
+                                        key={organisation.id}
+                                        href={route('organisations.show', [organisation.slug])}
+                                        className="group focus-visible:outline-ring rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4"
+                                    >
+                                        <Card className="group-hover:bg-muted h-full shadow-none transition-colors">
+                                            <CardHeader>
+                                                <CardTitle className="group-hover:underline">{organisation.name}</CardTitle>
+                                                <CardDescription>{organisation.roleLabel}</CardDescription>
+                                            </CardHeader>
+                                        </Card>
+                                    </Link>
+                                ))}
+                            </div>
+                        </section>
+                    )}
                     {organisations.data.length > 0 ? (
                         <div className="grid gap-6 md:grid-cols-2">
                             {organisations.data.map((org) => (
@@ -133,9 +164,7 @@ const OrganisationsIndex = ({ organisations, filters, canCreate }: Props) => {
                         </Empty>
                     )}
 
-                    <div className="pt-12">
-                        <DefaultPagination paginator={organisations} />
-                    </div>
+                    <DefaultPagination paginator={organisations} />
                 </DefaultContainer>
             </div>
         </>

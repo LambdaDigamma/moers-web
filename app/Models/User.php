@@ -70,8 +70,16 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->memberships()->where('organisation_id', $organisation->id)->exists();
     }
 
+    /**
+     * Uses the loaded memberships when a caller loaded them to check many items at once (the
+     * public news list); otherwise asks the database.
+     */
     public function membershipIn(Organisation $organisation): ?OrganisationMembership
     {
+        if ($this->relationLoaded('memberships')) {
+            return $this->memberships->firstWhere('organisation_id', $organisation->id);
+        }
+
         return $this->memberships()->where('organisation_id', $organisation->id)->first();
     }
 

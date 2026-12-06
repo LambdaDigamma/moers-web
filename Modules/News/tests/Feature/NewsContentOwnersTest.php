@@ -34,7 +34,7 @@ it('gives a feed created in the CMS to the organisation in the URL', function ()
     $organisation = Organisation::factory()->withMember($editor, OrganisationRole::Editor)->create();
     actingAs($editor);
 
-    post(route('cms.feeds.store', $organisation), ['name' => 'Feed', 'identifier' => 'stadtteil-news'])->assertRedirect();
+    post(route('organisations.feeds.store', $organisation), ['name' => 'Feed', 'identifier' => 'stadtteil-news'])->assertRedirect();
 
     expect(Feed::query()->byIdentifier('stadtteil-news')->sole()->organisation->is($organisation))->toBeTrue();
 });
@@ -45,7 +45,7 @@ it('gives a post created in the CMS to the organisation in the URL, with its pag
     $festival->users()->attach($editor, ['role' => OrganisationRole::Editor->value]);
     actingAs($editor);
 
-    post(route('cms.posts.store', $festival), [
+    post(route('organisations.posts.store', $festival), [
         'title' => 'Festival',
         'feed_ids' => [Feed::query()->byIdentifier(FestivalFeed::News->value)->sole()->id],
         'content' => ['type' => 'doc', 'content' => []],

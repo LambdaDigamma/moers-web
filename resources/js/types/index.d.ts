@@ -3,8 +3,6 @@ import type { Config } from 'ziggy-js';
 
 export interface Auth {
     user: User;
-    /** Whether the user is a member of an organisation or a platform admin. */
-    canAccessCms: boolean;
 }
 
 export interface BreadcrumbItem {
