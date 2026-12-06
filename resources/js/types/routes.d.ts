@@ -539,6 +539,200 @@ declare module 'ziggy-js' {
             "required": true
         }
     ],
+    "organisations.assets.index": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "container",
+            "required": true
+        }
+    ],
+    "organisations.assets.store": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "container",
+            "required": true
+        }
+    ],
+    "organisations.assets.replace": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "container",
+            "required": true
+        },
+        {
+            "name": "asset",
+            "required": true
+        }
+    ],
+    "organisations.assets.update": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "container",
+            "required": true
+        },
+        {
+            "name": "asset",
+            "required": true
+        }
+    ],
+    "organisations.assets.destroy": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "container",
+            "required": true
+        },
+        {
+            "name": "asset",
+            "required": true
+        }
+    ],
+    "organisations.pages.index": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "organisations.pages.create": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "organisations.pages.store": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "organisations.pages.screens.update": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "organisations.pages.posts.search": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        }
+    ],
+    "organisations.pages.edit": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "page",
+            "required": true
+        }
+    ],
+    "organisations.pages.update": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "page",
+            "required": true
+        }
+    ],
+    "organisations.pages.publish": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "page",
+            "required": true
+        }
+    ],
+    "organisations.pages.unpublish": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "page",
+            "required": true
+        }
+    ],
+    "organisations.pages.revisions.store": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "page",
+            "required": true
+        }
+    ],
+    "organisations.pages.restore": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "page",
+            "required": true
+        },
+        {
+            "name": "revision",
+            "required": true
+        }
+    ],
+    "organisations.pages.discard": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "page",
+            "required": true
+        }
+    ],
+    "organisations.pages.destroy": [
+        {
+            "name": "organisation",
+            "required": true,
+            "binding": "slug"
+        },
+        {
+            "name": "page",
+            "required": true
+        }
+    ],
     "organisations.create": [],
     "organisations.store": [],
     "organisations.index": [],

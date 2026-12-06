@@ -52,6 +52,11 @@ declare namespace Modules.Content.Data {
         title: string;
         tabs: Array<Modules.Content.Data.TabData>;
     };
+    export type EntryAbilitiesData = {
+        save: boolean;
+        publish: boolean;
+        delete: boolean;
+    };
     export type EntryEditorData = {
         id: string;
         collection: string;
@@ -66,6 +71,7 @@ declare namespace Modules.Content.Data {
         hasWorkingCopy: boolean;
         blueprint: Modules.Content.Data.BlueprintData;
         meta: { [key: string]: Modules.Content.Data.FieldMetaData };
+        abilities: Modules.Content.Data.EntryAbilitiesData;
     };
     export type EntrySiteData = {
         handle: string;

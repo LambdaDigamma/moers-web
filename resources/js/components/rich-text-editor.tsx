@@ -8,8 +8,10 @@ import {
     Bold,
     GalleryHorizontal,
     Heading2,
+    Heading3,
     ImagePlus,
     Italic,
+    Link,
     Link2,
     List,
     ListOrdered,
@@ -31,11 +33,30 @@ type RichTextEditorProps = {
      * Stores a picture for the image and gallery blocks. Without it those blocks cannot be inserted.
      */
     onUploadImage?: UploadContentImage;
+    /**
+     * Offers only what page text blocks keep: paragraphs, headings of level 2 and 3, lists, bold,
+     * italic and links. Without it, the editor offers the blocks of a post.
+     */
+    restricted?: boolean;
+    disabled?: boolean;
 };
 
 const acceptedImageTypes = 'image/jpeg,image/png,image/webp,image/gif';
 
-export function RichTextEditor({ value, onChange, invalid = false, onUploadImage }: RichTextEditorProps) {
+const restrictedExtensions = [
+    StarterKit.configure({
+        heading: { levels: [2, 3] },
+        blockquote: false,
+        codeBlock: false,
+        code: false,
+        horizontalRule: false,
+        strike: false,
+        underline: false,
+        link: { openOnClick: false, autolink: false, protocols: ['mailto', 'tel'] },
+    }),
+];
+
+export function RichTextEditor({ value, onChange, invalid = false, onUploadImage, restricted = false, disabled = false }: RichTextEditorProps) {
     const uploadImageRef = useRef(onUploadImage);
     uploadImageRef.current = onUploadImage;
     const imageInputRef = useRef<HTMLInputElement>(null);
@@ -45,20 +66,23 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
     const canUploadImages = Boolean(onUploadImage);
 
     const editor = useEditor({
-        extensions: [
-            StarterKit,
-            ...postContentNodes(
-                onUploadImage
-                    ? (file) => {
-                          if (!uploadImageRef.current) {
-                              return Promise.reject(new Error('Bilder können erst nach dem ersten Speichern eingefügt werden.'));
-                          }
+        editable: !disabled,
+        extensions: restricted
+            ? restrictedExtensions
+            : [
+                  StarterKit,
+                  ...postContentNodes(
+                      onUploadImage
+                          ? (file) => {
+                                if (!uploadImageRef.current) {
+                                    return Promise.reject(new Error('Bilder können erst nach dem ersten Speichern eingefügt werden.'));
+                                }
 
-                          return uploadImageRef.current(file);
-                      }
-                    : null,
-            ),
-        ],
+                                return uploadImageRef.current(file);
+                            }
+                          : null,
+                  ),
+              ],
         content: value,
         immediatelyRender: false,
         editorProps: {
@@ -103,6 +127,24 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
     };
 
     const insertBlock = (type: string) => run(() => editor?.chain().focus().insertContent({ type }).run() ?? false);
+
+    const toggleLink = () => {
+        if (!editor) {
+            return;
+        }
+
+        if (editor.isActive('link')) {
+            run(() => editor.chain().focus().unsetLink().run());
+
+            return;
+        }
+
+        const href = window.prompt('Adresse des Links (https://, mailto: oder tel:)')?.trim();
+
+        if (href) {
+            run(() => editor.chain().focus().extendMarkRange('link').setLink({ href }).run());
+        }
+    };
 
     const uploadHint = canUploadImages ? undefined : 'Bilder können nach dem ersten Speichern eingefügt werden';
 
@@ -160,7 +202,7 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
                     isActive: editor?.isActive('paragraph'),
                     pressed: editor?.isActive('paragraph') ?? false,
                     onClick: () => run(() => editor?.chain().focus().setParagraph().run() ?? false),
-                    disabled: !editor,
+                    disabled: !editor || disabled,
                 })}
                 {toolbarButton({
                     label: 'Überschrift 2',
@@ -168,8 +210,17 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
                     isActive: editor?.isActive('heading', { level: 2 }),
                     pressed: editor?.isActive('heading', { level: 2 }) ?? false,
                     onClick: () => run(() => editor?.chain().focus().toggleHeading({ level: 2 }).run() ?? false),
-                    disabled: !editor,
+                    disabled: !editor || disabled,
                 })}
+                {restricted &&
+                    toolbarButton({
+                        label: 'Überschrift 3',
+                        icon: Heading3,
+                        isActive: editor?.isActive('heading', { level: 3 }),
+                        pressed: editor?.isActive('heading', { level: 3 }) ?? false,
+                        onClick: () => run(() => editor?.chain().focus().toggleHeading({ level: 3 }).run() ?? false),
+                        disabled: !editor || disabled,
+                    })}
                 <div
                     className="bg-border mx-1 h-6 w-px"
                     aria-hidden="true"
@@ -180,7 +231,7 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
                     isActive: editor?.isActive('bold'),
                     pressed: editor?.isActive('bold') ?? false,
                     onClick: () => run(() => editor?.chain().focus().toggleBold().run() ?? false),
-                    disabled: !editor,
+                    disabled: !editor || disabled,
                 })}
                 {toolbarButton({
                     label: 'Kursiv',
@@ -188,8 +239,17 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
                     isActive: editor?.isActive('italic'),
                     pressed: editor?.isActive('italic') ?? false,
                     onClick: () => run(() => editor?.chain().focus().toggleItalic().run() ?? false),
-                    disabled: !editor,
+                    disabled: !editor || disabled,
                 })}
+                {restricted &&
+                    toolbarButton({
+                        label: editor?.isActive('link') ? 'Link entfernen' : 'Link setzen',
+                        icon: Link,
+                        isActive: editor?.isActive('link'),
+                        pressed: editor?.isActive('link') ?? false,
+                        onClick: toggleLink,
+                        disabled: !editor || disabled,
+                    })}
                 <div
                     className="bg-border mx-1 h-6 w-px"
                     aria-hidden="true"
@@ -200,7 +260,7 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
                     isActive: editor?.isActive('bulletList'),
                     pressed: editor?.isActive('bulletList') ?? false,
                     onClick: () => run(() => editor?.chain().focus().toggleBulletList().run() ?? false),
-                    disabled: !editor,
+                    disabled: !editor || disabled,
                 })}
                 {toolbarButton({
                     label: 'Nummerierte Liste',
@@ -208,61 +268,65 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
                     isActive: editor?.isActive('orderedList'),
                     pressed: editor?.isActive('orderedList') ?? false,
                     onClick: () => run(() => editor?.chain().focus().toggleOrderedList().run() ?? false),
-                    disabled: !editor,
+                    disabled: !editor || disabled,
                 })}
-                <div
-                    className="bg-border mx-1 h-6 w-px"
-                    aria-hidden="true"
-                />
-                {toolbarButton({
-                    label: uploadHint ?? 'Bild einfügen',
-                    icon: uploading ? LoaderCircle : ImagePlus,
-                    onClick: () => imageInputRef.current?.click(),
-                    disabled: !editor || !canUploadImages || uploading,
-                })}
-                {toolbarButton({
-                    label: uploadHint ?? 'Galerie einfügen',
-                    icon: GalleryHorizontal,
-                    onClick: () => galleryInputRef.current?.click(),
-                    disabled: !editor || !canUploadImages || uploading,
-                })}
-                {toolbarButton({
-                    label: 'Zitat einfügen',
-                    icon: Quote,
-                    onClick: () => insertBlock(postContentNodeNames.quote),
-                    disabled: !editor,
-                })}
-                {toolbarButton({
-                    label: 'Link einfügen',
-                    icon: Link2,
-                    onClick: () => insertBlock(postContentNodeNames.link),
-                    disabled: !editor,
-                })}
-                {toolbarButton({
-                    label: 'Video einfügen',
-                    icon: Video,
-                    onClick: () => insertBlock(postContentNodeNames.video),
-                    disabled: !editor,
-                })}
-                <input
-                    ref={imageInputRef}
-                    type="file"
-                    accept={acceptedImageTypes}
-                    className="sr-only"
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    onChange={(event) => insertImages(event, false)}
-                />
-                <input
-                    ref={galleryInputRef}
-                    type="file"
-                    accept={acceptedImageTypes}
-                    multiple
-                    className="sr-only"
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    onChange={(event) => insertImages(event, true)}
-                />
+                {!restricted && (
+                    <>
+                        <div
+                            className="bg-border mx-1 h-6 w-px"
+                            aria-hidden="true"
+                        />
+                        {toolbarButton({
+                            label: uploadHint ?? 'Bild einfügen',
+                            icon: uploading ? LoaderCircle : ImagePlus,
+                            onClick: () => imageInputRef.current?.click(),
+                            disabled: !editor || !canUploadImages || uploading,
+                        })}
+                        {toolbarButton({
+                            label: uploadHint ?? 'Galerie einfügen',
+                            icon: GalleryHorizontal,
+                            onClick: () => galleryInputRef.current?.click(),
+                            disabled: !editor || !canUploadImages || uploading,
+                        })}
+                        {toolbarButton({
+                            label: 'Zitat einfügen',
+                            icon: Quote,
+                            onClick: () => insertBlock(postContentNodeNames.quote),
+                            disabled: !editor || disabled,
+                        })}
+                        {toolbarButton({
+                            label: 'Link einfügen',
+                            icon: Link2,
+                            onClick: () => insertBlock(postContentNodeNames.link),
+                            disabled: !editor || disabled,
+                        })}
+                        {toolbarButton({
+                            label: 'Video einfügen',
+                            icon: Video,
+                            onClick: () => insertBlock(postContentNodeNames.video),
+                            disabled: !editor || disabled,
+                        })}
+                        <input
+                            ref={imageInputRef}
+                            type="file"
+                            accept={acceptedImageTypes}
+                            className="sr-only"
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            onChange={(event) => insertImages(event, false)}
+                        />
+                        <input
+                            ref={galleryInputRef}
+                            type="file"
+                            accept={acceptedImageTypes}
+                            multiple
+                            className="sr-only"
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            onChange={(event) => insertImages(event, true)}
+                        />
+                    </>
+                )}
                 <div className="ml-auto flex gap-1">
                     {toolbarButton({
                         label: 'Rückgängig',
