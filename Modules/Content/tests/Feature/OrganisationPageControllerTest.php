@@ -157,6 +157,22 @@ it('lists the pages with their state in each site and the screens that show them
             ->where('can', ['create' => false, 'assignScreens' => false]));
 });
 
+it('tells the list each page\'s version and who may delete it', function (OrganisationRole $role, bool $mayDelete) {
+    [$user, $organisation] = pageMember($role);
+    $page = storedPage($organisation, ['title' => 'Programm', 'slug' => 'programm']);
+    actingAs($user);
+
+    get(route('organisations.pages.index', $organisation))
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('pages.0.version', $page->refresh()->version)
+            ->where('pages.0.can', ['delete' => $mayDelete]));
+})->with([
+    'viewers may not' => [OrganisationRole::Viewer, false],
+    'authors may not' => [OrganisationRole::Author, false],
+    'editors may' => [OrganisationRole::Editor, true],
+]);
+
 it('creates a page as a draft of its author and opens its editor', function () {
     [$user, $organisation] = pageMember(OrganisationRole::Author);
     actingAs($user);
