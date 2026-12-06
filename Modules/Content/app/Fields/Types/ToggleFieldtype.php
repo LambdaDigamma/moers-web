@@ -24,7 +24,7 @@ class ToggleFieldtype extends Fieldtype
     public function process(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
         if (! is_bool($value)) {
-            $this->invalid($context, 'Choose on or off.');
+            $this->invalid($context, 'Wähle an oder aus.');
         }
 
         return $value;

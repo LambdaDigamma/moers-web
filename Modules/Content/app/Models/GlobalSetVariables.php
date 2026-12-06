@@ -2,7 +2,9 @@
 
 namespace Modules\Content\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Content\Database\Factories\GlobalSetVariablesFactory;
 use Modules\Management\Models\Concerns\BelongsToOrganisation;
 
 /**
@@ -18,7 +20,8 @@ use Modules\Management\Models\Concerns\BelongsToOrganisation;
  */
 class GlobalSetVariables extends Model
 {
-    use BelongsToOrganisation;
+    /** @use HasFactory<GlobalSetVariablesFactory> */
+    use BelongsToOrganisation, HasFactory;
 
     protected $fillable = ['organisation_id', 'handle', 'locale', 'data', 'version'];
 
@@ -31,5 +34,10 @@ class GlobalSetVariables extends Model
             'data' => 'array',
             'version' => 'integer',
         ];
+    }
+
+    protected static function newFactory(): GlobalSetVariablesFactory
+    {
+        return GlobalSetVariablesFactory::new();
     }
 }

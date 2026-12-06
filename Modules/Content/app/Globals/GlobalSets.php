@@ -25,7 +25,7 @@ final class GlobalSets
 
     public function exists(string $handle): bool
     {
-        return preg_match('/^[a-z][a-z0-9_]*$/', $handle) === 1 && is_file($this->file($handle));
+        return preg_match('/^[a-z][a-z0-9_]*$/D', $handle) === 1 && is_file($this->file($handle));
     }
 
     public function get(string $handle): GlobalSetDefinition

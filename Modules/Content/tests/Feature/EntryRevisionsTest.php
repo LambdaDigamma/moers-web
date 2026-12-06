@@ -217,3 +217,39 @@ it('writes entries directly and only switches published in collections without r
         ->and(Revision::query()->count())->toBe(0)
         ->and(fn () => $revisions->createRevision($entry, 3))->toThrow(LogicException::class);
 });
+
+it('takes an entry offline without validating it again, but publishes only valid content', function () {
+    ContentFixtures::useFixtureDefinitions();
+    $entries = app(EntryRepository::class);
+    $revisions = app(EntryRevisions::class);
+    $organisation = Organisation::factory()->create();
+    $article = $entries->create($organisation, 'articles', ['title' => 'Bericht', 'slug' => 'bericht']);
+    $feature = $entries->create($organisation, 'features', ['title' => 'Programm', 'link' => "entry::{$article->id}"], published: true);
+    $feature = $revisions->save($feature, ['title' => 'Programm 2026', 'link' => "entry::{$article->id}"], $feature->version);
+    $entries->delete($article, $article->version);
+
+    $feature = $revisions->unpublish($feature, $feature->version, 'Offline');
+
+    expect($feature)
+        ->published->toBeFalse()
+        ->data->toEqual(['title' => 'Programm 2026', 'link' => "entry::{$article->id}"])
+        ->and($revisions->workingCopy($feature))->toBeNull()
+        ->and($revisions->history($feature)->first())
+        ->action->toBe(RevisionAction::Unpublish)
+        ->message->toBe('Offline');
+
+    expect(fn () => $revisions->publish($feature, $feature->version))
+        ->toThrow(ValidationException::class, 'Wähle eine Seite dieser Organisation.')
+        ->and($feature->refresh()->published)->toBeFalse();
+});
+
+it('reads revisions and working copies written by the factory', function () {
+    $entry = revisionPage(published: true);
+    $revisions = app(EntryRevisions::class);
+    Revision::factory()->of($entry, ['title' => 'Alt'])->create();
+    Revision::factory()->of($entry, ['title' => 'In Arbeit'])->workingCopy()->create();
+    Revision::factory()->create();
+
+    expect($revisions->history($entry)->sole()->attributes['data'])->toBe(['title' => 'Alt'])
+        ->and($revisions->editable($entry))->toMatchArray(['data' => ['title' => 'In Arbeit'], 'workingCopy' => true]);
+});

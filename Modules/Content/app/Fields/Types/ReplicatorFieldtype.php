@@ -13,6 +13,8 @@ use Modules\Content\Fields\Fieldtype;
  * The editor gives every new row an id; the id is the row's identity for the apps, so it must
  * match `^[a-zA-Z0-9_-]{1,100}$` and be unique within the entry. Disabled rows are kept but not
  * delivered. The blueprint compiler compiles `sets` (grouped, or flat in the group `main`).
+ *
+ * @phpstan-import-type CompiledField from Fieldtype
  */
 class ReplicatorFieldtype extends Fieldtype
 {
@@ -91,14 +93,14 @@ class ReplicatorFieldtype extends Fieldtype
     public function process(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
         if (! is_array($value) || ! array_is_list($value)) {
-            $this->invalid($context, 'Use an ordered list of rows.');
+            $this->invalid($context, 'Die Blöcke haben ein ungültiges Format.');
         }
 
         $max = $field['config']['max_sets'] ?? self::MAX_ROWS_PER_ENTRY;
         $min = $field['config']['min_sets'] ?? 0;
 
         if (count($value) > $max || count($value) < $min) {
-            $this->invalid($context, "Add from {$min} to {$max} rows.");
+            $this->invalid($context, "Füge {$min} bis {$max} Blöcke hinzu.");
         }
 
         $errors = [];
@@ -108,7 +110,7 @@ class ReplicatorFieldtype extends Fieldtype
             $rowContext = $context->child($index);
 
             if (! is_array($row) || ($row !== [] && array_is_list($row))) {
-                $errors[$rowContext->path][] = 'Use a row.';
+                $errors[$rowContext->path][] = 'Dieser Block hat ein ungültiges Format.';
 
                 continue;
             }
@@ -116,13 +118,13 @@ class ReplicatorFieldtype extends Fieldtype
             $id = $row['id'] ?? null;
 
             if (! is_string($id) || preg_match(self::ROW_ID, $id) !== 1) {
-                $errors[$rowContext->path.'.id'][] = 'Every row needs an id of up to 100 letters, digits, hyphens or underscores.';
+                $errors[$rowContext->path.'.id'][] = 'Jeder Block braucht eine ID aus bis zu 100 Buchstaben, Ziffern, Binde- oder Unterstrichen.';
 
                 continue;
             }
 
             if (isset($context->state->rowIds[$id])) {
-                $errors[$rowContext->path.'.id'][] = 'Another row already uses this id.';
+                $errors[$rowContext->path.'.id'][] = 'Ein anderer Block hat schon diese ID.';
 
                 continue;
             }
@@ -130,19 +132,19 @@ class ReplicatorFieldtype extends Fieldtype
             $context->state->rowIds[$id] = true;
 
             if (++$context->state->rowCount > self::MAX_ROWS_PER_ENTRY) {
-                $this->invalid($context, 'The entry has too many rows.');
+                $this->invalid($context, 'Der Eintrag hat zu viele Blöcke.');
             }
 
             $set = $this->set($field, $row['type'] ?? null);
 
             if ($set === null) {
-                $errors[$rowContext->path.'.type'][] = 'Choose a block type of this field.';
+                $errors[$rowContext->path.'.type'][] = 'Wähle einen Blocktyp dieses Felds.';
 
                 continue;
             }
 
             if (! is_bool($row['enabled'] ?? true)) {
-                $errors[$rowContext->path.'.enabled'][] = 'Choose on or off.';
+                $errors[$rowContext->path.'.enabled'][] = 'Wähle an oder aus.';
 
                 continue;
             }
@@ -203,7 +205,7 @@ class ReplicatorFieldtype extends Fieldtype
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      * @return array<string, mixed>|null
      */
     private function set(array $field, mixed $type): ?array

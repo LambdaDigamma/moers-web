@@ -4,8 +4,10 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Content\Entries\EntryInheritance;
 use Modules\Content\Entries\EntryRepository;
 use Modules\Content\Exceptions\StaleEntry;
+use Modules\Content\Fields\FieldPipeline;
 use Modules\Content\Models\Entry;
 use Modules\Content\Tests\Support\ContentFixtures;
 use Modules\Management\Models\Organisation;
@@ -129,7 +131,7 @@ it('keeps fields that are not localizable read-only in a localization', function
         ->and($english->data)->toBe(['title' => 'Report']);
 
     expect(storedValidationErrors(fn () => $repository->save($english, ['title' => 'Report', 'category' => 'events'], $english->version)))
-        ->toBe(['category' => ['This field is shared by all sites. Edit it in the origin.']])
+        ->toBe(['category' => ['Dieses Feld gilt für alle Sprachen. Bearbeite es in der Ausgangssprache.']])
         ->and(storedValidationErrors(fn () => $repository->save($english, ['title' => 'Report', 'slug' => 'report'], $english->version)))
         ->toHaveKey('slug');
 
@@ -152,6 +154,35 @@ it('keeps fields that are not localizable read-only in a localization', function
     $repository->save($origin, ['title' => 'Bericht', 'category' => 'events', 'slug' => 'bericht'], $origin->version);
 
     expect($repository->values($english->refresh()))->toMatchArray(['title' => 'Report', 'category' => 'events']);
+});
+
+it('lets a localization empty a field its origin fills and inherit it again', function () {
+    ContentFixtures::useFixtureDefinitions();
+    $repository = app(EntryRepository::class);
+    $note = [['id' => 'n1', 'type' => 'note', 'enabled' => true, 'text' => 'Hallo']];
+    $origin = $repository->create(Organisation::factory()->create(), 'articles', ['title' => 'Bericht', 'summary' => 'Kurz', 'blocks' => $note, 'slug' => 'bericht']);
+
+    $english = $repository->localize($origin, 'en', ['title' => 'Report', 'summary' => '', 'blocks' => [], 'link' => null]);
+
+    expect($english->data)->toBe(['title' => 'Report', 'summary' => '', 'link' => null, 'blocks' => []])
+        ->and($repository->values($english))->toMatchArray(['title' => 'Report', 'summary' => '', 'blocks' => []])
+        ->and(app(EntryInheritance::class)->overridden($english->data, $repository->blueprint($english), true))->toBe(['blocks', 'link', 'summary', 'title'])
+        ->and(app(FieldPipeline::class)->deliver($repository->values($english), $repository->blueprint($english)->fields, ContentFixtures::context($origin->organisation, 'en')))
+        ->not->toHaveKeys(['summary', 'blocks']);
+
+    $english = $repository->save($english, ['title' => 'Report'], $english->version);
+
+    expect($english->data)->toBe(['title' => 'Report'])
+        ->and($repository->values($english))->toMatchArray(['summary' => 'Kurz', 'blocks' => $note]);
+});
+
+it('does not let a localization empty a required field', function () {
+    ContentFixtures::useFixtureDefinitions();
+    $repository = app(EntryRepository::class);
+    $origin = $repository->create(Organisation::factory()->create(), 'articles', ['title' => 'Bericht', 'slug' => 'bericht']);
+
+    expect(storedValidationErrors(fn () => $repository->localize($origin, 'en', ['title' => ''])))
+        ->toBe(['title' => ['Dieses Feld ist ein Pflichtfeld.']]);
 });
 
 it('refuses a save against an older version and leaves the entry unchanged', function () {

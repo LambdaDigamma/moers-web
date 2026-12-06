@@ -2,6 +2,7 @@
 
 namespace Modules\Content\Entries;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,7 @@ final readonly class EntryRepository
         private FieldPipeline $pipeline,
         private EntryInheritance $inheritance,
         private ResourceCatalogs $catalogs,
+        private LocalizationOverrides $overrides,
     ) {}
 
     /**
@@ -131,7 +133,7 @@ final readonly class EntryRepository
     public function find(Organisation $organisation, string $collection, string $slug, string $site, bool $publishedOnly = false): ?Entry
     {
         $definition = $this->collections->get($collection);
-        $query = fn (string $site) => Entry::query()
+        $query = fn (string $site): Builder => Entry::query()
             ->ownedBy($organisation)
             ->where('collection', $collection)
             ->where('site', $site)
@@ -201,7 +203,7 @@ final readonly class EntryRepository
             $this->write($entry, $expectedVersion, []);
 
             if (! $entry->isLocalization()) {
-                $entry->localizations()->get()->each(fn (Entry $localization) => $localization->delete());
+                $entry->localizations()->get()->each(fn (Entry $localization): ?bool => $localization->delete());
             }
 
             $entry->delete();
@@ -220,42 +222,32 @@ final readonly class EntryRepository
     public function validated(Entry $entry, array $values): array
     {
         $blueprint = $this->blueprint($entry);
+        $context = $this->context($entry->organisation, $entry->site);
         $hasSlug = $blueprint->has(self::SLUG);
         $slug = $hasSlug ? ($values[self::SLUG] ?? null) : null;
         $own = $hasSlug ? array_diff_key($values, [self::SLUG => true]) : $values;
-
-        if ($hasSlug && $entry->isLocalization() && ! array_key_exists(self::SLUG, $values)) {
-            $slug = $this->chain($entry)[1]->slug;
-        }
         $errors = [];
+        $merged = $own;
 
         if ($entry->isLocalization()) {
-            $origin = $this->chain($entry)[1];
-            $inherited = $this->values($origin);
+            $chain = $this->chain($entry);
+            $origin = $chain[1];
+            $ancestors = array_map(fn (Entry $ancestor): array => $ancestor->data, array_slice($chain, 1));
+            ['overrides' => $own, 'errors' => $errors] = $this->overrides->separate($own, $this->inheritance->resolve($ancestors, $blueprint), $blueprint, $context);
 
-            foreach ($own as $handle => $value) {
-                if ($blueprint->has($handle) && ! $blueprint->isLocalizable($handle)) {
-                    $sent = $this->pipeline->normalise($blueprint->fields[$handle], $value, $this->context($entry->organisation, $entry->site));
-
-                    if ($sent != ($inherited[$handle] ?? null)) {
-                        $errors[$handle][] = 'This field is shared by all sites. Edit it in the origin.';
-                    }
-
-                    unset($own[$handle]);
-                }
+            if ($hasSlug && ! array_key_exists(self::SLUG, $values)) {
+                $slug = $origin->slug;
             }
 
             if ($hasSlug && ! $blueprint->isLocalizable(self::SLUG)) {
                 if ($slug !== null && $slug !== $origin->slug) {
-                    $errors[self::SLUG][] = 'This field is shared by all sites. Edit it in the origin.';
+                    $errors[self::SLUG][] = LocalizationOverrides::SHARED_FIELD;
                 }
 
                 $slug = $origin->slug;
             }
 
-            $merged = $this->inheritance->resolve([$own, ...array_map(fn (Entry $ancestor): array => $ancestor->data, array_slice($this->chain($entry), 1))], $blueprint);
-        } else {
-            $merged = $own;
+            $merged = $this->inheritance->resolve([$own, ...$ancestors], $blueprint);
         }
 
         if ($hasSlug) {
@@ -263,7 +255,7 @@ final readonly class EntryRepository
         }
 
         try {
-            $processed = $this->pipeline->process($merged, $blueprint->fields, $this->context($entry->organisation, $entry->site));
+            $processed = $this->pipeline->process($merged, $blueprint->fields, $context);
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(array_merge_recursive($errors, $exception->errors()));
         }
@@ -276,11 +268,11 @@ final readonly class EntryRepository
         unset($processed[self::SLUG]);
 
         if ($slug !== null && $this->slugTaken($entry, $entry->site, $slug)) {
-            throw ValidationException::withMessages([self::SLUG => ['Another entry in this site already uses this slug.']]);
+            throw $this->slugTakenError();
         }
 
         return [
-            'data' => $entry->isLocalization() ? array_intersect_key($processed, $own) : $processed,
+            'data' => $entry->isLocalization() ? $this->overrides->stored($processed, $own, $blueprint, $merged) : $processed,
             'slug' => $slug,
         ];
     }
@@ -306,7 +298,7 @@ final readonly class EntryRepository
                 ->where('version', $expectedVersion)
                 ->update([...$attributes, 'version' => $expectedVersion + 1]));
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages([self::SLUG => ['Another entry in this site already uses this slug.']]);
+            throw $this->slugTakenError();
         }
 
         if ($updated === 0) {
@@ -403,10 +395,15 @@ final readonly class EntryRepository
         try {
             DB::transaction(fn (): bool => $entry->save());
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages([self::SLUG => ['Another entry in this site already uses this slug.']]);
+            throw $this->slugTakenError();
         }
 
         return $entry;
+    }
+
+    private function slugTakenError(): ValidationException
+    {
+        return ValidationException::withMessages([self::SLUG => ['Ein anderer Eintrag in dieser Sprache hat schon diese URL.']]);
     }
 
     private function freeSlug(Entry $entry, string $site, ?string $slug): ?string
@@ -421,7 +418,7 @@ final readonly class EntryRepository
             ->where('collection', $entry->collection)
             ->where('site', $site)
             ->where('slug', $slug)
-            ->when($entry->exists, fn ($query) => $query->whereKeyNot($entry->getKey()))
+            ->when($entry->exists, fn (Builder $query): Builder => $query->whereKeyNot($entry->getKey()))
             ->exists();
     }
 }

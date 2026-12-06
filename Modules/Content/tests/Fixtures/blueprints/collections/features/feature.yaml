@@ -11,6 +11,13 @@ tabs:
               localizable: true
               required: true
           -
+            handle: link
+            field:
+              type: link
+              localizable: true
+              collections:
+                - articles
+          -
             handle: image
             field:
               type: assets

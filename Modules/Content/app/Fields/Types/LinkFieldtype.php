@@ -15,7 +15,7 @@ use Modules\Content\Support\YamlFile;
  */
 class LinkFieldtype extends Fieldtype
 {
-    private const string TARGET = '/^(entry|post)::([A-Za-z0-9_-]{1,100})$/';
+    private const string TARGET = '/^(entry|post)::([A-Za-z0-9_-]{1,100})$/D';
 
     public function configKeys(): array
     {
@@ -30,12 +30,12 @@ class LinkFieldtype extends Fieldtype
     public function process(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
         if (! is_string($value)) {
-            $this->invalid($context, 'Enter a link.');
+            $this->invalid($context, 'Gib einen Link ein.');
         }
 
         if (preg_match(self::TARGET, $value, $matches) !== 1) {
             if (! SafeUrl::check($value)) {
-                $this->invalid($context, 'Use an absolute http(s), mailto: or tel: URL, a page or a post.');
+                $this->invalid($context, 'Gib eine vollständige http(s)-, mailto:- oder tel:-Adresse ein oder wähle eine Seite oder einen Beitrag.');
             }
 
             return $value;
@@ -52,7 +52,7 @@ class LinkFieldtype extends Fieldtype
             }
         }
 
-        $this->invalid($context, $kind === 'entry' ? 'Choose a page of this organisation.' : 'Choose a post of this organisation.');
+        $this->invalid($context, $kind === 'entry' ? 'Wähle eine Seite dieser Organisation.' : 'Wähle einen Beitrag dieser Organisation.');
     }
 
     public function references(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array

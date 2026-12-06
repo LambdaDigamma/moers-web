@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use Modules\Content\Blueprints\Blueprint;
 use Modules\Content\Blueprints\BlueprintRegistry;
 use Modules\Content\Entries\EntryInheritance;
+use Modules\Content\Entries\LocalizationOverrides;
 use Modules\Content\Exceptions\StaleEntry;
 use Modules\Content\Fields\FieldContext;
 use Modules\Content\Fields\FieldPipeline;
@@ -32,6 +33,7 @@ final readonly class GlobalVariables
         private EntryInheritance $inheritance,
         private Sites $sites,
         private ResourceCatalogs $catalogs,
+        private LocalizationOverrides $overrides,
     ) {}
 
     public function variables(Organisation $organisation, string $handle, string $site): ?GlobalSetVariables
@@ -80,29 +82,18 @@ final readonly class GlobalVariables
         $this->assertSite($definition, $site);
         $blueprint = $this->blueprint($handle);
         $isOrigin = $site === $definition->originSite();
+        $context = new FieldContext($organisation, $this->sites->get($site), $this->catalogs);
         $errors = [];
         $merged = $values;
 
         if (! $isOrigin) {
             $inherited = $this->values($organisation, $handle, $definition->originSite());
-
-            foreach ($values as $field => $value) {
-                if ($blueprint->has($field) && ! $blueprint->isLocalizable($field)) {
-                    $sent = $this->pipeline->normalise($blueprint->fields[$field], $value, new FieldContext($organisation, $this->sites->get($site), $this->catalogs));
-
-                    if ($sent != ($inherited[$field] ?? null)) {
-                        $errors[$field][] = 'This field is shared by all sites. Edit it in the first site.';
-                    }
-
-                    unset($values[$field]);
-                }
-            }
-
+            ['overrides' => $values, 'errors' => $errors] = $this->overrides->separate($values, $inherited, $blueprint, $context);
             $merged = $this->inheritance->resolve([$values, $inherited], $blueprint);
         }
 
         try {
-            $processed = $this->pipeline->process($merged, $blueprint->fields, new FieldContext($organisation, $this->sites->get($site), $this->catalogs));
+            $processed = $this->pipeline->process($merged, $blueprint->fields, $context);
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(array_merge_recursive($errors, $exception->errors()));
         }
@@ -111,7 +102,7 @@ final readonly class GlobalVariables
             throw ValidationException::withMessages($errors);
         }
 
-        return $this->write($organisation, $handle, $site, $isOrigin ? $processed : array_intersect_key($processed, $values), $expectedVersion);
+        return $this->write($organisation, $handle, $site, $isOrigin ? $processed : $this->overrides->stored($processed, $values, $blueprint, $merged), $expectedVersion);
     }
 
     /**

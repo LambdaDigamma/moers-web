@@ -46,12 +46,12 @@ class IntegerFieldtype extends Fieldtype
 
     public function process(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
-        if (is_string($value) && preg_match('/^-?[0-9]{1,18}$/', $value) === 1) {
+        if (is_string($value) && preg_match('/^-?[0-9]{1,18}$/D', $value) === 1) {
             $value = (int) $value;
         }
 
         if (! is_int($value)) {
-            $this->invalid($context, 'Enter a whole number.');
+            $this->invalid($context, 'Gib eine ganze Zahl ein.');
         }
 
         $min = $field['config']['min'] ?? null;
@@ -59,9 +59,9 @@ class IntegerFieldtype extends Fieldtype
 
         if (($min !== null && $value < $min) || ($max !== null && $value > $max)) {
             $this->invalid($context, match (true) {
-                $min !== null && $max !== null => "Enter a number from {$min} to {$max}.",
-                $min !== null => "Enter a number of at least {$min}.",
-                default => "Enter a number of at most {$max}.",
+                $min !== null && $max !== null => "Gib eine Zahl von {$min} bis {$max} ein.",
+                $min !== null => "Gib eine Zahl ab {$min} ein.",
+                default => "Gib eine Zahl bis {$max} ein.",
             });
         }
 

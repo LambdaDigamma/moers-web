@@ -4,6 +4,7 @@ namespace Modules\Content\Blueprints;
 
 use Illuminate\Support\Str;
 use Modules\Content\Exceptions\InvalidContentDefinition;
+use Modules\Content\Fields\Fieldtype;
 use Modules\Content\Fields\FieldtypeRegistry;
 use Modules\Content\Fields\Types\ReplicatorFieldtype;
 use Modules\Content\Support\YamlFile;
@@ -16,6 +17,8 @@ use Modules\Content\Support\YamlFile;
  * whole (`{import: fieldset, prefix: x_}`); replicator `sets` in groups (a flat map of sets is
  * wrapped into the group `main`); `if`/`unless` conditions. Anything else, including unknown
  * keys, fieldtypes and validation rules, throws InvalidContentDefinition.
+ *
+ * @phpstan-import-type CompiledField from Fieldtype
  */
 final readonly class BlueprintCompiler
 {
@@ -160,7 +163,7 @@ final readonly class BlueprintCompiler
                 YamlFile::assertKeys($entry, ['import', 'prefix'], $entryContext);
                 $prefix = $entry['prefix'] ?? '';
 
-                if (! is_string($prefix) || ($prefix !== '' && preg_match('/^[a-z][a-z0-9_]*$/', $prefix) !== 1)) {
+                if (! is_string($prefix) || ($prefix !== '' && preg_match('/^[a-z][a-z0-9_]*$/D', $prefix) !== 1)) {
                     throw InvalidContentDefinition::at($entryContext.'.prefix', 'Expected a lowercase prefix.');
                 }
 
@@ -236,7 +239,7 @@ final readonly class BlueprintCompiler
      */
     private function fieldsetEntries(mixed $handle, string $context, array $imports): array
     {
-        if (! is_string($handle) || preg_match('/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/', $handle) !== 1) {
+        if (! is_string($handle) || preg_match('/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/D', $handle) !== 1) {
             throw InvalidContentDefinition::at($context, 'Expected a fieldset handle, got '.json_encode($handle).'.');
         }
 
@@ -282,7 +285,7 @@ final readonly class BlueprintCompiler
 
     /**
      * @param  list<string>  $imports
-     * @return array<string, mixed>
+     * @return CompiledField
      */
     private function compileField(string $handle, mixed $config, string $context, array $imports): array
     {
@@ -452,7 +455,7 @@ final readonly class BlueprintCompiler
     }
 
     /**
-     * @param  array<string, array<string, mixed>>  $fields
+     * @param  array<string, CompiledField>  $fields
      */
     private function assertConditionTargets(array $fields, string $context): void
     {
@@ -483,8 +486,8 @@ final readonly class BlueprintCompiler
     }
 
     /**
-     * @param  array<string, array<string, mixed>>  $fields
-     * @param  array<string, mixed>  $field
+     * @param  array<string, CompiledField>  $fields
+     * @param  CompiledField  $field
      */
     private function add(array &$fields, string $handle, array $field, string $context): void
     {
