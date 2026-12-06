@@ -80,6 +80,7 @@ declare namespace Modules.Content.Data {
         entryId: string | null;
         published: boolean;
         isOrigin: boolean;
+        hasWorkingCopy: boolean;
     };
     export type FieldData = {
         handle: string;

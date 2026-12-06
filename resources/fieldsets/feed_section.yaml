@@ -4,6 +4,7 @@ fields:
     handle: title
     field:
       type: text
+      width: 66
       display: Titel
       instructions: Ohne Titel zeigen die Apps den Namen des ersten Feeds.
       character_limit: 200
@@ -11,12 +12,14 @@ fields:
     handle: show_title
     field:
       type: toggle
+      width: 33
       display: Titel anzeigen
       default: true
   -
     handle: layout
     field:
       type: select
+      width: 50
       display: Darstellung
       required: true
       default: list
@@ -39,6 +42,7 @@ fields:
     handle: limit
     field:
       type: integer
+      width: 50
       display: Anzahl der Beiträge
       required: true
       default: 10
@@ -55,6 +59,7 @@ fields:
     handle: link_title
     field:
       type: text
+      width: 50
       display: Linktext
       instructions: Ein Link im Kopf des Bereichs, etwa zum Instagram-Profil.
       character_limit: 100
@@ -62,6 +67,7 @@ fields:
     handle: link_url
     field:
       type: text
+      width: 50
       display: Link-Adresse
       character_limit: 2000
       validate:

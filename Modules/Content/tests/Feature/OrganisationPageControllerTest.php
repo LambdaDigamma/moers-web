@@ -57,6 +57,7 @@ function sendPageRequest(string $route, Organisation $organisation, Entry $page)
         'publish' => post(route('organisations.pages.publish', [$organisation, $page->id]), $version),
         'unpublish' => post(route('organisations.pages.unpublish', [$organisation, $page->id]), $version),
         'revisions.store' => post(route('organisations.pages.revisions.store', [$organisation, $page->id]), [...$version, 'message' => 'Stand']),
+        'revisions.show' => getJson(route('organisations.pages.revisions.show', [$organisation, $page->id, Revision::query()->where('key', "collections/pages/de/{$page->id}")->latest('id')->value('id')])),
         'restore' => post(route('organisations.pages.restore', [$organisation, $page->id, Revision::query()->where('key', "collections/pages/de/{$page->id}")->latest('id')->value('id')]), $version),
         'discard' => post(route('organisations.pages.discard', [$organisation, $page->id]), $version),
         'destroy' => delete(route('organisations.pages.destroy', [$organisation, $page->id]), $version),
@@ -74,6 +75,7 @@ dataset('page routes', [
     'publish' => ['publish', OrganisationRole::Editor],
     'unpublish' => ['unpublish', OrganisationRole::Editor],
     'revisions.store' => ['revisions.store', OrganisationRole::Editor],
+    'revisions.show' => ['revisions.show', OrganisationRole::Viewer],
     'restore' => ['restore', OrganisationRole::Editor],
     'discard' => ['discard', OrganisationRole::Editor],
     'destroy' => ['destroy', OrganisationRole::Editor],
@@ -107,7 +109,7 @@ it('allows platform admins every page route and keeps outsiders out of all of th
 
     actingAs(User::factory()->admin()->create());
     expect(sendPageRequest($route, $organisation, $page)->status())->toBeIn([200, 302]);
-})->with(['index', 'create', 'store', 'edit', 'update', 'publish', 'unpublish', 'revisions.store', 'restore', 'discard', 'destroy', 'screens.update', 'posts.search']);
+})->with(['index', 'create', 'store', 'edit', 'update', 'publish', 'unpublish', 'revisions.store', 'revisions.show', 'restore', 'discard', 'destroy', 'screens.update', 'posts.search']);
 
 it('lets authors save their own pages, published or not, but not pages by others', function () {
     [$author, $organisation] = pageMember(OrganisationRole::Author);
@@ -254,6 +256,26 @@ it('refuses a save against an older version with the stale banner and keeps the 
         ->and($page->published)->toBeFalse();
 });
 
+it('shows a revision read-only without touching the working copy', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Editor);
+    $revisions = app(EntryRevisions::class);
+    $page = storedPage($organisation, ['title' => 'Vorher']);
+    $stored = $revisions->createRevision($page, $page->version, 'Ausgangsstand');
+    $page = $revisions->save($page->refresh(), ['title' => 'Nachher'], $page->version);
+    $other = storedPage($organisation, ['slug' => 'andere']);
+    actingAs($user);
+
+    getJson(route('organisations.pages.revisions.show', [$organisation, $page->id, $stored->id]))
+        ->assertOk()
+        ->assertJsonPath('data.values.title', 'Vorher')
+        ->assertJsonPath('data.hasWorkingCopy', false)
+        ->assertJsonPath('data.abilities', ['save' => false, 'publish' => false, 'delete' => false]);
+
+    expect($revisions->editable($page->refresh())['data']['title'])->toBe('Nachher');
+    getJson(route('organisations.pages.revisions.show', [$organisation, $other->id, $stored->id]))->assertNotFound();
+    getJson(route('organisations.pages.revisions.show', [$organisation, $page->id, $stored->id, 'site' => 'en']))->assertNotFound();
+});
+
 it('publishes with a message, takes a page offline, restores a revision and discards changes', function () {
     [$user, $organisation] = pageMember(OrganisationRole::Editor);
     $page = storedPage($organisation, published: false);
@@ -278,6 +300,20 @@ it('publishes with a message, takes a page offline, restores a revision and disc
         ->and(Revision::query()->where('key', "collections/pages/de/{$page->id}")->pluck('action')->map->value->all())->toBe(['publish', 'unpublish']);
 
     post(route('organisations.pages.restore', [$organisation, storedPage($organisation, ['slug' => 'x'])->id, $publish->id]), ['version' => 1])->assertNotFound();
+});
+
+it('tells the editor which sites have saved changes that are not published yet', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Editor);
+    $page = storedPage($organisation);
+    app(EntryRevisions::class)->save($page, ['title' => 'Programm!'], $page->version);
+    actingAs($user);
+
+    get(route('organisations.pages.edit', [$organisation, $page->id, 'site' => 'en']))
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('entry.sites.0.handle', 'de')
+            ->where('entry.sites.0.hasWorkingCopy', true)
+            ->where('entry.sites.1.handle', 'en')
+            ->where('entry.sites.1.hasWorkingCopy', false));
 });
 
 it('takes every site of a page offline with the original and publishes a translation only after it', function () {

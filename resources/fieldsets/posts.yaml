@@ -4,12 +4,14 @@ fields:
     handle: title
     field:
       type: text
+      width: 66
       display: Titel
       character_limit: 200
   -
     handle: show_title
     field:
       type: toggle
+      width: 33
       display: Titel anzeigen
       default: true
   -

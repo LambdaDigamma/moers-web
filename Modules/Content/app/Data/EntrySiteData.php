@@ -6,7 +6,8 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * One site of an entry's collection and the entry's version in it, if there is one.
+ * One site of an entry's collection and the entry's version in it, if there is one, with whether
+ * that version has saved changes that are not published yet.
  */
 #[TypeScript]
 final class EntrySiteData extends Data
@@ -18,5 +19,6 @@ final class EntrySiteData extends Data
         public ?string $entryId,
         public bool $published,
         public bool $isOrigin,
+        public bool $hasWorkingCopy = false,
     ) {}
 }
