@@ -17,6 +17,11 @@ use Modules\Content\Support\YamlFile;
  */
 final class Collections extends YamlDefinitions
 {
+    /**
+     * The collection of the pages the apps show.
+     */
+    public const string PAGES = 'pages';
+
     public function __construct(
         string $path,
         private readonly Sites $sites,

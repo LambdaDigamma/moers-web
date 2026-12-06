@@ -60,7 +60,7 @@ function sendPageRequest(string $route, Organisation $organisation, Entry $page)
         'restore' => post(route('organisations.pages.restore', [$organisation, $page->id, Revision::query()->where('key', "collections/pages/de/{$page->id}")->latest('id')->value('id')]), $version),
         'discard' => post(route('organisations.pages.discard', [$organisation, $page->id]), $version),
         'destroy' => delete(route('organisations.pages.destroy', [$organisation, $page->id]), $version),
-        'screens.update' => put(route('organisations.pages.screens.update', $organisation), ['screen' => 'news', 'page' => $page->id]),
+        'screens.update' => put(route('organisations.pages.screens.update', $organisation), ['screen' => 'news', 'page' => $page->id, 'version' => app(FixedScreens::class)->version($organisation, 'news')]),
         'posts.search' => getJson(route('organisations.pages.posts.search', [$organisation, 'q' => 'x'])),
     };
 }
@@ -146,7 +146,7 @@ it('lists the pages with their state in each site and the screens that show them
             ->where('pages.0.screens', ['News-Tab'])
             ->where('pages.1.id', $draft->id)
             ->where('pages.1.sites.0.status', 'draft')
-            ->where('screens', [['handle' => 'news', 'label' => 'News-Tab', 'pageId' => $news->id]])
+            ->where('screens', [['handle' => 'news', 'label' => 'News-Tab', 'pageId' => $news->id, 'version' => app(FixedScreens::class)->version($organisation, 'news')]])
             ->where('can', ['create' => false, 'assignScreens' => false]));
 });
 
@@ -326,18 +326,37 @@ it('assigns a page to the News screen and clears it again', function () {
     [$user, $organisation] = pageMember(OrganisationRole::Editor);
     $page = storedPage($organisation);
     $foreign = storedPage(Organisation::factory()->create());
+    $screens = app(FixedScreens::class);
+    $assign = fn (array $data) => put(route('organisations.pages.screens.update', $organisation), [...$data, 'version' => $screens->version($organisation, 'news')]);
     actingAs($user);
 
-    put(route('organisations.pages.screens.update', $organisation), ['screen' => 'news', 'page' => $page->id])->assertSessionHasNoErrors();
+    $assign(['screen' => 'news', 'page' => $page->id])->assertSessionHasNoErrors();
 
-    expect(app(FixedScreens::class)->assignedId($organisation, 'news'))->toBe($page->id)
-        ->and(app(FixedScreens::class)->page($organisation, 'news', 'en')->origin_id)->toBe($page->id);
+    expect($screens->assignedId($organisation, 'news'))->toBe($page->id)
+        ->and($screens->page($organisation, 'news', 'en')->origin_id)->toBe($page->id);
 
-    put(route('organisations.pages.screens.update', $organisation), ['screen' => 'news', 'page' => $foreign->id])->assertSessionHasErrors(['page']);
-    put(route('organisations.pages.screens.update', $organisation), ['screen' => 'home', 'page' => $page->id])->assertSessionHasErrors(['screen']);
-    put(route('organisations.pages.screens.update', $organisation), ['screen' => 'news', 'page' => null])->assertSessionHasNoErrors();
+    $assign(['screen' => 'news', 'page' => $foreign->id])->assertSessionHasErrors(['page']);
+    $assign(['screen' => 'home', 'page' => $page->id])->assertSessionHasErrors(['screen']);
+    $assign(['screen' => 'news', 'page' => null])->assertSessionHasNoErrors();
 
-    expect(app(FixedScreens::class)->assignedId($organisation, 'news'))->toBeNull();
+    expect($screens->assignedId($organisation, 'news'))->toBeNull();
+});
+
+it('refuses an assignment made against an older version of it', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Editor);
+    $page = storedPage($organisation);
+    $other = storedPage($organisation, ['slug' => 'andere']);
+    $screens = app(FixedScreens::class);
+    $seen = $screens->version($organisation, 'news');
+    $screens->assign($organisation, 'news', $other->id);
+    actingAs($user);
+
+    put(route('organisations.pages.screens.update', $organisation), ['screen' => 'news', 'page' => $page->id, 'version' => $seen])
+        ->assertSessionHasErrors(['stale_entry' => 'Die Zuordnung wurde inzwischen geändert – bitte neu laden.']);
+    put(route('organisations.pages.screens.update', $organisation), ['screen' => 'news', 'page' => $page->id])
+        ->assertSessionHasErrors(['version']);
+
+    expect($screens->assignedId($organisation, 'news'))->toBe($other->id);
 });
 
 it('searches the posts of the organisation\'s feeds', function () {

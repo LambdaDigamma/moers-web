@@ -11,6 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Content\Collections\Collections;
 use Modules\Content\Data\EntryAbilitiesData;
 use Modules\Content\Entries\EntryEditor;
 use Modules\Content\Entries\EntryReferences;
@@ -42,8 +43,6 @@ use Modules\Management\Models\Organisation;
  */
 class OrganisationPageController extends Controller
 {
-    public const string COLLECTION = 'pages';
-
     public const string STALE_MESSAGE = 'Diese Seite wurde inzwischen geändert – bitte neu laden.';
 
     public function __construct(
@@ -58,7 +57,7 @@ class OrganisationPageController extends Controller
         $assignments = $this->screens->assignments($organisation);
         $origins = Entry::query()
             ->ownedBy($organisation)
-            ->where('collection', self::COLLECTION)
+            ->where('collection', Collections::PAGES)
             ->whereNull('origin_id')
             ->with('localizations')
             ->orderBy('created_at')
@@ -91,6 +90,7 @@ class OrganisationPageController extends Controller
                 'handle' => $screen,
                 'label' => $this->screens->label($screen),
                 'pageId' => $assignments[$screen],
+                'version' => $this->screens->version($organisation, $screen),
             ], $this->screens->handles()),
             'can' => [
                 'create' => $request->user()->can('create', [Entry::class, $organisation]),
@@ -115,7 +115,7 @@ class OrganisationPageController extends Controller
             $values[EntryRepository::SLUG] = $slug;
         }
 
-        $page = $this->entries->create($organisation, self::COLLECTION, $values, createdBy: $request->user()->id);
+        $page = $this->entries->create($organisation, Collections::PAGES, $values, createdBy: $request->user()->id);
 
         Inertia::flash('success', 'Die Seite wurde angelegt.');
 
@@ -226,12 +226,12 @@ class OrganisationPageController extends Controller
     {
         $page = $request->validated('page');
 
-        if (is_string($page) && $this->entries->findById($organisation, $page)?->isLocalization() !== false) {
+        if (is_string($page) && $this->entries->findOrigin($organisation, Collections::PAGES, $page) === null) {
             return back()->withErrors(['page' => 'Wähle eine Seite dieser Organisation.']);
         }
 
         try {
-            $this->screens->assign($organisation, $request->validated('screen'), $page);
+            $this->screens->assign($organisation, $request->validated('screen'), $page, (int) $request->validated('version'));
         } catch (StaleEntry) {
             return back()->withErrors([StaleEntry::CODE => 'Die Zuordnung wurde inzwischen geändert – bitte neu laden.']);
         }
@@ -258,9 +258,7 @@ class OrganisationPageController extends Controller
      */
     private function page(Organisation $organisation, string $id, mixed $site): Entry
     {
-        $origin = $this->entries->findById($organisation, $id);
-        abort_if($origin === null || $origin->isLocalization() || $origin->collection !== self::COLLECTION, 404);
-        $origin->setRelation('organisation', $organisation);
+        $origin = $this->entries->findOrigin($organisation, Collections::PAGES, $id) ?? abort(404);
 
         if (! is_string($site) || $site === '' || $site === $origin->site) {
             return $origin;

@@ -5,6 +5,7 @@ namespace Modules\Festival\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
+use Modules\Content\Collections\Collections;
 use Modules\Content\Entries\EntryRepository;
 use Modules\Content\Models\Entry;
 use Modules\Content\Screens\FixedScreens;
@@ -21,8 +22,6 @@ use OpenApi\Attributes as OA;
  */
 class PageController extends Controller
 {
-    public const string COLLECTION = 'pages';
-
     public function __construct(
         private readonly EntryRepository $entries,
         private readonly PageResolver $resolver,
@@ -68,13 +67,7 @@ class PageController extends Controller
     private function page(?string $id): JsonResponse
     {
         $organisation = Organisation::festival();
-        $origin = $id === null ? null : $this->entries->findById($organisation, $id);
-
-        if ($origin === null || $origin->isLocalization() || $origin->collection !== self::COLLECTION) {
-            abort(404);
-        }
-
-        $origin->setRelation('organisation', $organisation);
+        $origin = ($id === null ? null : $this->entries->findOrigin($organisation, Collections::PAGES, $id)) ?? abort(404);
         $site = $this->sites->fromLanguage(app()->getLocale())->handle;
         $page = $this->entries->forSite($origin, $site, publishedOnly: true) ?? abort(404);
         $page->setRelation('organisation', $organisation);
