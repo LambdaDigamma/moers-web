@@ -130,6 +130,8 @@ it('validates alt, credits and the focus point through the container blueprint',
     } catch (ValidationException $exception) {
         expect($exception->errors())->toHaveKeys(['alt', 'credits', 'focus']);
     }
+
+    expect(fn () => $assets->updateData($asset, ['focus' => "30-70-1\n"]))->toThrow(ValidationException::class, 'Der Fokuspunkt hat das Format x-y-zoom');
 });
 
 it('replaces the file under the same path with a new version and new presets', function () {

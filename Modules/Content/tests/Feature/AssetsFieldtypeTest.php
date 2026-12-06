@@ -53,6 +53,7 @@ it('rejects missing paths, paths of another organisation and too many files', fu
     'missing' => [['hero' => 'fehlt.jpg'], 'Wähle Bilder dieser Organisation.'],
     'other organisation' => [['hero' => 'fremd.jpg'], 'Wähle Bilder dieser Organisation.'],
     'path traversal' => [['hero' => '../1/pages/a.jpg'], 'Wähle Bilder über ihren Pfad.'],
+    'trailing newline' => [['hero' => "a.jpg\n"], 'Wähle Bilder über ihren Pfad.'],
     'two for one' => [['hero' => ['a.jpg', 'b.jpg']], 'Wähle ein Bild.'],
     'duplicates' => [['gallery' => ['a.jpg', 'a.jpg']], 'Wähle jedes Bild nur einmal.'],
 ]);
