@@ -2,16 +2,20 @@
 
 namespace Modules\Content\Blueprints;
 
+use Modules\Content\Fields\Fieldtype;
+
 /**
  * A compiled blueprint. `fields` holds every top-level field by handle; `tabs` keeps the layout
  * (tabs → sections → field handles) for the editor.
+ *
+ * @phpstan-import-type CompiledField from Fieldtype
  */
 final readonly class Blueprint
 {
     /**
      * @param  string  $handle  the registry key, such as `collections.pages.page`
      * @param  list<array{handle: string, display: string, instructions?: string, sections: list<array{display?: string, instructions?: string, fields: list<string>}>}>  $tabs
-     * @param  array<string, array<string, mixed>>  $fields
+     * @param  array<string, CompiledField>  $fields
      */
     public function __construct(
         public string $handle,
@@ -26,7 +30,7 @@ final readonly class Blueprint
     }
 
     /**
-     * @return array<string, mixed>|null
+     * @return CompiledField|null
      */
     public function field(string $handle): ?array
     {

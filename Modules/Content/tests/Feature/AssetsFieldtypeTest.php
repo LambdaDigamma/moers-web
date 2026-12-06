@@ -50,11 +50,12 @@ it('rejects missing paths, paths of another organisation and too many files', fu
     expect(fn () => app(FieldPipeline::class)->process($values, assetFields(), ContentFixtures::context($organisation)))
         ->toThrow(ValidationException::class, $error);
 })->with([
-    'missing' => [['hero' => 'fehlt.jpg'], 'Choose images of this organisation.'],
-    'other organisation' => [['hero' => 'fremd.jpg'], 'Choose images of this organisation.'],
-    'path traversal' => [['hero' => '../1/pages/a.jpg'], 'Choose images by their path.'],
-    'two for one' => [['hero' => ['a.jpg', 'b.jpg']], 'Choose one image.'],
-    'duplicates' => [['gallery' => ['a.jpg', 'a.jpg']], 'Choose each image only once.'],
+    'missing' => [['hero' => 'fehlt.jpg'], 'Wähle Bilder dieser Organisation.'],
+    'other organisation' => [['hero' => 'fremd.jpg'], 'Wähle Bilder dieser Organisation.'],
+    'path traversal' => [['hero' => '../1/pages/a.jpg'], 'Wähle Bilder über ihren Pfad.'],
+    'trailing newline' => [['hero' => "a.jpg\n"], 'Wähle Bilder über ihren Pfad.'],
+    'two for one' => [['hero' => ['a.jpg', 'b.jpg']], 'Wähle ein Bild.'],
+    'duplicates' => [['gallery' => ['a.jpg', 'a.jpg']], 'Wähle jedes Bild nur einmal.'],
 ]);
 
 it('delivers the phone preset with size, alt and credits', function () {
@@ -102,7 +103,7 @@ it('stores nothing for an empty image and requires one when the field is require
 
     expect($pipeline->process(['hero' => $empty, 'gallery' => $empty], assetFields(), ContentFixtures::context($organisation)))->toBe([])
         ->and(fn () => $pipeline->process(['hero' => $empty], $required, ContentFixtures::context($organisation)))
-        ->toThrow(ValidationException::class, 'This field is required.');
+        ->toThrow(ValidationException::class, 'Dieses Feld ist ein Pflichtfeld.');
 })->with([
     'empty list' => [[]],
     'null' => [null],

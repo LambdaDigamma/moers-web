@@ -34,7 +34,12 @@ final class NewsTab
                 continue;
             }
 
-            $posts = $this->posts($section, $shownPostIds);
+            $posts = $this->posts(new FeedSelection(
+                feedIds: $section->feeds->modelKeys(),
+                layout: $section->layout,
+                limit: $section->item_limit,
+                manualOrder: $section->manual_order,
+            ), $shownPostIds);
 
             if ($posts->isEmpty()) {
                 continue;
@@ -54,24 +59,29 @@ final class NewsTab
     }
 
     /**
-     * Up to `item_limit` posts of the section's feeds that its layout can show, newest first
-     * (or in the feed's manual order first). Posts are read in chunks of the limit until enough
-     * pass the layout, so a section is only short when its feeds have no more posts it can show.
+     * Up to `limit` posts of the selection's feeds that its layout can show, newest first (or in
+     * the feed's manual order first), leaving out the given posts. Posts are read in chunks of the
+     * limit until enough pass the layout, so a section is only short when its feeds have no more
+     * posts it can show.
      *
-     * @param  list<int>  $shownPostIds
+     * @param  list<int>  $excludedPostIds
      * @return Collection<int, Post>
      */
-    private function posts(NewsSection $section, array $shownPostIds): Collection
+    public function posts(FeedSelection $selection, array $excludedPostIds = []): Collection
     {
-        $limit = $section->item_limit;
+        if ($selection->feedIds === []) {
+            return collect();
+        }
+
+        $limit = $selection->limit;
         $post = new Post;
-        $feedIds = $section->feeds->modelKeys();
+        $feedIds = $selection->feedIds;
 
         return Post::query()
             ->select($post->qualifyColumn('*'))
             ->whereHas('feeds', fn (Builder $feeds) => $feeds->whereKey($feedIds))
             ->when(
-                $section->manual_order && count($feedIds) === 1,
+                $selection->usesManualOrder(),
                 fn (Builder $query) => $query
                     ->leftJoin('publications as manual_order', fn ($join) => $join
                         ->on('manual_order.post_id', '=', $post->qualifyColumn('id'))
@@ -79,12 +89,12 @@ final class NewsTab
                     ->orderByRaw($query->getQuery()->getGrammar()->wrap('manual_order.order').' is null')
                     ->orderBy('manual_order.order')
             )
-            ->whereNotIn($post->qualifyColumn('id'), $shownPostIds)
+            ->whereNotIn($post->qualifyColumn('id'), $excludedPostIds)
             ->newestFirst()
             ->orderByDesc($post->qualifyColumn('id'))
             ->with(['media'])
             ->lazy($limit)
-            ->filter(fn (Post $post): bool => $section->layout->shows($post))
+            ->filter(fn (Post $post): bool => $selection->layout->shows($post))
             ->take($limit)
             ->values()
             ->collect();

@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use Modules\Content\Blueprints\Blueprint;
 use Modules\Content\Blueprints\BlueprintRegistry;
 use Modules\Content\Entries\EntryInheritance;
+use Modules\Content\Entries\LocalizationOverrides;
 use Modules\Content\Exceptions\StaleEntry;
 use Modules\Content\Fields\FieldContext;
 use Modules\Content\Fields\FieldPipeline;
@@ -21,7 +22,7 @@ use Modules\Management\Models\Organisation;
  * Reads and writes the values of an organisation's global sets. The set's first site holds the
  * values; another site stores only the localizable fields it overrides and inherits the rest,
  * as entries do. Writes go through the field pipeline and need the version that was loaded
- * (0 while nothing is stored yet).
+ * (0 while nothing is stored yet); validation and the write share one transaction.
  */
 final readonly class GlobalVariables
 {
@@ -32,6 +33,7 @@ final readonly class GlobalVariables
         private EntryInheritance $inheritance,
         private Sites $sites,
         private ResourceCatalogs $catalogs,
+        private LocalizationOverrides $overrides,
     ) {}
 
     public function variables(Organisation $organisation, string $handle, string $site): ?GlobalSetVariables
@@ -80,38 +82,30 @@ final readonly class GlobalVariables
         $this->assertSite($definition, $site);
         $blueprint = $this->blueprint($handle);
         $isOrigin = $site === $definition->originSite();
-        $errors = [];
-        $merged = $values;
+        $context = new FieldContext($organisation, $this->sites->get($site), $this->catalogs);
 
-        if (! $isOrigin) {
-            $inherited = $this->values($organisation, $handle, $definition->originSite());
+        return DB::transaction(function () use ($organisation, $handle, $site, $values, $expectedVersion, $definition, $blueprint, $isOrigin, $context): GlobalSetVariables {
+            $errors = [];
+            $merged = $values;
 
-            foreach ($values as $field => $value) {
-                if ($blueprint->has($field) && ! $blueprint->isLocalizable($field)) {
-                    $sent = $this->pipeline->normalise($blueprint->fields[$field], $value, new FieldContext($organisation, $this->sites->get($site), $this->catalogs));
-
-                    if ($sent != ($inherited[$field] ?? null)) {
-                        $errors[$field][] = 'This field is shared by all sites. Edit it in the first site.';
-                    }
-
-                    unset($values[$field]);
-                }
+            if (! $isOrigin) {
+                $inherited = $this->values($organisation, $handle, $definition->originSite());
+                ['overrides' => $values, 'errors' => $errors] = $this->overrides->separate($values, $inherited, $blueprint, $context);
+                $merged = $this->inheritance->resolve([$values, $inherited], $blueprint);
             }
 
-            $merged = $this->inheritance->resolve([$values, $inherited], $blueprint);
-        }
+            try {
+                $processed = $this->pipeline->process($merged, $blueprint->fields, $context);
+            } catch (ValidationException $exception) {
+                throw ValidationException::withMessages(array_merge_recursive($errors, $exception->errors()));
+            }
 
-        try {
-            $processed = $this->pipeline->process($merged, $blueprint->fields, new FieldContext($organisation, $this->sites->get($site), $this->catalogs));
-        } catch (ValidationException $exception) {
-            throw ValidationException::withMessages(array_merge_recursive($errors, $exception->errors()));
-        }
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
 
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
-
-        return $this->write($organisation, $handle, $site, $isOrigin ? $processed : array_intersect_key($processed, $values), $expectedVersion);
+            return $this->write($organisation, $handle, $site, $isOrigin ? $processed : $this->overrides->stored($processed, $values, $blueprint, $merged), $expectedVersion);
+        });
     }
 
     /**

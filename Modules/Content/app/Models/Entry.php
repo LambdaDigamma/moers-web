@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Modules\Content\Database\Factories\EntryFactory;
 use Modules\Management\Models\Concerns\BelongsToOrganisation;
+use Modules\Management\Models\Concerns\HasAuthor;
 
 /**
  * An entry of a content collection in one site. A localization points at its origin and stores
@@ -19,6 +20,7 @@ use Modules\Management\Models\Concerns\BelongsToOrganisation;
  *
  * @property string $id
  * @property int $organisation_id
+ * @property int|null $created_by
  * @property string $site
  * @property string|null $origin_id
  * @property bool $published
@@ -34,7 +36,7 @@ use Modules\Management\Models\Concerns\BelongsToOrganisation;
 class Entry extends Model
 {
     /** @use HasFactory<EntryFactory> */
-    use BelongsToOrganisation, HasFactory, HasUuids, SoftDeletes;
+    use BelongsToOrganisation, HasAuthor, HasFactory, HasUuids, SoftDeletes;
 
     protected $fillable = [
         'organisation_id',

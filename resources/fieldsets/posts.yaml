@@ -1,0 +1,36 @@
+title: Ausgewählte Beiträge
+fields:
+  -
+    handle: title
+    field:
+      type: text
+      display: Titel
+      character_limit: 200
+  -
+    handle: show_title
+    field:
+      type: toggle
+      display: Titel anzeigen
+      default: true
+  -
+    handle: layout
+    field:
+      type: select
+      display: Darstellung
+      required: true
+      default: list
+      options:
+        hero: Große Karten
+        videos: Videos
+        list: Liste
+        grid: Bilderraster
+  -
+    handle: posts
+    field:
+      type: entries
+      display: Beiträge
+      instructions: Beiträge, die die Darstellung nicht zeigen kann, fehlen in den Apps.
+      required: true
+      collections:
+        - posts
+      max_items: 50

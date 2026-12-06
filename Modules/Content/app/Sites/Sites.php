@@ -79,14 +79,14 @@ final class Sites
             $segments = array_map('trim', explode(';', $part));
             $tag = str_replace('_', '-', $segments[0]);
 
-            if ($tag === '' || $tag === '*' || preg_match('/^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$/', $tag) !== 1) {
+            if ($tag === '' || $tag === '*' || preg_match('/^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$/D', $tag) !== 1) {
                 continue;
             }
 
             $quality = 1.0;
 
             foreach (array_slice($segments, 1) as $parameter) {
-                if (preg_match('/^q=([0-9.]+)$/i', $parameter, $matches) === 1) {
+                if (preg_match('/^q=([0-9.]+)$/iD', $parameter, $matches) === 1) {
                     $quality = (float) $matches[1];
                 }
             }

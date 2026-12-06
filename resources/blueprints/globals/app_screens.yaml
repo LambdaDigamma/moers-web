@@ -1,7 +1,7 @@
-title: App screens
+title: App-Bildschirme
 tabs:
   main:
-    display: Screens
+    display: Bildschirme
     sections:
       -
         fields:
@@ -9,8 +9,8 @@ tabs:
             handle: news
             field:
               type: entries
-              display: News tab
-              instructions: The page the apps show in the News tab.
+              display: News-Tab
+              instructions: Die Seite, die die Apps im News-Tab zeigen.
               collections:
                 - pages
               max_items: 1

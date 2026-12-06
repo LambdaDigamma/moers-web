@@ -2,8 +2,9 @@
 
 namespace Modules\Content\Entries;
 
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
-use Modules\Content\Fields\ResourceCatalog;
+use Modules\Content\Fields\ListableCatalog;
 use Modules\Content\Models\Entry;
 use Modules\Content\Sites\Site;
 use Modules\Management\Models\Organisation;
@@ -12,7 +13,7 @@ use Modules\Management\Models\Organisation;
  * The entries of one collection as a resource for relationship fields. Entries are picked by
  * the id of their origin, which stays the same in every site.
  */
-final readonly class EntryCatalog implements ResourceCatalog
+final readonly class EntryCatalog implements ListableCatalog
 {
     public function __construct(private string $collection) {}
 
@@ -40,6 +41,21 @@ final readonly class EntryCatalog implements ResourceCatalog
         return array_values(array_intersect($ids, $found));
     }
 
+    public function all(Organisation $organisation, Site $site): array
+    {
+        $ids = Entry::query()
+            ->ownedBy($organisation)
+            ->where('collection', $this->collection)
+            ->whereNull('origin_id')
+            ->pluck('id')
+            ->all();
+
+        $items = $this->describe($organisation, $ids, $site);
+        usort($items, fn (array $a, array $b): int => strnatcasecmp($a['title'], $b['title']));
+
+        return $items;
+    }
+
     public function describe(Organisation $organisation, array $ids, Site $site): array
     {
         $origins = Entry::query()
@@ -47,7 +63,7 @@ final readonly class EntryCatalog implements ResourceCatalog
             ->where('collection', $this->collection)
             ->whereNull('origin_id')
             ->whereIn('id', $this->owned($organisation, $ids))
-            ->with(['localizations' => fn ($query) => $query->where('site', $site->handle)])
+            ->with(['localizations' => fn (HasMany $query): HasMany => $query->where('site', $site->handle)])
             ->get()
             ->keyBy('id');
 

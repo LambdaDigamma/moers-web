@@ -38,7 +38,7 @@ it('saves a published entry into its working copy only', function () {
         ->version->toBe(3)
         ->slug->toBe('programm')
         ->data->toBe(['title' => 'Programm'])
-        ->and(Revision::query()->count())->toBe(1)
+        ->and(Revision::query()->where('key', 'like', "%/{$entry->id}")->count())->toBe(1)
         ->and($workingCopy->user)->toBe($user->id)
         ->and($workingCopy->attributes)->toEqual([
             'id' => $entry->id,
@@ -58,7 +58,7 @@ it('saves an unpublished entry directly', function () {
     expect($entry->data)->toBe(['title' => 'Entwurf'])
         ->and($entry->version)->toBe(2)
         ->and($revisions->workingCopy($entry))->toBeNull()
-        ->and(Revision::query()->count())->toBe(0);
+        ->and(Revision::query()->where('key', 'like', "%/{$entry->id}")->count())->toBe(0);
 });
 
 it('publishes the working copy and records the publish', function () {
@@ -167,6 +167,65 @@ it('keeps a separate working copy and history per site', function () {
         ->and($english->data)->toBe(['title' => 'Programme']);
 });
 
+it('takes the published localizations offline with their origin', function () {
+    $revisions = app(EntryRevisions::class);
+    $user = User::factory()->create();
+    $entry = revisionPage(published: true);
+    $english = app(EntryRepository::class)->localization($entry, 'en');
+    $english = $revisions->save($english, ['title' => 'Programme'], $english->version);
+
+    $entry = $revisions->unpublish($entry, $entry->version, 'Festival vorbei', $user);
+    $english->refresh();
+    $offline = $revisions->history($english)->sole();
+
+    expect($entry->published)->toBeFalse()
+        ->and($english->published)->toBeFalse()
+        ->and($english->data)->toBe(['title' => 'Programme'])
+        ->and($revisions->workingCopy($english))->toBeNull()
+        ->and($offline->action)->toBe(RevisionAction::Unpublish)
+        ->and($offline->message)->toBe('Festival vorbei')
+        ->and($offline->user)->toBe($user->id);
+});
+
+it('leaves the localizations offline when their origin is published again', function () {
+    $revisions = app(EntryRevisions::class);
+    $entry = revisionPage(published: true);
+    $english = app(EntryRepository::class)->localization($entry, 'en');
+
+    $entry = $revisions->unpublish($entry, $entry->version);
+    $entry = $revisions->publish($entry, $entry->version);
+
+    expect($entry->published)->toBeTrue()
+        ->and($english->refresh()->published)->toBeFalse()
+        ->and($revisions->history($english))->toHaveCount(1);
+});
+
+it('leaves the origin online when a localization goes offline', function () {
+    $revisions = app(EntryRevisions::class);
+    $entry = revisionPage(published: true);
+    $english = app(EntryRepository::class)->localization($entry, 'en');
+
+    $revisions->unpublish($english, $english->version);
+
+    expect($english->refresh()->published)->toBeFalse()
+        ->and($entry->refresh()->published)->toBeTrue()
+        ->and($revisions->history($entry))->toBeEmpty();
+});
+
+it('publishes a localization only while its origin is online', function () {
+    $revisions = app(EntryRevisions::class);
+    $entry = revisionPage(published: false);
+    $english = app(EntryRepository::class)->localization($entry, 'en');
+
+    expect(fn () => $revisions->publish($english, $english->version))
+        ->toThrow(ValidationException::class, 'Veröffentliche zuerst die Seite in Deutsch.');
+
+    $revisions->publish($entry, $entry->version);
+    $english = $revisions->publish($english->refresh(), $english->version);
+
+    expect($english->published)->toBeTrue();
+});
+
 it('discards the working copy', function () {
     $revisions = app(EntryRevisions::class);
     $entry = $revisions->save(revisionPage(published: true), revisionPageValues('Verworfen'), 1);
@@ -214,6 +273,56 @@ it('writes entries directly and only switches published in collections without r
 
     expect($entry->data)->toBe(['title' => 'Bericht 2'])
         ->and($entry->published)->toBeFalse()
-        ->and(Revision::query()->count())->toBe(0)
+        ->and(Revision::query()->where('key', 'like', "%/{$entry->id}")->count())->toBe(0)
         ->and(fn () => $revisions->createRevision($entry, 3))->toThrow(LogicException::class);
+});
+
+it('takes an entry offline without validating it again, but publishes only valid content', function () {
+    ContentFixtures::useFixtureDefinitions();
+    $entries = app(EntryRepository::class);
+    $revisions = app(EntryRevisions::class);
+    $organisation = Organisation::factory()->create();
+    $article = $entries->create($organisation, 'articles', ['title' => 'Bericht', 'slug' => 'bericht']);
+    $feature = $entries->create($organisation, 'features', ['title' => 'Programm', 'link' => "entry::{$article->id}"], published: true);
+    $feature = $revisions->save($feature, ['title' => 'Programm 2026', 'link' => "entry::{$article->id}"], $feature->version);
+    $entries->delete($article, $article->version);
+
+    $feature = $revisions->unpublish($feature, $feature->version, 'Offline');
+
+    expect($feature)
+        ->published->toBeFalse()
+        ->data->toEqual(['title' => 'Programm 2026', 'link' => "entry::{$article->id}"])
+        ->and($revisions->workingCopy($feature))->toBeNull()
+        ->and($revisions->history($feature)->first())
+        ->action->toBe(RevisionAction::Unpublish)
+        ->message->toBe('Offline');
+
+    expect(fn () => $revisions->publish($feature, $feature->version))
+        ->toThrow(ValidationException::class, 'Wähle eine Seite dieser Organisation.')
+        ->and($feature->refresh()->published)->toBeFalse();
+});
+
+it('reads revisions and working copies written by the factory', function () {
+    $entry = revisionPage(published: true);
+    $revisions = app(EntryRevisions::class);
+    Revision::factory()->of($entry, ['title' => 'Alt'])->create();
+    Revision::factory()->of($entry, ['title' => 'In Arbeit'])->workingCopy()->create();
+    Revision::factory()->create();
+
+    expect($revisions->history($entry)->sole()->attributes['data'])->toBe(['title' => 'Alt'])
+        ->and($revisions->editable($entry))->toMatchArray(['data' => ['title' => 'In Arbeit'], 'workingCopy' => true]);
+});
+
+it('keeps its own slug when going offline if another entry took the working copy slug', function () {
+    $revisions = app(EntryRevisions::class);
+    $entry = revisionPage(published: true);
+    $entry = $revisions->save($entry, revisionPageValues('Neu', 'neu'), $entry->version);
+    app(EntryRepository::class)->create($entry->organisation, 'pages', revisionPageValues('Andere', 'neu'));
+
+    $entry = $revisions->unpublish($entry, $entry->version);
+
+    expect($entry)
+        ->published->toBeFalse()
+        ->slug->toBe('programm')
+        ->data->toBe(['title' => 'Neu']);
 });

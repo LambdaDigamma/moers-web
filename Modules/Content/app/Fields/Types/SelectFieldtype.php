@@ -50,7 +50,7 @@ class SelectFieldtype extends Fieldtype
     public function process(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
         if (! is_string($value) || ! array_key_exists($value, $field['config']['options'])) {
-            $this->invalid($context, 'Choose one of the options.');
+            $this->invalid($context, 'Wähle eine der Optionen.');
         }
 
         return $value;

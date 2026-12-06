@@ -2,93 +2,45 @@
 
 namespace Modules\Content\Assets;
 
-use Modules\Content\Blueprints\BlueprintRegistry;
-use Modules\Content\Entries\EntryRepository;
-use Modules\Content\Fields\FieldContext;
-use Modules\Content\Fields\FieldPipeline;
-use Modules\Content\Fields\ResourceCatalogs;
-use Modules\Content\Globals\GlobalSets;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Content\Models\Asset;
 use Modules\Content\Models\Entry;
 use Modules\Content\Models\GlobalSetVariables;
 use Modules\Content\Models\Revision;
-use Modules\Content\Revisions\EntryRevisions;
-use Modules\Content\Sites\Sites;
 
 /**
  * Whether content of an organisation refers to an asset: its entries (deleted ones too, they can
- * come back), their working copies and revisions, and its global sets. The references come from
- * the fieldtypes, read through each entry's blueprint.
+ * come back), their working copies and revisions, and its global sets.
+ *
+ * Assets fields store the asset's path, so any string in the stored values equal to the path
+ * counts, wherever it sits. That is on purpose wider than what the blueprints declare today: a
+ * row of a set or a field that was removed from a blueprint still holds the path and could be
+ * restored. A text that happens to equal the path keeps the asset too, which errs on the safe
+ * side. Each place is one query, whatever the number of entries.
  */
-final readonly class AssetReferences
+final class AssetReferences
 {
-    public function __construct(
-        private EntryRepository $entries,
-        private EntryRevisions $revisions,
-        private GlobalSets $globalSets,
-        private BlueprintRegistry $blueprints,
-        private FieldPipeline $pipeline,
-        private ResourceCatalogs $catalogs,
-        private Sites $sites,
-    ) {}
+    private const string CONTAINS_STRING = "jsonb_path_exists(%s, '$.** ? (@ == \$value)', jsonb_build_object('value', ?::text))";
 
     public function isReferenced(Asset $asset): bool
     {
-        $reference = $asset->reference();
-        $organisation = $asset->organisation;
-        $found = false;
+        $entries = Entry::withTrashed()->where('organisation_id', $asset->organisation_id);
 
-        Entry::withTrashed()->ownedBy($organisation)->chunkById(100, function ($entries) use ($reference, &$found): bool {
-            $keys = [];
-
-            foreach ($entries as $entry) {
-                $keys[$this->revisions->key($entry)] = $entry;
-
-                if ($this->refersTo($entry, $entry->data, $reference)) {
-                    $found = true;
-
-                    return false;
-                }
-            }
-
-            foreach (Revision::query()->whereIn('key', array_keys($keys))->lazyById(100) as $revision) {
-                if ($this->refersTo($keys[$revision->key], $revision->attributes['data'] ?? [], $reference)) {
-                    $found = true;
-
-                    return false;
-                }
-            }
-
-            return true;
-        });
-
-        if ($found) {
-            return true;
-        }
-
-        foreach (GlobalSetVariables::query()->ownedBy($organisation)->get() as $variables) {
-            if (! $this->globalSets->exists($variables->handle)) {
-                continue;
-            }
-
-            $fields = $this->blueprints->get($this->globalSets->get($variables->handle)->blueprintKey())->fields;
-            $context = new FieldContext($organisation, $this->sites->get($variables->locale), $this->catalogs);
-
-            if (in_array($reference, $this->pipeline->references($variables->data, $fields, $context), true)) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->containing((clone $entries), 'data', $asset->path)->exists()
+            || $this->containing(Revision::query(), "attributes->'data'", $asset->path)
+                ->whereIn('key', $entries->selectRaw("concat('collections/', collection, '/', site, '/', id)"))
+                ->exists()
+            || $this->containing(GlobalSetVariables::query()->where('organisation_id', $asset->organisation_id), 'data', $asset->path)->exists();
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
      */
-    private function refersTo(Entry $entry, array $data, string $reference): bool
+    private function containing(Builder $query, string $column, string $value): Builder
     {
-        $context = $this->entries->context($entry->organisation, $entry->site);
-
-        return in_array($reference, $this->pipeline->references($data, $this->entries->blueprint($entry)->fields, $context), true);
+        return $query->whereRaw(sprintf(self::CONTAINS_STRING, $column), [$value]);
     }
 }

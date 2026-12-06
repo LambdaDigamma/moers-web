@@ -6,58 +6,35 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
-use Inertia\Response;
+use Modules\Content\Collections\Collections;
+use Modules\Content\Entries\EntryRepository;
+use Modules\Content\Screens\FixedScreens;
 use Modules\Management\Models\Organisation;
 use Modules\News\Http\Requests\ReorderNewsSectionsRequest;
 use Modules\News\Http\Requests\SaveNewsSectionRequest;
 use Modules\News\Models\Feed;
 use Modules\News\Models\NewsSection;
-use Modules\News\NewsTab\NewsSectionLayout;
 
 /**
- * The organisation's news-tab page, for members: its sections, their feeds, layout and order. The
- * apps read the tab within a minute (the feed's cache).
+ * The sections of the organisation's former news tab. The tab is a page of the Pages tab now
+ * (`news/feed` reads it); `index` leads there. The write actions remain until the sections are
+ * removed.
  */
 class OrganisationNewsTabController extends Controller
 {
-    public function index(Organisation $organisation): Response
+    /**
+     * The news tab is a page now: the editor of the page the News screen shows, or the Pages tab
+     * when it shows none.
+     */
+    public function index(Organisation $organisation, FixedScreens $screens, EntryRepository $entries): RedirectResponse
     {
-        $sections = NewsSection::query()
-            ->ownedBy($organisation)
-            ->inTabOrder()
-            ->with('feeds')
-            ->get()
-            ->map(fn (NewsSection $section): array => [
-                'id' => $section->id,
-                'key' => $section->key,
-                'title' => $section->getTranslation('title', app()->getLocale(), false) ?: null,
-                'displayTitle' => $section->displayTitle(),
-                'show_title' => $section->show_title,
-                'layout' => $section->layout->value,
-                'item_limit' => $section->item_limit,
-                'manual_order' => $section->manual_order,
-                'link_title' => $section->link_title,
-                'link_url' => $section->link_url,
-                'is_active' => $section->is_active,
-                'feed_ids' => $section->feeds->modelKeys(),
-            ]);
+        $pageId = $screens->assignedId($organisation, 'news');
 
-        return inertia('organisations/news-tab', [
-            'sections' => $sections,
-            'feeds' => Feed::query()
-                ->ownedBy($organisation)
-                ->orderBy('id')
-                ->get()
-                ->map(fn (Feed $feed): array => ['id' => $feed->id, 'name' => $feed->name ?: 'Ohne Namen'])
-                ->all(),
-            'layouts' => array_map(fn (NewsSectionLayout $layout): array => [
-                'value' => $layout->value,
-                'label' => $layout->label(),
-                'description' => $layout->description(),
-            ], NewsSectionLayout::cases()),
-            'maxItems' => NewsSection::MAX_ITEMS,
-            'canArrange' => request()->user()->can('arrangeNews', $organisation),
-        ]);
+        if ($pageId !== null && $entries->findOrigin($organisation, Collections::PAGES, $pageId) !== null) {
+            return redirect()->route('organisations.pages.edit', [$organisation, $pageId]);
+        }
+
+        return redirect()->route('organisations.pages.index', $organisation);
     }
 
     public function store(SaveNewsSectionRequest $request, Organisation $organisation): RedirectResponse

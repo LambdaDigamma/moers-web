@@ -5,12 +5,14 @@ namespace Modules\Festival\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
+use Modules\Content\Screens\FixedScreens;
+use Modules\Content\Sites\Sites;
 use Modules\Festival\Content\ContentBlocks;
 use Modules\Festival\Http\Resources\NewsArticleResource;
 use Modules\Festival\Http\Resources\NewsFeedResource;
 use Modules\Management\Models\Organisation;
 use Modules\News\Models\Post;
-use Modules\News\NewsTab\NewsTab;
+use Modules\News\Pages\PageResolver;
 use OpenApi\Attributes as OA;
 
 class NewsController extends Controller
@@ -26,12 +28,16 @@ class NewsController extends Controller
             ])),
         ],
     )]
-    public function feed(NewsTab $newsTab): JsonResponse
+    public function feed(FixedScreens $screens, PageResolver $resolver, Sites $sites): JsonResponse
     {
         $payload = Cache::remember(
             'festival.v2.news.feed.'.app()->getLocale(),
             (int) config('festival.news.cache_seconds'),
-            fn (): array => (new NewsFeedResource($newsTab->sectionsOf(Organisation::festival())))->response()->getData(true),
+            function () use ($screens, $resolver, $sites): array {
+                $page = $screens->page(Organisation::festival(), 'news', $sites->fromLanguage(app()->getLocale())->handle);
+
+                return (new NewsFeedResource($page === null ? collect() : $resolver->sections($page)))->response()->getData(true);
+            },
         );
 
         return response()->json($payload);
@@ -54,7 +60,7 @@ class NewsController extends Controller
     {
         return new NewsArticleResource(
             Post::query()
-                ->whereHas('feeds', fn ($feeds) => $feeds->ownedBy(Organisation::festival()))
+                ->inFeedsOf(Organisation::festival())
                 ->with(['media', ...ContentBlocks::PAGE_RELATIONS])
                 ->findOrFail($post)
         );

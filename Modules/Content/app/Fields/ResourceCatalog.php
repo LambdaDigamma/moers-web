@@ -27,10 +27,10 @@ interface ResourceCatalog
 
     /**
      * A short description of each resource for the editor, in the order of the ids, leaving out
-     * ids that do not exist (any more).
+     * ids that do not exist (any more). Catalogs of things that can be unpublished say whether each one is.
      *
      * @param  list<string>  $ids
-     * @return list<array{id: string, title: string}>
+     * @return list<array{id: string, title: string, published?: bool}>
      */
     public function describe(Organisation $organisation, array $ids, Site $site): array;
 }

@@ -13,6 +13,7 @@ use Modules\Content\Enums\RevisionAction;
 use Modules\Content\Exceptions\StaleEntry;
 use Modules\Content\Models\Entry;
 use Modules\Content\Models\Revision;
+use Modules\Content\Sites\Sites;
 
 /**
  * Drafts and revisions of entries in collections with `revisions: true`. Each localization has
@@ -34,7 +35,7 @@ use Modules\Content\Models\Revision;
  */
 final readonly class EntryRevisions
 {
-    public function __construct(private EntryRepository $entries) {}
+    public function __construct(private EntryRepository $entries, private Sites $sites) {}
 
     public function key(Entry $entry): string
     {
@@ -96,9 +97,8 @@ final readonly class EntryRevisions
             return $this->entries->save($entry, $values, $expectedVersion);
         }
 
-        $validated = $this->entries->validated($entry, $values);
-
-        return DB::transaction(function () use ($entry, $validated, $expectedVersion, $user): Entry {
+        return DB::transaction(function () use ($entry, $values, $expectedVersion, $user): Entry {
+            $validated = $this->entries->validated($entry, $values);
             $entry = $this->entries->write($entry, $expectedVersion, []);
             $this->storeWorkingCopy($entry, $validated['data'], $validated['slug'], $user);
 
@@ -107,21 +107,56 @@ final readonly class EntryRevisions
     }
 
     /**
+     * Publishes the working copy (or the entry, without one), validated again: what goes live
+     * must still fit the blueprint and point to things that exist. A localization goes live
+     * only while its origin is.
+     *
      * @throws ValidationException
      * @throws StaleEntry
      */
     public function publish(Entry $entry, int $expectedVersion, ?string $message = null, ?Authenticatable $user = null): Entry
     {
-        return $this->apply($entry, $expectedVersion, true, RevisionAction::Publish, $message, $user);
+        return DB::transaction(function () use ($entry, $expectedVersion, $message, $user): Entry {
+            if ($entry->origin_id !== null) {
+                $origin = Entry::query()->whereKey($entry->origin_id)->sharedLock()->firstOrFail();
+
+                if (! $origin->published) {
+                    throw ValidationException::withMessages([
+                        'page' => "Veröffentliche zuerst die Seite in {$this->sites->get($origin->site)->name}.",
+                    ]);
+                }
+            }
+
+            return $this->apply($entry, $expectedVersion, true, RevisionAction::Publish, $message, $user);
+        });
     }
 
     /**
-     * @throws ValidationException
+     * Takes the entry offline, with the working copy applied as it was saved. Nothing is
+     * validated again, so an entry whose links point to something deleted since can still be
+     * taken offline. If another entry has taken the working copy's slug meanwhile, the entry
+     * keeps its own.
+     *
+     * An origin takes its published localizations offline with it, each the same way and with
+     * the same message.
+     *
      * @throws StaleEntry
      */
     public function unpublish(Entry $entry, int $expectedVersion, ?string $message = null, ?Authenticatable $user = null): Entry
     {
-        return $this->apply($entry, $expectedVersion, false, RevisionAction::Unpublish, $message, $user);
+        return DB::transaction(function () use ($entry, $expectedVersion, $message, $user): Entry {
+            $entry = $this->apply($entry, $expectedVersion, false, RevisionAction::Unpublish, $message, $user);
+
+            if ($entry->origin_id === null) {
+                $localizations = Entry::query()->where('origin_id', $entry->getKey())->where('published', true)->lockForUpdate()->get();
+
+                foreach ($localizations as $localization) {
+                    $this->apply($localization, $localization->version, false, RevisionAction::Unpublish, $message, $user);
+                }
+            }
+
+            return $entry;
+        });
     }
 
     /**
@@ -165,9 +200,8 @@ final readonly class EntryRevisions
             return $this->entries->save($entry, $values, $expectedVersion);
         }
 
-        $validated = $this->entries->validated($entry, $values);
-
-        return DB::transaction(function () use ($entry, $validated, $expectedVersion, $user): Entry {
+        return DB::transaction(function () use ($entry, $values, $expectedVersion, $user): Entry {
+            $validated = $this->entries->validated($entry, $values);
             $entry = $this->entries->write($entry, $expectedVersion, []);
             $this->storeWorkingCopy($entry, $validated['data'], $validated['slug'], $user);
 
@@ -194,20 +228,22 @@ final readonly class EntryRevisions
             return $this->entries->write($entry, $expectedVersion, ['published' => $published]);
         }
 
-        $editable = $this->editable($entry);
-        $validated = $this->entries->validated($entry, $this->values($entry, $editable['data'], $editable['slug']));
-
-        return DB::transaction(function () use ($entry, $expectedVersion, $published, $action, $message, $user, $validated): Entry {
-            $entry = $this->entries->write($entry, $expectedVersion, [
-                'data' => $validated['data'],
-                'slug' => $validated['slug'],
-                'published' => $published,
-            ]);
+        return DB::transaction(function () use ($entry, $expectedVersion, $published, $action, $message, $user): Entry {
+            $editable = $this->editable($entry);
+            $attributes = $published
+                ? $this->entries->validated($entry, $this->values($entry, $editable['data'], $editable['slug']))
+                : ['data' => $editable['data'], 'slug' => $this->freeSlug($entry, $editable['slug'])];
+            $entry = $this->entries->write($entry, $expectedVersion, [...$attributes, 'published' => $published]);
             $this->record($entry, $action, $entry->data, $entry->slug, $message, $user);
             $this->deleteWorkingCopy($entry);
 
             return $entry;
         });
+    }
+
+    private function freeSlug(Entry $entry, ?string $slug): ?string
+    {
+        return $slug !== null && $this->entries->slugTaken($entry, $entry->site, $slug) ? $entry->slug : $slug;
     }
 
     /**

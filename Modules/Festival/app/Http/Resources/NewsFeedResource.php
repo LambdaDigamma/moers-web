@@ -5,7 +5,7 @@ namespace Modules\Festival\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
-use Modules\News\NewsTab\NewsTabSection;
+use Modules\News\Pages\Blocks\SectionBlock;
 use OpenApi\Attributes as OA;
 
 /**
@@ -23,7 +23,7 @@ use OpenApi\Attributes as OA;
 class NewsFeedResource extends JsonResource
 {
     /**
-     * @param  Collection<int, NewsTabSection>  $sections
+     * @param  Collection<int, SectionBlock>  $sections
      */
     public function __construct(Collection $sections)
     {

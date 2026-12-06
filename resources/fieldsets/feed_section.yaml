@@ -1,0 +1,68 @@
+title: Feed-Bereich
+fields:
+  -
+    handle: title
+    field:
+      type: text
+      display: Titel
+      instructions: Ohne Titel zeigen die Apps den Namen des ersten Feeds.
+      character_limit: 200
+  -
+    handle: show_title
+    field:
+      type: toggle
+      display: Titel anzeigen
+      default: true
+  -
+    handle: layout
+    field:
+      type: select
+      display: Darstellung
+      required: true
+      default: list
+      options:
+        hero: Große Karten
+        videos: Videos
+        list: Liste
+        grid: Bilderraster
+  -
+    handle: feeds
+    field:
+      type: entries
+      display: Feeds
+      instructions: Der Bereich zeigt die neuesten Beiträge dieser Feeds.
+      required: true
+      collections:
+        - feeds
+      max_items: 10
+  -
+    handle: limit
+    field:
+      type: integer
+      display: Anzahl der Beiträge
+      required: true
+      default: 10
+      min: 1
+      max: 50
+  -
+    handle: manual_order
+    field:
+      type: toggle
+      display: Reihenfolge des Feeds verwenden
+      instructions: Nur mit genau einem Feed. Angeheftete Beiträge kommen zuerst.
+      default: false
+  -
+    handle: link_title
+    field:
+      type: text
+      display: Linktext
+      instructions: Ein Link im Kopf des Bereichs, etwa zum Instagram-Profil.
+      character_limit: 100
+  -
+    handle: link_url
+    field:
+      type: text
+      display: Link-Adresse
+      character_limit: 2000
+      validate:
+        - url

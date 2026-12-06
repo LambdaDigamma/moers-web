@@ -81,6 +81,15 @@ class OrganisationPolicy
     }
 
     /**
+     * Changing what the public sees of the organisation's content, such as replacing an image
+     * that published pages show.
+     */
+    public function publishContent(User $user, Organisation $organisation): bool
+    {
+        return $user->hasAbilityIn($organisation, OrganisationAbility::PublishContent);
+    }
+
+    /**
      * Deleting the organisation's content, such as the images of its pages.
      */
     public function deleteContent(User $user, Organisation $organisation): bool

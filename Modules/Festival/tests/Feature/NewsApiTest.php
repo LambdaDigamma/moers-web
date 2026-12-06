@@ -6,6 +6,8 @@ use App\Models\PageBlock;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Modules\Content\Entries\EntryRepository;
+use Modules\Content\Screens\FixedScreens;
 use Modules\Management\Models\Organisation;
 use Modules\News\Models\Feed;
 use Modules\News\Models\NewsSection;
@@ -25,6 +27,36 @@ beforeEach(function () {
 function festivalNewsSection(string $key): NewsSection
 {
     return NewsSection::query()->ownedBy(Organisation::festival())->where('key', $key)->sole();
+}
+
+/**
+ * Changes the rows of the festival News page, which the migrations converted from the seeded
+ * sections, in German and, where it overrides them, in English.
+ *
+ * @param  callable(list<array<string, mixed>>): list<array<string, mixed>>  $change
+ */
+function festivalNewsRows(callable $change): void
+{
+    $page = app(FixedScreens::class)->page(Organisation::festival(), 'news', 'de');
+
+    foreach ([$page, app(EntryRepository::class)->localization($page, 'en')] as $entry) {
+        if (isset($entry->data['blocks'])) {
+            $entry->update(['data' => [...$entry->data, 'blocks' => $change($entry->data['blocks'])]]);
+        }
+    }
+}
+
+/**
+ * Changes one row of the festival News page; a null value removes the field.
+ *
+ * @param  array<string, mixed>  $changes
+ */
+function festivalNewsRow(string $id, array $changes): void
+{
+    festivalNewsRows(fn (array $rows): array => array_map(
+        fn (array $row): array => $row['id'] === $id ? array_filter([...$row, ...$changes], fn (mixed $value): bool => $value !== null) : $row,
+        $rows,
+    ));
 }
 
 function festivalNewsDocument(array $content): array
@@ -96,7 +128,7 @@ test('the news feed matches the contract the ios app decodes', function () {
 });
 
 test('the news feed builds its sections from feeds in the configured order', function () {
-    festivalNewsSection('latest')->update(['item_limit' => 2]);
+    festivalNewsRow('latest', ['limit' => 2]);
     $featured = festivalFeed('moers-festival-featured', 'Featured');
     $news = festivalFeed('moers-festival-news', 'Neuigkeiten');
     $instagram = festivalFeed('moers-festival-instagram', 'Instagram');
@@ -160,8 +192,9 @@ test('a post is shown once, in the first section that has it', function () {
 });
 
 test('a section is filled with posts it can show although newer posts cannot be shown', function () {
-    festivalNewsSection('recaps')->update(['position' => 0, 'item_limit' => 2]);
-    festivalNewsSection('featured')->update(['position' => 1, 'item_limit' => 2]);
+    festivalNewsRow('recaps', ['limit' => 2]);
+    festivalNewsRow('featured', ['limit' => 2]);
+    festivalNewsRows(fn (array $rows): array => [$rows[1], $rows[0], ...array_slice($rows, 2)]);
     $recaps = festivalFeed(FestivalFeed::Recaps->value);
     $featured = festivalFeed(FestivalFeed::Featured->value);
 
@@ -433,7 +466,7 @@ test('unpublished, unknown and non-festival posts are not found', function () {
 test('a section shows the posts of all its feeds once, newest first', function () {
     $interviews = Feed::factory()->for(Organisation::festival())->create(['name' => ['en' => 'Interviews']]);
     $news = festivalFeed(FestivalFeed::News->value);
-    festivalNewsSection('latest')->feeds()->attach($interviews, ['position' => 1]);
+    festivalNewsRow('latest', ['feeds' => [(string) $news->id, (string) $interviews->id]]);
 
     $older = festivalPost($news, ['published_at' => now()->subDay()]);
     $inBoth = festivalPost($interviews, ['published_at' => now()->subHours(2)]);
@@ -444,18 +477,24 @@ test('a section shows the posts of all its feeds once, newest first', function (
 });
 
 test('a section that names no title shows the name of its first feed', function () {
-    festivalNewsSection('latest')->update(['title' => null]);
-    festivalPost(festivalFeed(FestivalFeed::News->value), ['published_at' => now()]);
+    festivalNewsRow('latest', ['title' => null]);
+    $news = festivalFeed(FestivalFeed::News->value);
+    $news->update(['name' => ['de' => 'Neues vom Festival', 'en' => 'Festival news']]);
+    festivalPost($news, ['published_at' => now()]);
 
-    expect(getJson('/api/v2/festival/news/feed', ['Accept-Language' => 'de'])->json('data.sections.0.title'))->toBe('Neuigkeiten');
+    expect(getJson('/api/v2/festival/news/feed', ['Accept-Language' => 'de'])->json('data.sections.0.title'))->toBe('Neues vom Festival');
 });
 
 test('inactive sections and the sections of other organisations are left out', function () {
-    festivalNewsSection('latest')->update(['is_active' => false]);
+    festivalNewsRow('latest', ['enabled' => false]);
     festivalPost(festivalFeed(FestivalFeed::News->value), ['published_at' => now()]);
     $cityFeed = Feed::factory()->for(Organisation::city())->create();
     festivalPost($cityFeed, ['published_at' => now()]);
-    NewsSection::factory()->for(Organisation::city())->showing($cityFeed)->create(['key' => 'city-news']);
+    $cityPage = app(EntryRepository::class)->create(Organisation::city(), 'pages', [
+        'title' => 'News',
+        'blocks' => [['id' => 'city-news', 'type' => 'feed_section', 'enabled' => true, 'layout' => 'list', 'limit' => 10, 'feeds' => [(string) $cityFeed->id]]],
+    ], published: true);
+    app(FixedScreens::class)->assign(Organisation::city(), 'news', $cityPage->id);
 
     getJson('/api/v2/festival/news/feed')->assertExactJson(['data' => ['sections' => []]]);
 });

@@ -2,6 +2,7 @@
 
 namespace Modules\Content\Entries;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,8 @@ use Modules\Management\Models\Organisation;
  *   was given; the rest it inherits (EntryInheritance). Leaving a field out inherits it again.
  * - Every write raises `version` and only succeeds against the version the editor loaded
  *   (compare-and-swap); otherwise StaleEntry.
+ * - Validation and the write share one transaction, so locks fieldtypes take while validating
+ *   (such as on the assets a field refers to) hold until the values are stored.
  *
  * The `slug` field, when a blueprint has one, is stored in the `slug` column, not in `data`.
  */
@@ -43,6 +46,7 @@ final readonly class EntryRepository
         private FieldPipeline $pipeline,
         private EntryInheritance $inheritance,
         private ResourceCatalogs $catalogs,
+        private LocalizationOverrides $overrides,
     ) {}
 
     /**
@@ -50,7 +54,7 @@ final readonly class EntryRepository
      *
      * @throws ValidationException
      */
-    public function create(Organisation $organisation, string $collection, array $values, bool $published = false, ?string $blueprint = null): Entry
+    public function create(Organisation $organisation, string $collection, array $values, bool $published = false, ?string $blueprint = null, ?int $createdBy = null): Entry
     {
         $definition = $this->collections->get($collection);
         $blueprint ??= $definition->defaultBlueprint();
@@ -66,11 +70,11 @@ final readonly class EntryRepository
             'published' => $published,
         ]);
         $entry->organisation_id = $organisation->getKey();
+        $entry->created_by = $createdBy;
         $entry->setRelation('organisation', $organisation);
 
-        $validated = $this->validated($entry, $values);
-
-        return DB::transaction(function () use ($entry, $validated, $definition): Entry {
+        return DB::transaction(function () use ($entry, $values, $definition): Entry {
+            $validated = $this->validated($entry, $values);
             $entry->fill(['data' => $validated['data'], 'slug' => $validated['slug']]);
             $this->persist($entry);
 
@@ -108,19 +112,34 @@ final readonly class EntryRepository
         }
 
         $localization = $this->newLocalization($origin, $site, [], $origin->slug);
-        $validated = $this->validated($localization, $this->blueprint($origin)->has(self::SLUG) ? [self::SLUG => $origin->slug, ...$values] : $values);
-        $localization->fill(['data' => $validated['data'], 'slug' => $validated['slug']]);
 
-        return $this->persist($localization);
+        return DB::transaction(function () use ($localization, $origin, $values): Entry {
+            $validated = $this->validated($localization, $this->blueprint($origin)->has(self::SLUG) ? [self::SLUG => $origin->slug, ...$values] : $values);
+            $localization->fill(['data' => $validated['data'], 'slug' => $validated['slug']]);
+
+            return $this->persist($localization);
+        });
     }
 
-    public function findById(Organisation $organisation, string $id): ?Entry
+    /**
+     * The organisation's origin entry in the collection, with its organisation set. Null for an
+     * unknown id, a localization or an entry of another collection.
+     */
+    public function findOrigin(Organisation $organisation, string $collection, string $id): ?Entry
     {
         if (! Str::isUuid($id)) {
             return null;
         }
 
-        return Entry::query()->ownedBy($organisation)->whereKey($id)->first();
+        $origin = Entry::query()
+            ->ownedBy($organisation)
+            ->where('collection', $collection)
+            ->whereNull('origin_id')
+            ->whereKey($id)
+            ->first();
+        $origin?->setRelation('organisation', $organisation);
+
+        return $origin;
     }
 
     /**
@@ -131,7 +150,7 @@ final readonly class EntryRepository
     public function find(Organisation $organisation, string $collection, string $slug, string $site, bool $publishedOnly = false): ?Entry
     {
         $definition = $this->collections->get($collection);
-        $query = fn (string $site) => Entry::query()
+        $query = fn (string $site): Builder => Entry::query()
             ->ownedBy($organisation)
             ->where('collection', $collection)
             ->where('site', $site)
@@ -157,17 +176,22 @@ final readonly class EntryRepository
 
     /**
      * The origin's localization in the site, falling back to the origin when there is none (or
-     * no published one, if asked). Null when even the origin does not qualify.
+     * no published one, if asked). Null when even the origin does not qualify: a page whose
+     * origin is offline is offline in every site.
      */
     public function forSite(Entry $origin, string $site, bool $publishedOnly = false): ?Entry
     {
+        if ($publishedOnly && ! $origin->published) {
+            return null;
+        }
+
         $localization = $site === $origin->site ? $origin : $this->localization($origin, $site);
 
         if ($localization !== null && (! $publishedOnly || $localization->published)) {
             return $localization;
         }
 
-        return ! $publishedOnly || $origin->published ? $origin : null;
+        return $origin;
     }
 
     public function localization(Entry $origin, string $site): ?Entry
@@ -185,9 +209,11 @@ final readonly class EntryRepository
      */
     public function save(Entry $entry, array $values, int $expectedVersion): Entry
     {
-        $validated = $this->validated($entry, $values);
+        return DB::transaction(function () use ($entry, $values, $expectedVersion): Entry {
+            $validated = $this->validated($entry, $values);
 
-        return $this->write($entry, $expectedVersion, ['data' => $validated['data'], 'slug' => $validated['slug']]);
+            return $this->write($entry, $expectedVersion, ['data' => $validated['data'], 'slug' => $validated['slug']]);
+        });
     }
 
     /**
@@ -201,7 +227,7 @@ final readonly class EntryRepository
             $this->write($entry, $expectedVersion, []);
 
             if (! $entry->isLocalization()) {
-                $entry->localizations()->get()->each(fn (Entry $localization) => $localization->delete());
+                $entry->localizations()->get()->each(fn (Entry $localization): ?bool => $localization->delete());
             }
 
             $entry->delete();
@@ -220,42 +246,32 @@ final readonly class EntryRepository
     public function validated(Entry $entry, array $values): array
     {
         $blueprint = $this->blueprint($entry);
+        $context = $this->context($entry->organisation, $entry->site);
         $hasSlug = $blueprint->has(self::SLUG);
         $slug = $hasSlug ? ($values[self::SLUG] ?? null) : null;
         $own = $hasSlug ? array_diff_key($values, [self::SLUG => true]) : $values;
-
-        if ($hasSlug && $entry->isLocalization() && ! array_key_exists(self::SLUG, $values)) {
-            $slug = $this->chain($entry)[1]->slug;
-        }
         $errors = [];
+        $merged = $own;
 
         if ($entry->isLocalization()) {
-            $origin = $this->chain($entry)[1];
-            $inherited = $this->values($origin);
+            $chain = $this->chain($entry);
+            $origin = $chain[1];
+            $ancestors = array_map(fn (Entry $ancestor): array => $ancestor->data, array_slice($chain, 1));
+            ['overrides' => $own, 'errors' => $errors] = $this->overrides->separate($own, $this->inheritance->resolve($ancestors, $blueprint), $blueprint, $context);
 
-            foreach ($own as $handle => $value) {
-                if ($blueprint->has($handle) && ! $blueprint->isLocalizable($handle)) {
-                    $sent = $this->pipeline->normalise($blueprint->fields[$handle], $value, $this->context($entry->organisation, $entry->site));
-
-                    if ($sent != ($inherited[$handle] ?? null)) {
-                        $errors[$handle][] = 'This field is shared by all sites. Edit it in the origin.';
-                    }
-
-                    unset($own[$handle]);
-                }
+            if ($hasSlug && ! array_key_exists(self::SLUG, $values)) {
+                $slug = $origin->slug;
             }
 
             if ($hasSlug && ! $blueprint->isLocalizable(self::SLUG)) {
                 if ($slug !== null && $slug !== $origin->slug) {
-                    $errors[self::SLUG][] = 'This field is shared by all sites. Edit it in the origin.';
+                    $errors[self::SLUG][] = LocalizationOverrides::SHARED_FIELD;
                 }
 
                 $slug = $origin->slug;
             }
 
-            $merged = $this->inheritance->resolve([$own, ...array_map(fn (Entry $ancestor): array => $ancestor->data, array_slice($this->chain($entry), 1))], $blueprint);
-        } else {
-            $merged = $own;
+            $merged = $this->inheritance->resolve([$own, ...$ancestors], $blueprint);
         }
 
         if ($hasSlug) {
@@ -263,7 +279,7 @@ final readonly class EntryRepository
         }
 
         try {
-            $processed = $this->pipeline->process($merged, $blueprint->fields, $this->context($entry->organisation, $entry->site));
+            $processed = $this->pipeline->process($merged, $blueprint->fields, $context);
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(array_merge_recursive($errors, $exception->errors()));
         }
@@ -276,11 +292,11 @@ final readonly class EntryRepository
         unset($processed[self::SLUG]);
 
         if ($slug !== null && $this->slugTaken($entry, $entry->site, $slug)) {
-            throw ValidationException::withMessages([self::SLUG => ['Another entry in this site already uses this slug.']]);
+            throw $this->slugTakenError();
         }
 
         return [
-            'data' => $entry->isLocalization() ? array_intersect_key($processed, $own) : $processed,
+            'data' => $entry->isLocalization() ? $this->overrides->stored($processed, $own, $blueprint, $merged) : $processed,
             'slug' => $slug,
         ];
     }
@@ -306,7 +322,7 @@ final readonly class EntryRepository
                 ->where('version', $expectedVersion)
                 ->update([...$attributes, 'version' => $expectedVersion + 1]));
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages([self::SLUG => ['Another entry in this site already uses this slug.']]);
+            throw $this->slugTakenError();
         }
 
         if ($updated === 0) {
@@ -392,6 +408,7 @@ final readonly class EntryRepository
             'data' => $data,
         ]);
         $localization->organisation_id = $origin->organisation_id;
+        $localization->created_by = $origin->created_by;
         $localization->setRelation('organisation', $origin->organisation);
         $localization->setRelation('origin', $origin);
 
@@ -403,10 +420,15 @@ final readonly class EntryRepository
         try {
             DB::transaction(fn (): bool => $entry->save());
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages([self::SLUG => ['Another entry in this site already uses this slug.']]);
+            throw $this->slugTakenError();
         }
 
         return $entry;
+    }
+
+    private function slugTakenError(): ValidationException
+    {
+        return ValidationException::withMessages([self::SLUG => ['Ein anderer Eintrag in dieser Sprache hat schon diese URL.']]);
     }
 
     private function freeSlug(Entry $entry, string $site, ?string $slug): ?string
@@ -414,14 +436,17 @@ final readonly class EntryRepository
         return $slug !== null && $this->slugTaken($entry, $site, $slug) ? null : $slug;
     }
 
-    private function slugTaken(Entry $entry, string $site, string $slug): bool
+    /**
+     * Whether another entry of the collection in the site has the slug.
+     */
+    public function slugTaken(Entry $entry, string $site, string $slug): bool
     {
         return Entry::query()
             ->where('organisation_id', $entry->organisation_id)
             ->where('collection', $entry->collection)
             ->where('site', $site)
             ->where('slug', $slug)
-            ->when($entry->exists, fn ($query) => $query->whereKeyNot($entry->getKey()))
+            ->when($entry->exists, fn (Builder $query): Builder => $query->whereKeyNot($entry->getKey()))
             ->exists();
     }
 }

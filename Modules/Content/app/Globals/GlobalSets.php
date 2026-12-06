@@ -5,57 +5,36 @@ namespace Modules\Content\Globals;
 use Modules\Content\Blueprints\BlueprintRegistry;
 use Modules\Content\Exceptions\InvalidContentDefinition;
 use Modules\Content\Sites\Sites;
+use Modules\Content\Support\YamlDefinitions;
 use Modules\Content\Support\YamlFile;
 
 /**
  * The global set configs in `content/globals`, each with `title` and `sites`.
+ *
+ * @extends YamlDefinitions<GlobalSetDefinition>
  */
-final class GlobalSets
+final class GlobalSets extends YamlDefinitions
 {
-    /**
-     * @var array<string, GlobalSetDefinition>
-     */
-    private array $loaded = [];
-
     public function __construct(
-        private readonly string $path,
+        string $path,
         private readonly Sites $sites,
         private readonly BlueprintRegistry $blueprints,
-    ) {}
-
-    public function exists(string $handle): bool
-    {
-        return preg_match('/^[a-z][a-z0-9_]*$/', $handle) === 1 && is_file($this->file($handle));
+    ) {
+        parent::__construct($path);
     }
 
-    public function get(string $handle): GlobalSetDefinition
+    protected function directory(): string
     {
-        if (! $this->exists($handle)) {
-            throw new InvalidContentDefinition("There is no global set '{$handle}'.");
-        }
-
-        return $this->loaded[$handle] ??= $this->load($handle);
+        return 'globals';
     }
 
-    /**
-     * @return list<string>
-     */
-    public function handles(): array
+    protected function kind(): string
     {
-        $handles = array_map(fn (string $file): string => basename($file, '.yaml'), glob($this->path.'/globals/*.yaml') ?: []);
-        sort($handles);
-
-        return $handles;
+        return 'global set';
     }
 
-    private function file(string $handle): string
+    protected function load(string $handle, string $file): GlobalSetDefinition
     {
-        return $this->path.'/globals/'.$handle.'.yaml';
-    }
-
-    private function load(string $handle): GlobalSetDefinition
-    {
-        $file = $this->file($handle);
         $config = YamlFile::read($file);
         YamlFile::assertKeys($config, ['title', 'sites'], $file);
 

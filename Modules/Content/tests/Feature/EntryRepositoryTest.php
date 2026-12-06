@@ -4,8 +4,11 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Content\Collections\Collections;
+use Modules\Content\Entries\EntryInheritance;
 use Modules\Content\Entries\EntryRepository;
 use Modules\Content\Exceptions\StaleEntry;
+use Modules\Content\Fields\FieldPipeline;
 use Modules\Content\Models\Entry;
 use Modules\Content\Tests\Support\ContentFixtures;
 use Modules\Management\Models\Organisation;
@@ -72,14 +75,15 @@ it('creates the origin in the default site and propagates empty localizations', 
 });
 
 it('validates new entries', function () {
-    $errors = storedValidationErrors(fn () => app(EntryRepository::class)->create(Organisation::factory()->create(), 'pages', [
+    $organisation = Organisation::factory()->create();
+    $errors = storedValidationErrors(fn () => app(EntryRepository::class)->create($organisation, 'pages', [
         'title' => '',
-        'blocks' => [['id' => 'x', 'type' => 'banner']],
+        'blocks' => [['id' => 'x', 'type' => 'gallery']],
         'colour' => 'red',
     ]));
 
     expect(array_keys($errors))->toEqualCanonicalizing(['title', 'blocks.0.type', 'colour'])
-        ->and(Entry::query()->count())->toBe(0);
+        ->and(Entry::query()->ownedBy($organisation)->count())->toBe(0);
 });
 
 it('lets a localization inherit until it overrides a field, and inherit again once it drops it', function () {
@@ -129,7 +133,7 @@ it('keeps fields that are not localizable read-only in a localization', function
         ->and($english->data)->toBe(['title' => 'Report']);
 
     expect(storedValidationErrors(fn () => $repository->save($english, ['title' => 'Report', 'category' => 'events'], $english->version)))
-        ->toBe(['category' => ['This field is shared by all sites. Edit it in the origin.']])
+        ->toBe(['category' => ['Dieses Feld gilt für alle Sprachen. Bearbeite es in der Ausgangssprache.']])
         ->and(storedValidationErrors(fn () => $repository->save($english, ['title' => 'Report', 'slug' => 'report'], $english->version)))
         ->toHaveKey('slug');
 
@@ -152,6 +156,44 @@ it('keeps fields that are not localizable read-only in a localization', function
     $repository->save($origin, ['title' => 'Bericht', 'category' => 'events', 'slug' => 'bericht'], $origin->version);
 
     expect($repository->values($english->refresh()))->toMatchArray(['title' => 'Report', 'category' => 'events']);
+});
+
+it('lets a localization empty a field its origin fills and inherit it again', function (mixed $empty) {
+    ContentFixtures::useFixtureDefinitions();
+    $repository = app(EntryRepository::class);
+    $pipeline = app(FieldPipeline::class);
+    $note = [['id' => 'n1', 'type' => 'note', 'enabled' => true, 'text' => 'Hallo']];
+    $origin = $repository->create(Organisation::factory()->create(), 'articles', ['title' => 'Bericht', 'summary' => 'Kurz', 'link' => 'https://moers.de', 'blocks' => $note, 'slug' => 'bericht']);
+
+    $english = $repository->localize($origin, 'en', ['title' => 'Report', 'summary' => $empty, 'blocks' => $empty, 'link' => $empty]);
+    $values = $repository->values($english);
+    $fields = $repository->blueprint($english)->fields;
+    $context = ContentFixtures::context($origin->organisation, 'en');
+
+    expect($english->data)->toBe(['title' => 'Report', 'summary' => null, 'link' => null, 'blocks' => null])
+        ->and($values)->toMatchArray(['title' => 'Report', 'summary' => null, 'link' => null, 'blocks' => null])
+        ->and(app(EntryInheritance::class)->overridden($english->data, $repository->blueprint($english), true))->toBe(['blocks', 'link', 'summary', 'title'])
+        ->and($pipeline->prepare($values, $fields, $context))->toMatchArray(['summary' => null, 'link' => null, 'blocks' => []])
+        ->and($pipeline->metadata($values, $fields, $context)['blocks']['meta'])->toBeArray()
+        ->and($pipeline->deliver($values, $fields, $context))->not->toHaveKeys(['summary', 'link', 'blocks']);
+
+    $english = $repository->save($english, ['title' => 'Report'], $english->version);
+
+    expect($english->data)->toBe(['title' => 'Report'])
+        ->and($repository->values($english))->toMatchArray(['summary' => 'Kurz', 'link' => 'https://moers.de', 'blocks' => $note]);
+})->with([
+    'empty list' => [[]],
+    'empty string' => [''],
+    'null' => [null],
+]);
+
+it('does not let a localization empty a required field', function () {
+    ContentFixtures::useFixtureDefinitions();
+    $repository = app(EntryRepository::class);
+    $origin = $repository->create(Organisation::factory()->create(), 'articles', ['title' => 'Bericht', 'slug' => 'bericht']);
+
+    expect(storedValidationErrors(fn () => $repository->localize($origin, 'en', ['title' => ''])))
+        ->toBe(['title' => ['Dieses Feld ist ein Pflichtfeld.']]);
 });
 
 it('refuses a save against an older version and leaves the entry unchanged', function () {
@@ -218,6 +260,32 @@ it('finds entries by slug and falls back to the origin', function () {
     $repository->write($origin, $origin->version, ['published' => false]);
 
     expect($repository->find($organisation, 'pages', 'news', 'en', publishedOnly: true))->toBeNull();
+});
+
+it('delivers no site of a page whose origin is offline', function () {
+    $repository = app(EntryRepository::class);
+    $organisation = Organisation::factory()->create();
+    $origin = createContentPage($organisation, published: true);
+    $repository->write($origin, $origin->version, ['published' => false]);
+    $english = $repository->localization($origin, 'en');
+
+    expect($english->published)->toBeTrue()
+        ->and($repository->forSite($origin->refresh(), 'en', publishedOnly: true))->toBeNull()
+        ->and($repository->forSite($origin, 'en')?->is($english))->toBeTrue();
+});
+
+it('finds an origin only in its organisation and collection', function () {
+    $repository = app(EntryRepository::class);
+    $organisation = Organisation::factory()->create();
+    $origin = createContentPage($organisation);
+    $english = $repository->localization($origin, 'en');
+
+    expect($repository->findOrigin($organisation, Collections::PAGES, $origin->getKey())?->is($origin))->toBeTrue()
+        ->and($repository->findOrigin($organisation, Collections::PAGES, $origin->getKey())->relationLoaded('organisation'))->toBeTrue()
+        ->and($repository->findOrigin($organisation, Collections::PAGES, $english->getKey()))->toBeNull()
+        ->and($repository->findOrigin($organisation, 'posts', $origin->getKey()))->toBeNull()
+        ->and($repository->findOrigin(Organisation::factory()->create(), Collections::PAGES, $origin->getKey()))->toBeNull()
+        ->and($repository->findOrigin($organisation, Collections::PAGES, 'not-a-uuid'))->toBeNull();
 });
 
 it('refuses to localize twice, into foreign sites or from a localization', function () {

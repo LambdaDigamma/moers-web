@@ -30,12 +30,13 @@ it('describes an origin entry with its working copy for the editor', function ()
         ->and(array_column($array['sites'], 'handle'))->toBe(['de', 'en'])
         ->and($array['sites'][0])->toMatchArray(['entryId' => $entry->id, 'isOrigin' => true, 'published' => true])
         ->and($array['blueprint']['tabs'][0]['sections'][0]['fields'][1])->toMatchArray(['handle' => 'blocks', 'type' => 'replicator'])
-        ->and($array['blueprint']['tabs'][0]['sections'][0]['fields'][1]['sets'][0])->toMatchArray([
+        ->and(array_column($array['blueprint']['tabs'][0]['sections'][0]['fields'][1]['sets'], 'handle'))->toBe(['feed_section', 'posts', 'text', 'banner'])
+        ->and($array['blueprint']['tabs'][0]['sections'][0]['fields'][1]['sets'][2])->toMatchArray([
             'handle' => 'text',
             'group' => 'content',
             'icon' => 'text',
         ])
-        ->and(array_column($array['blueprint']['tabs'][0]['sections'][0]['fields'][1]['sets'][0]['fields'], 'handle'))->toBe(['heading', 'body'])
+        ->and(array_column($array['blueprint']['tabs'][0]['sections'][0]['fields'][1]['sets'][2]['fields'], 'handle'))->toBe(['heading', 'body'])
         ->and($array['meta']['title'])->toMatchArray(['path' => 'title', 'inherited' => false, 'readOnly' => false, 'required' => true]);
 });
 

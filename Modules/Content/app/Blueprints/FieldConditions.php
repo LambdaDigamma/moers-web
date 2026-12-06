@@ -3,20 +3,25 @@
 namespace Modules\Content\Blueprints;
 
 use Modules\Content\Exceptions\InvalidContentDefinition;
+use Modules\Content\Fields\Fieldtype;
 
 /**
- * The `if`, `if_any`, `unless` and `unless_any` conditions of a field. A condition maps sibling
- * field handles to a value: equality (`layout: grid`), `not grid`, `empty` or `not empty`. Other
- * operators are refused. A hidden field is neither validated nor stored.
+ * The `if` and `unless` conditions of a field. A condition maps sibling field handles to what
+ * they must be, and all of them must hold (`if`) or not all of them (`unless`). Only three
+ * checks exist: equality with a plain value (`layout: grid`, `featured: true`, `columns: 3`),
+ * `empty` and `not empty`. Anything else is refused when the blueprint is compiled. A hidden
+ * field is neither validated nor stored.
+ *
+ * @phpstan-import-type CompiledField from Fieldtype
  */
 final class FieldConditions
 {
-    public const array KEYS = ['if', 'if_any', 'unless', 'unless_any'];
+    public const array KEYS = ['if', 'unless'];
 
-    private const string UNSUPPORTED_OPERATOR = '/^(?:contains|contains_any|doesnt_contain|includes|includes_any|doesnt_include|in|not_in|starts_with|doesnt_start_with|ends_with|doesnt_end_with|custom|is|isnt|equals|not_equals|===|!==|==|!=|<>|>=|<=|>|<)\s/i';
+    private const string PLAIN_VALUE = '/^[A-Za-z0-9_.-]{1,100}$/D';
 
     /**
-     * @return array<string, scalar|null>
+     * @return array<string, scalar>
      */
     public static function compile(mixed $conditions, string $context): array
     {
@@ -25,16 +30,12 @@ final class FieldConditions
         }
 
         foreach ($conditions as $handle => $condition) {
-            if (! is_string($handle) || preg_match('/^[a-z][a-z0-9_]*$/', $handle) !== 1) {
+            if (! is_string($handle) || preg_match('/^[a-z][a-z0-9_]*$/D', $handle) !== 1) {
                 throw InvalidContentDefinition::at($context, 'Conditions can only refer to fields next to this one, got '.json_encode($handle).'.');
             }
 
-            if (! is_scalar($condition) && $condition !== null) {
-                throw InvalidContentDefinition::at($context.'.'.$handle, 'Expected a single value.');
-            }
-
-            if (is_string($condition) && preg_match(self::UNSUPPORTED_OPERATOR, $condition) === 1) {
-                throw InvalidContentDefinition::at($context.'.'.$handle, 'Only equality, "not x", "empty" and "not empty" are supported.');
+            if (! self::isSupported($condition)) {
+                throw InvalidContentDefinition::at($context.'.'.$handle, 'Expected a plain value (letters, digits, "_", "-", "."), true, false, a number, "empty" or "not empty", got '.json_encode($condition).'.');
             }
         }
 
@@ -42,7 +43,7 @@ final class FieldConditions
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      * @param  array<string, mixed>  $values  the values next to the field
      */
     public static function visible(array $field, array $values): bool
@@ -58,13 +59,9 @@ final class FieldConditions
                 $results[] = self::matches($values[$handle] ?? null, $condition);
             }
 
-            $passes = str_ends_with($key, '_any') ? in_array(true, $results, true) : ! in_array(false, $results, true);
+            $passes = ! in_array(false, $results, true);
 
-            if (str_starts_with($key, 'unless')) {
-                $passes = ! $passes;
-            }
-
-            if (! $passes) {
+            if ($key === 'unless' ? $passes : ! $passes) {
                 return false;
             }
         }
@@ -73,7 +70,7 @@ final class FieldConditions
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      * @return list<string>
      */
     public static function references(array $field): array
@@ -85,6 +82,15 @@ final class FieldConditions
         }
 
         return array_values(array_unique($handles));
+    }
+
+    private static function isSupported(mixed $condition): bool
+    {
+        return is_bool($condition)
+            || is_int($condition)
+            || is_float($condition)
+            || in_array($condition, ['empty', 'not empty'], true)
+            || (is_string($condition) && preg_match(self::PLAIN_VALUE, $condition) === 1);
     }
 
     private static function matches(mixed $value, mixed $condition): bool
@@ -99,10 +105,6 @@ final class FieldConditions
             return ! $empty;
         }
 
-        if (is_string($condition) && str_starts_with($condition, 'not ')) {
-            return ! self::equals($value, substr($condition, 4));
-        }
-
         return self::equals($value, $condition);
     }
 
@@ -111,11 +113,10 @@ final class FieldConditions
         $condition = match ($condition) {
             'true' => true,
             'false' => false,
-            'null' => null,
             default => $condition,
         };
 
-        if (is_bool($condition) || $condition === null) {
+        if (is_bool($condition)) {
             return $value === $condition;
         }
 

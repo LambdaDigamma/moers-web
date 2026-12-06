@@ -13,12 +13,12 @@ it('authorizes organisation abilities by role', function (?OrganisationRole $rol
         ? Organisation::factory()->create()
         : Organisation::factory()->withMember($user, $role)->create();
 
-    foreach (['view', 'update', 'manageMembers', 'delete', 'createEvents', 'deleteContent'] as $ability) {
+    foreach (['view', 'update', 'manageMembers', 'delete', 'createEvents', 'publishContent', 'deleteContent'] as $ability) {
         expect($user->can($ability, $organisation))->toBe(in_array($ability, $allowed, true), $ability);
     }
 })->with([
-    'owner' => [OrganisationRole::Owner, ['view', 'update', 'manageMembers', 'delete', 'createEvents', 'deleteContent']],
-    'editor' => [OrganisationRole::Editor, ['view', 'createEvents', 'deleteContent']],
+    'owner' => [OrganisationRole::Owner, ['view', 'update', 'manageMembers', 'delete', 'createEvents', 'publishContent', 'deleteContent']],
+    'editor' => [OrganisationRole::Editor, ['view', 'createEvents', 'publishContent', 'deleteContent']],
     'author' => [OrganisationRole::Author, ['view', 'createEvents']],
     'viewer' => [OrganisationRole::Viewer, ['view']],
     'non-member' => [null, []],
@@ -28,7 +28,7 @@ it('lets platform admins do everything in any organisation', function () {
     $admin = User::factory()->admin()->create();
     $organisation = Organisation::factory()->create();
 
-    foreach (['view', 'update', 'manageMembers', 'delete', 'createEvents', 'deleteContent'] as $ability) {
+    foreach (['view', 'update', 'manageMembers', 'delete', 'createEvents', 'publishContent', 'deleteContent'] as $ability) {
         expect($admin->can($ability, $organisation))->toBeTrue($ability);
     }
 });

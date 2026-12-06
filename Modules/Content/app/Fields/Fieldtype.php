@@ -16,11 +16,46 @@ use Illuminate\Validation\ValidationException;
  * - `deliver`: stored value → value handed to delivery (API, website);
  * - `references`: the `type::id` references the value holds, to refuse deleting what is in use.
  *
- * The compiled field (`$field`) has `handle`, `type`, `display`, `localizable`, `required`,
- * `validate` and the type's own keys under `config`.
+ * The compiled field (`$field`) has the common keys and the type's own keys under `config`.
+ *
+ * @phpstan-type CompiledField array{handle: string, type: string, display: string, instructions?: string, localizable: bool, required: bool, validate: list<string>, width?: int, if?: array<string, scalar>, unless?: array<string, scalar>, default?: mixed, config: array<string, mixed>}
  */
 abstract class Fieldtype
 {
+    /**
+     * German messages for the validation rules blueprints may use (BlueprintCompiler::RULES).
+     *
+     * @var array<string, string|array<string, string>>
+     */
+    private const array RULE_MESSAGES = [
+        'string' => 'Gib einen Text ein.',
+        'integer' => 'Gib eine ganze Zahl ein.',
+        'numeric' => 'Gib eine Zahl ein.',
+        'boolean' => 'Wähle an oder aus.',
+        'email' => 'Gib eine gültige E-Mail-Adresse ein.',
+        'alpha_dash' => 'Verwende nur Buchstaben, Ziffern, Binde- und Unterstriche.',
+        'lowercase' => 'Verwende nur Kleinbuchstaben.',
+        'in' => 'Wähle einen der erlaubten Werte.',
+        'min' => [
+            'string' => 'Verwende mindestens :min Zeichen.',
+            'numeric' => 'Gib eine Zahl ab :min ein.',
+            'array' => 'Wähle mindestens :min Einträge.',
+            'file' => 'Die Datei muss mindestens :min KB groß sein.',
+        ],
+        'max' => [
+            'string' => 'Verwende höchstens :max Zeichen.',
+            'numeric' => 'Gib eine Zahl bis :max ein.',
+            'array' => 'Wähle höchstens :max Einträge.',
+            'file' => 'Die Datei darf höchstens :max KB groß sein.',
+        ],
+        'between' => [
+            'string' => 'Verwende :min bis :max Zeichen.',
+            'numeric' => 'Gib eine Zahl von :min bis :max ein.',
+            'array' => 'Wähle :min bis :max Einträge.',
+            'file' => 'Die Datei muss :min bis :max KB groß sein.',
+        ],
+    ];
+
     /**
      * The configuration keys this type accepts in a blueprint, besides the common ones.
      *
@@ -45,7 +80,7 @@ abstract class Fieldtype
     /**
      * Whether a `default` from a blueprint is a valid value of this type.
      *
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      */
     public function acceptsDefault(mixed $value, array $field): bool
     {
@@ -63,7 +98,7 @@ abstract class Fieldtype
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      */
     public function default(array $field): mixed
     {
@@ -76,7 +111,7 @@ abstract class Fieldtype
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      */
     public function prepare(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
@@ -84,7 +119,7 @@ abstract class Fieldtype
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      * @return array<string, mixed>
      */
     public function metadata(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array
@@ -95,7 +130,7 @@ abstract class Fieldtype
     /**
      * Turns a non-empty editor value into the stored value.
      *
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      *
      * @throws ValidationException when the value is malformed
      */
@@ -104,7 +139,7 @@ abstract class Fieldtype
     /**
      * Applies the blueprint's `validate` rules to a processed, non-empty value.
      *
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      *
      * @throws ValidationException
      */
@@ -113,7 +148,7 @@ abstract class Fieldtype
         $rules = array_values(array_filter($field['validate'], fn (string $rule): bool => $rule !== 'url'));
 
         if (in_array('url', $field['validate'], true) && ! SafeUrl::check($value)) {
-            $this->invalid($context, 'Use an absolute http(s), mailto: or tel: URL.');
+            $this->invalid($context, 'Gib eine vollständige http(s)-, mailto:- oder tel:-Adresse ein.');
         }
 
         $rules = [...$this->baseRules(), ...$rules];
@@ -122,7 +157,7 @@ abstract class Fieldtype
             return;
         }
 
-        $validator = Validator::make(['value' => $value], ['value' => $rules], [], ['value' => $field['display']]);
+        $validator = Validator::make(['value' => $value], ['value' => $rules], self::RULE_MESSAGES, ['value' => $field['display']]);
 
         if ($validator->fails()) {
             throw ValidationException::withMessages([$context->path => $validator->errors()->get('value')]);
@@ -130,7 +165,7 @@ abstract class Fieldtype
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      */
     public function deliver(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
@@ -138,7 +173,7 @@ abstract class Fieldtype
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      * @return list<string>
      */
     public function references(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array

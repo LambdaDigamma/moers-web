@@ -17,6 +17,7 @@ use LaravelArchivable\Archivable;
 use LaravelPublishable\Publishable;
 use Modules\Management\Models\Concerns\BelongsToOrganisation;
 use Modules\Management\Models\Concerns\HasAuthor;
+use Modules\Management\Models\Organisation;
 use Modules\News\Database\Factories\PostFactory;
 use OpenApi\Attributes as OA;
 use Spatie\MediaLibrary\HasMedia;
@@ -177,6 +178,15 @@ class Post extends Model implements HasMedia
             return $query
                 ->orderByRaw('-published_at ASC');
         }
+    }
+
+    /**
+     * Posts in a feed of the organisation: the posts its news screens may show, and so the ones
+     * the apps open as its articles and editors pick for its pages.
+     */
+    public function scopeInFeedsOf(Builder $query, Organisation $organisation): Builder
+    {
+        return $query->whereHas('feeds', fn (Builder $feeds): Builder => $feeds->ownedBy($organisation));
     }
 
     /**

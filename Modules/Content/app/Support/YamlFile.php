@@ -60,7 +60,7 @@ final class YamlFile
 
     public static function assertHandle(mixed $value, string $context): void
     {
-        if (! is_string($value) || preg_match('/^[a-z][a-z0-9_]*$/', $value) !== 1) {
+        if (! is_string($value) || preg_match('/^[a-z][a-z0-9_]*$/D', $value) !== 1) {
             throw InvalidContentDefinition::at($context, 'Expected a lowercase handle (letters, digits and underscores), got '.json_encode($value).'.');
         }
     }

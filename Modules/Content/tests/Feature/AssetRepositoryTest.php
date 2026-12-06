@@ -1,15 +1,21 @@
 <?php
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Modules\Content\Assets\AssetReferences;
 use Modules\Content\Assets\AssetRepository;
 use Modules\Content\Entries\EntryRepository;
 use Modules\Content\Exceptions\AssetInUse;
 use Modules\Content\Globals\GlobalVariables;
 use Modules\Content\Jobs\WarmAssetPresets;
 use Modules\Content\Models\Asset;
+use Modules\Content\Models\Entry;
+use Modules\Content\Models\GlobalSetVariables;
+use Modules\Content\Models\Revision;
 use Modules\Content\Revisions\EntryRevisions;
 use Modules\Content\Tests\Support\ContentFixtures;
 use Modules\Management\Models\Organisation;
@@ -124,6 +130,8 @@ it('validates alt, credits and the focus point through the container blueprint',
     } catch (ValidationException $exception) {
         expect($exception->errors())->toHaveKeys(['alt', 'credits', 'focus']);
     }
+
+    expect(fn () => $assets->updateData($asset, ['focus' => "30-70-1\n"]))->toThrow(ValidationException::class, 'Der Fokuspunkt hat das Format x-y-zoom');
 });
 
 it('replaces the file under the same path with a new version and new presets', function () {
@@ -225,4 +233,67 @@ it('refuses to delete an asset used in entry data, a working copy or a revision'
     'global set' => function (Organisation $organisation, string $path) {
         app(GlobalVariables::class)->save($organisation, 'branding', 'de', ['logo' => $path], 0);
     },
+    'row of a set removed from the blueprint' => function (Organisation $organisation, string $path) {
+        Entry::factory()->for($organisation)->create(['collection' => 'features', 'blueprint' => 'feature', 'data' => [
+            'title' => 'Alt',
+            'blocks' => [['id' => 'g1', 'type' => 'gallery', 'enabled' => true, 'images' => [$path]]],
+        ]]);
+    },
+    'field removed from the blueprint' => function (Organisation $organisation, string $path) {
+        Entry::factory()->for($organisation)->create(['collection' => 'features', 'blueprint' => 'feature', 'data' => ['title' => 'Alt', 'hero' => $path]]);
+    },
+    'old revision' => function (Organisation $organisation, string $path) {
+        $entry = Entry::factory()->for($organisation)->create(['collection' => 'features', 'blueprint' => 'feature', 'data' => ['title' => 'Neu']]);
+        Revision::factory()->of($entry, ['title' => 'Alt', 'image' => $path])->create();
+    },
 ]);
+
+it('ignores references of other organisations', function () {
+    $organisation = Organisation::factory()->create();
+    $asset = uploadContentImage($organisation);
+    $other = Organisation::factory()->create();
+    $entry = Entry::factory()->for($other)->create(['collection' => 'features', 'blueprint' => 'feature', 'data' => ['image' => $asset->path]]);
+    Revision::factory()->of($entry)->create();
+    GlobalSetVariables::factory()->for($other)->create(['handle' => 'branding', 'data' => ['logo' => $asset->path]]);
+
+    expect(app(AssetReferences::class)->isReferenced($asset))->toBeFalse();
+});
+
+it('checks references with the same few queries however many entries there are', function () {
+    $organisation = Organisation::factory()->create();
+    $asset = uploadContentImage($organisation);
+    $queries = function () use ($asset): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        app(AssetReferences::class)->isReferenced($asset);
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    Entry::factory()->for($organisation)->create(['collection' => 'features', 'blueprint' => 'feature']);
+    $few = $queries();
+    Entry::factory()->for($organisation)->count(6)->create(['collection' => 'features', 'blueprint' => 'feature']);
+
+    expect($queries())->toBe($few)->toBeLessThanOrEqual(3);
+});
+
+it('locks the chosen assets while content is saved and the asset while it is deleted', function () {
+    $organisation = Organisation::factory()->create();
+    $used = uploadContentImage($organisation, 'titel.jpg');
+    $unused = uploadContentImage($organisation, 'frei.jpg');
+    $queries = function (Closure $callback): Collection {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $callback();
+        DB::disableQueryLog();
+
+        return collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query): bool => str_contains($query, '"assets_meta"'));
+    };
+
+    $saving = $queries(fn () => app(EntryRepository::class)->create($organisation, 'features', ['title' => 'Bühne', 'image' => $used->path]));
+    $deleting = $queries(fn () => app(AssetRepository::class)->delete($unused));
+
+    expect($saving->contains(fn (string $query): bool => str_ends_with($query, 'for share')))->toBeTrue()
+        ->and($deleting->contains(fn (string $query): bool => str_ends_with($query, 'for update')))->toBeTrue();
+});

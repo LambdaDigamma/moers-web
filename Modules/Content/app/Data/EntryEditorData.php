@@ -10,7 +10,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 /**
  * Everything the entry editor needs for one entry in one site. `values` are the editor values
  * (the working copy, if there is one, with what the entry inherits); `originValues` are the
- * origin's values a localization falls back to; `version` goes back with every save.
+ * origin's values a localization falls back to; `version` goes back with every save; `abilities`
+ * say which actions the user may take.
  */
 #[TypeScript]
 final class EntryEditorData extends Data
@@ -41,5 +42,6 @@ final class EntryEditorData extends Data
         public BlueprintData $blueprint,
         #[LiteralTypeScriptType('Record<string, Modules.Content.Data.FieldMetaData>')]
         public array $meta,
+        public EntryAbilitiesData $abilities = new EntryAbilitiesData,
     ) {}
 }

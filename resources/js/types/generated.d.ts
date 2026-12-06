@@ -52,6 +52,11 @@ declare namespace Modules.Content.Data {
         title: string;
         tabs: Array<Modules.Content.Data.TabData>;
     };
+    export type EntryAbilitiesData = {
+        save: boolean;
+        publish: boolean;
+        delete: boolean;
+    };
     export type EntryEditorData = {
         id: string;
         collection: string;
@@ -66,6 +71,7 @@ declare namespace Modules.Content.Data {
         hasWorkingCopy: boolean;
         blueprint: Modules.Content.Data.BlueprintData;
         meta: { [key: string]: Modules.Content.Data.FieldMetaData };
+        abilities: Modules.Content.Data.EntryAbilitiesData;
     };
     export type EntrySiteData = {
         handle: string;
@@ -85,10 +91,8 @@ declare namespace Modules.Content.Data {
         validate: Array<string>;
         default: unknown;
         width: number | null;
-        if: Record<string, string | number | boolean | null> | null;
-        ifAny: Record<string, string | number | boolean | null> | null;
-        unless: Record<string, string | number | boolean | null> | null;
-        unlessAny: Record<string, string | number | boolean | null> | null;
+        if: Record<string, string | number | boolean> | null;
+        unless: Record<string, string | number | boolean> | null;
         config: Record<string, unknown>;
         groups: Array<Modules.Content.Data.SetGroupData> | null;
         sets: Array<Modules.Content.Data.SetData> | null;

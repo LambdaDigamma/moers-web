@@ -59,7 +59,7 @@ class BardFieldtype extends Fieldtype
     public function process(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
         if (! is_array($value) || ! array_is_list($value)) {
-            $this->invalid($context, 'Use a list of rich text nodes.');
+            $this->invalid($context, 'Der Text hat ein ungültiges Format.');
         }
 
         $errors = [];
@@ -73,7 +73,7 @@ class BardFieldtype extends Fieldtype
         $limit = $field['config']['character_limit'] ?? null;
 
         if ($limit !== null && mb_strlen($this->text($value)) > $limit) {
-            $this->invalid($context, "Use at most {$limit} characters.");
+            $this->invalid($context, "Verwende höchstens {$limit} Zeichen.");
         }
 
         return $value;
@@ -105,7 +105,7 @@ class BardFieldtype extends Fieldtype
     private function checkNodes(array $nodes, array $allowed, string $path, int $depth, array &$errors, int &$count): void
     {
         if ($depth > self::MAX_DEPTH) {
-            $errors[$path][] = 'The text is nested too deeply.';
+            $errors[$path][] = 'Der Text ist zu tief verschachtelt.';
 
             return;
         }
@@ -114,13 +114,13 @@ class BardFieldtype extends Fieldtype
             $nodePath = $path.'.'.$index;
 
             if (++$count > self::MAX_NODES) {
-                $errors[$nodePath][] = 'The text is too long.';
+                $errors[$nodePath][] = 'Der Text ist zu lang.';
 
                 return;
             }
 
             if (! is_array($node) || array_is_list($node) || ! is_string($node['type'] ?? null)) {
-                $errors[$nodePath][] = 'Use a rich text node.';
+                $errors[$nodePath][] = 'Dieser Textbaustein hat ein ungültiges Format.';
 
                 continue;
             }
@@ -128,7 +128,7 @@ class BardFieldtype extends Fieldtype
             $type = $node['type'];
 
             if (! in_array($type, $allowed, true)) {
-                $errors[$nodePath][] = "A {$type} node is not allowed here.";
+                $errors[$nodePath][] = "Ein {$type}-Element ist hier nicht erlaubt.";
 
                 continue;
             }
@@ -151,12 +151,12 @@ class BardFieldtype extends Fieldtype
         };
 
         foreach (array_diff(array_keys($node), $allowedKeys) as $key) {
-            $errors[$path.'.'.$key][] = "A {$type} node cannot have {$key}.";
+            $errors[$path.'.'.$key][] = "Ein {$type}-Element kann kein {$key} haben.";
         }
 
         if ($type === 'text') {
             if (! is_string($node['text'] ?? null) || $node['text'] === '') {
-                $errors[$path.'.text'][] = 'A text node needs text.';
+                $errors[$path.'.text'][] = 'Ein Textelement braucht Text.';
             }
 
             $this->checkMarks($node['marks'] ?? [], $path.'.marks', $errors);
@@ -168,7 +168,7 @@ class BardFieldtype extends Fieldtype
             $attributes = $node['attrs'] ?? null;
 
             if (! is_array($attributes) || array_keys($attributes) !== ['level'] || ! in_array($attributes['level'], [2, 3], true)) {
-                $errors[$path.'.attrs'][] = 'Headings must have level 2 or 3.';
+                $errors[$path.'.attrs'][] = 'Überschriften haben Ebene 2 oder 3.';
             }
         }
 
@@ -179,7 +179,7 @@ class BardFieldtype extends Fieldtype
                 || array_diff(array_keys($attributes), ['start', 'type']) !== []
                 || (array_key_exists('start', $attributes) && (! is_int($attributes['start']) || $attributes['start'] < 1))
                 || ($attributes['type'] ?? null) !== null) {
-                $errors[$path.'.attrs'][] = 'An ordered list can only have a positive start number.';
+                $errors[$path.'.attrs'][] = 'Eine nummerierte Liste beginnt mit einer positiven Zahl.';
             }
         }
 
@@ -190,7 +190,7 @@ class BardFieldtype extends Fieldtype
         $content = $node['content'] ?? [];
 
         if (! is_array($content) || ! array_is_list($content)) {
-            $errors[$path.'.content'][] = 'Use a list of nodes.';
+            $errors[$path.'.content'][] = 'Der Inhalt hat ein ungültiges Format.';
 
             return;
         }
@@ -204,7 +204,7 @@ class BardFieldtype extends Fieldtype
     private function checkMarks(mixed $marks, string $path, array &$errors): void
     {
         if (! is_array($marks) || ! array_is_list($marks)) {
-            $errors[$path][] = 'Use a list of marks.';
+            $errors[$path][] = 'Die Formatierung hat ein ungültiges Format.';
 
             return;
         }
@@ -214,13 +214,13 @@ class BardFieldtype extends Fieldtype
             $type = is_array($mark) ? ($mark['type'] ?? null) : null;
 
             if (! in_array($type, self::MARKS, true)) {
-                $errors[$markPath][] = 'This text format is not allowed.';
+                $errors[$markPath][] = 'Diese Formatierung ist nicht erlaubt.';
 
                 continue;
             }
 
             if (array_diff(array_keys($mark), ['type', 'attrs']) !== []) {
-                $errors[$markPath][] = 'A mark can only have a type and attributes.';
+                $errors[$markPath][] = 'Eine Formatierung hat nur einen Typ und Attribute.';
 
                 continue;
             }
@@ -229,26 +229,26 @@ class BardFieldtype extends Fieldtype
 
             if ($type !== 'link') {
                 if ($attributes !== [] && $attributes !== null) {
-                    $errors[$markPath.'.attrs'][] = "A {$type} mark has no attributes.";
+                    $errors[$markPath.'.attrs'][] = "Die Formatierung {$type} hat keine Attribute.";
                 }
 
                 continue;
             }
 
             if (! is_array($attributes) || array_diff(array_keys($attributes), ['href', 'target', 'rel', 'class']) !== []) {
-                $errors[$markPath.'.attrs'][] = 'A link can only have href, target, rel and class.';
+                $errors[$markPath.'.attrs'][] = 'Ein Link hat nur href, target, rel und class.';
 
                 continue;
             }
 
             if (! SafeUrl::check($attributes['href'] ?? null)) {
-                $errors[$markPath.'.attrs.href'][] = 'Use an absolute http(s), mailto: or tel: URL.';
+                $errors[$markPath.'.attrs.href'][] = 'Gib eine vollständige http(s)-, mailto:- oder tel:-Adresse ein.';
             }
 
             if (! in_array($attributes['target'] ?? null, [null, '_blank'], true)
                 || ! (($attributes['rel'] ?? null) === null || is_string($attributes['rel']))
                 || ($attributes['class'] ?? null) !== null) {
-                $errors[$markPath.'.attrs'][] = 'This link setting is not allowed.';
+                $errors[$markPath.'.attrs'][] = 'Diese Link-Einstellung ist nicht erlaubt.';
             }
         }
     }

@@ -46,10 +46,7 @@ class OrganisationAssetController extends Controller
     public function store(StoreAssetRequest $request, Organisation $organisation, string $container): JsonResponse
     {
         $this->assertContainer($container);
-        $asset = $this->assets->upload($organisation, $container, $request->file('file'), array_filter(
-            $request->safe()->only(['alt', 'credits']),
-            fn (mixed $value): bool => $value !== null,
-        ));
+        $asset = $this->assets->upload($organisation, $container, $request->file('file'), $request->presentValues(['alt', 'credits']));
 
         return new JsonResponse(AssetData::fromAsset($asset, $this->assets), 201);
     }
@@ -63,10 +60,7 @@ class OrganisationAssetController extends Controller
 
     public function update(UpdateAssetRequest $request, Organisation $organisation, string $container, int $asset): JsonResponse
     {
-        $updated = $this->assets->updateData($this->ownAsset($organisation, $container, $asset), array_filter(
-            $request->safe()->only(['alt', 'credits', 'focus']),
-            fn (mixed $value): bool => $value !== null,
-        ));
+        $updated = $this->assets->updateData($this->ownAsset($organisation, $container, $asset), $request->presentValues(['alt', 'credits', 'focus']));
 
         return new JsonResponse(AssetData::fromAsset($updated, $this->assets));
     }

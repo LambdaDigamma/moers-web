@@ -4,60 +4,39 @@ namespace Modules\Content\Assets;
 
 use Modules\Content\Blueprints\BlueprintRegistry;
 use Modules\Content\Exceptions\InvalidContentDefinition;
+use Modules\Content\Support\YamlDefinitions;
 use Modules\Content\Support\YamlFile;
 
 /**
  * The asset container configs in `content/assets`: `title`, `disk` (default: the media
  * library's disk), `source_preset` and `warm_presets`. Presets must exist in
  * `config('content.presets')`.
+ *
+ * @extends YamlDefinitions<AssetContainer>
  */
-final class AssetContainers
+final class AssetContainers extends YamlDefinitions
 {
-    /**
-     * @var array<string, AssetContainer>
-     */
-    private array $loaded = [];
-
     public function __construct(
-        private readonly string $path,
+        string $path,
         private readonly Presets $presets,
         private readonly BlueprintRegistry $blueprints,
         private readonly string $defaultDisk,
-    ) {}
-
-    public function exists(string $handle): bool
-    {
-        return preg_match('/^[a-z][a-z0-9_]*$/', $handle) === 1 && is_file($this->file($handle));
+    ) {
+        parent::__construct($path);
     }
 
-    public function get(string $handle): AssetContainer
+    protected function directory(): string
     {
-        if (! $this->exists($handle)) {
-            throw new InvalidContentDefinition("There is no asset container '{$handle}'.");
-        }
-
-        return $this->loaded[$handle] ??= $this->load($handle);
+        return 'assets';
     }
 
-    /**
-     * @return list<string>
-     */
-    public function handles(): array
+    protected function kind(): string
     {
-        $handles = array_map(fn (string $file): string => basename($file, '.yaml'), glob($this->path.'/assets/*.yaml') ?: []);
-        sort($handles);
-
-        return $handles;
+        return 'asset container';
     }
 
-    private function file(string $handle): string
+    protected function load(string $handle, string $file): AssetContainer
     {
-        return $this->path.'/assets/'.$handle.'.yaml';
-    }
-
-    private function load(string $handle): AssetContainer
-    {
-        $file = $this->file($handle);
         $config = YamlFile::read($file);
         YamlFile::assertKeys($config, ['title', 'disk', 'source_preset', 'warm_presets'], $file);
 

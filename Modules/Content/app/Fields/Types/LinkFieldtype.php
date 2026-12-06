@@ -15,7 +15,7 @@ use Modules\Content\Support\YamlFile;
  */
 class LinkFieldtype extends Fieldtype
 {
-    private const string TARGET = '/^(entry|post)::([A-Za-z0-9_-]{1,100})$/';
+    private const string TARGET = '/^(entry|post)::([A-Za-z0-9_-]{1,100})$/D';
 
     public function configKeys(): array
     {
@@ -27,15 +27,37 @@ class LinkFieldtype extends Fieldtype
         return ['collections' => YamlFile::assertHandleList($config['collections'] ?? ['pages'], $context.'.collections')];
     }
 
+    /**
+     * The picked page or post, described for the editor: `{item: {id, title, resource}|null}`.
+     */
+    public function metadata(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array
+    {
+        if (! is_string($value) || preg_match(self::TARGET, $value, $matches) !== 1) {
+            return ['item' => null];
+        }
+
+        [, $kind, $id] = $matches;
+
+        foreach ($kind === 'entry' ? $field['config']['collections'] : ['posts'] as $resource) {
+            $item = $context->catalog($resource)?->describe($context->organisation, [$id], $context->site)[0] ?? null;
+
+            if ($item !== null) {
+                return ['item' => [...$item, 'resource' => $resource]];
+            }
+        }
+
+        return ['item' => null];
+    }
+
     public function process(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
         if (! is_string($value)) {
-            $this->invalid($context, 'Enter a link.');
+            $this->invalid($context, 'Gib einen Link ein.');
         }
 
         if (preg_match(self::TARGET, $value, $matches) !== 1) {
             if (! SafeUrl::check($value)) {
-                $this->invalid($context, 'Use an absolute http(s), mailto: or tel: URL, a page or a post.');
+                $this->invalid($context, 'Gib eine vollständige http(s)-, mailto:- oder tel:-Adresse ein oder wähle eine Seite oder einen Beitrag.');
             }
 
             return $value;
@@ -52,7 +74,7 @@ class LinkFieldtype extends Fieldtype
             }
         }
 
-        $this->invalid($context, $kind === 'entry' ? 'Choose a page of this organisation.' : 'Choose a post of this organisation.');
+        $this->invalid($context, $kind === 'entry' ? 'Wähle eine Seite dieser Organisation.' : 'Wähle einen Beitrag dieser Organisation.');
     }
 
     public function references(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array

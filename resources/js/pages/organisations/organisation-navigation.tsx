@@ -14,7 +14,7 @@ const tabs: OrganisationTab[] = [
     { title: 'Überblick', route: 'organisations.show', current: 'organisations.show' },
     { title: 'Veranstaltungen', route: 'organisations.events.index', current: 'organisations.events.*' },
     { title: 'Beiträge', route: 'organisations.posts.index', current: 'organisations.posts.*' },
-    { title: 'News-Tab', route: 'organisations.news-tab.index', current: 'organisations.news-tab.*', ability: 'view-content' },
+    { title: 'Seiten', route: 'organisations.pages.index', current: 'organisations.pages.*', ability: 'view-content' },
     { title: 'Feeds', route: 'organisations.feeds.index', current: 'organisations.feeds.*', ability: 'view-content' },
     { title: 'Mitglieder', route: 'organisations.members.index', current: 'organisations.members.*', ability: 'manage-members' },
     { title: 'Einstellungen', route: 'organisations.settings.edit', current: 'organisations.settings.*', ability: 'manage-settings' },
