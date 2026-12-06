@@ -2,7 +2,7 @@
 
 namespace Modules\News\Pages;
 
-use Modules\Content\Fields\ResourceCatalog;
+use Modules\Content\Fields\ListableCatalog;
 use Modules\Content\Sites\Site;
 use Modules\Management\Models\Organisation;
 use Modules\News\Models\Feed;
@@ -11,7 +11,7 @@ use Modules\News\Models\Feed;
  * The feeds of an organisation, as the `feeds` resource of entries fields: the sources of a
  * page's feed sections.
  */
-final readonly class FeedCatalog implements ResourceCatalog
+final readonly class FeedCatalog implements ListableCatalog
 {
     public function referenceType(): string
     {
@@ -47,11 +47,6 @@ final readonly class FeedCatalog implements ResourceCatalog
         return $items;
     }
 
-    /**
-     * Every feed of the organisation, by name, for the editor's checkboxes.
-     *
-     * @return list<array{id: string, title: string}>
-     */
     public function all(Organisation $organisation, Site $site): array
     {
         return Feed::query()

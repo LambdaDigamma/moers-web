@@ -3,6 +3,7 @@
 namespace Modules\Content\Entries;
 
 use Modules\Content\Data\BlueprintData;
+use Modules\Content\Data\EntryAbilitiesData;
 use Modules\Content\Data\EntryEditorData;
 use Modules\Content\Data\EntrySiteData;
 use Modules\Content\Data\FieldMetaData;
@@ -25,7 +26,7 @@ final readonly class EntryEditor
         private Sites $sites,
     ) {}
 
-    public function data(Entry $entry): EntryEditorData
+    public function data(Entry $entry, EntryAbilitiesData $abilities = new EntryAbilitiesData): EntryEditorData
     {
         $blueprint = $this->entries->blueprint($entry);
         $editable = $this->revisions->editable($entry);
@@ -67,6 +68,7 @@ final readonly class EntryEditor
             hasWorkingCopy: $editable['workingCopy'],
             blueprint: BlueprintData::fromBlueprint($blueprint),
             meta: $meta,
+            abilities: $abilities,
         );
     }
 

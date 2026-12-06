@@ -27,6 +27,28 @@ class LinkFieldtype extends Fieldtype
         return ['collections' => YamlFile::assertHandleList($config['collections'] ?? ['pages'], $context.'.collections')];
     }
 
+    /**
+     * The picked page or post, described for the editor: `{item: {id, title, resource}|null}`.
+     */
+    public function metadata(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array
+    {
+        if (! is_string($value) || preg_match(self::TARGET, $value, $matches) !== 1) {
+            return ['item' => null];
+        }
+
+        [, $kind, $id] = $matches;
+
+        foreach ($kind === 'entry' ? $field['config']['collections'] : ['posts'] as $resource) {
+            $item = $context->catalog($resource)?->describe($context->organisation, [$id], $context->site)[0] ?? null;
+
+            if ($item !== null) {
+                return ['item' => [...$item, 'resource' => $resource]];
+            }
+        }
+
+        return ['item' => null];
+    }
+
     public function process(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
         if (! is_string($value)) {

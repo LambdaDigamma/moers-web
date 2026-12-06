@@ -54,7 +54,7 @@ final readonly class EntryRepository
      *
      * @throws ValidationException
      */
-    public function create(Organisation $organisation, string $collection, array $values, bool $published = false, ?string $blueprint = null): Entry
+    public function create(Organisation $organisation, string $collection, array $values, bool $published = false, ?string $blueprint = null, ?int $createdBy = null): Entry
     {
         $definition = $this->collections->get($collection);
         $blueprint ??= $definition->defaultBlueprint();
@@ -70,6 +70,7 @@ final readonly class EntryRepository
             'published' => $published,
         ]);
         $entry->organisation_id = $organisation->getKey();
+        $entry->created_by = $createdBy;
         $entry->setRelation('organisation', $organisation);
 
         return DB::transaction(function () use ($entry, $values, $definition): Entry {
@@ -390,6 +391,7 @@ final readonly class EntryRepository
             'data' => $data,
         ]);
         $localization->organisation_id = $origin->organisation_id;
+        $localization->created_by = $origin->created_by;
         $localization->setRelation('organisation', $origin->organisation);
         $localization->setRelation('origin', $origin);
 

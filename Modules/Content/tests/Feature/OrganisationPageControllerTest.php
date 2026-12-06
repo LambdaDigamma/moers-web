@@ -1,0 +1,332 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Content\Assets\AssetRepository;
+use Modules\Content\Entries\EntryRepository;
+use Modules\Content\Models\Entry;
+use Modules\Content\Models\Revision;
+use Modules\Content\Revisions\EntryRevisions;
+use Modules\Content\Screens\FixedScreens;
+use Modules\Management\Enums\OrganisationRole;
+use Modules\Management\Models\Organisation;
+use Modules\News\Models\Feed;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\delete;
+use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
+use function Pest\Laravel\post;
+use function Pest\Laravel\put;
+
+/**
+ * @return array{0: User, 1: Organisation}
+ */
+function pageMember(OrganisationRole $role): array
+{
+    $user = User::factory()->create();
+
+    return [$user, Organisation::factory()->withMember($user, $role)->create()];
+}
+
+/**
+ * @param  array<string, mixed>  $values
+ */
+function storedPage(Organisation $organisation, array $values = [], bool $published = true, ?User $author = null): Entry
+{
+    return app(EntryRepository::class)->create($organisation, 'pages', ['title' => 'Programm', ...$values], $published, createdBy: $author?->id);
+}
+
+/**
+ * Sends the request of one page route, with valid input, as the current user.
+ */
+function sendPageRequest(string $route, Organisation $organisation, Entry $page): TestResponse
+{
+    $page->refresh();
+    $version = ['version' => $page->version];
+
+    return match ($route) {
+        'index' => get(route('organisations.pages.index', $organisation)),
+        'create' => get(route('organisations.pages.create', $organisation)),
+        'store' => post(route('organisations.pages.store', $organisation), ['title' => 'Neue Seite']),
+        'edit' => get(route('organisations.pages.edit', [$organisation, $page->id])),
+        'update' => put(route('organisations.pages.update', [$organisation, $page->id]), [...$version, 'values' => ['title' => 'Anders', 'blocks' => []]]),
+        'publish' => post(route('organisations.pages.publish', [$organisation, $page->id]), $version),
+        'unpublish' => post(route('organisations.pages.unpublish', [$organisation, $page->id]), $version),
+        'revisions.store' => post(route('organisations.pages.revisions.store', [$organisation, $page->id]), [...$version, 'message' => 'Stand']),
+        'restore' => post(route('organisations.pages.restore', [$organisation, $page->id, Revision::query()->where('key', "collections/pages/de/{$page->id}")->latest('id')->value('id')]), $version),
+        'discard' => post(route('organisations.pages.discard', [$organisation, $page->id]), $version),
+        'destroy' => delete(route('organisations.pages.destroy', [$organisation, $page->id]), $version),
+        'screens.update' => put(route('organisations.pages.screens.update', $organisation), ['screen' => 'news', 'page' => $page->id]),
+        'posts.search' => getJson(route('organisations.pages.posts.search', [$organisation, 'q' => 'x'])),
+    };
+}
+
+dataset('page routes', [
+    'index' => ['index', OrganisationRole::Viewer],
+    'create' => ['create', OrganisationRole::Author],
+    'store' => ['store', OrganisationRole::Author],
+    'edit' => ['edit', OrganisationRole::Viewer],
+    'update' => ['update', OrganisationRole::Editor],
+    'publish' => ['publish', OrganisationRole::Editor],
+    'unpublish' => ['unpublish', OrganisationRole::Editor],
+    'revisions.store' => ['revisions.store', OrganisationRole::Editor],
+    'restore' => ['restore', OrganisationRole::Editor],
+    'discard' => ['discard', OrganisationRole::Editor],
+    'destroy' => ['destroy', OrganisationRole::Editor],
+    'screens.update' => ['screens.update', OrganisationRole::Editor],
+    'posts.search' => ['posts.search', OrganisationRole::Viewer],
+]);
+
+it('allows each page route from the lowest role that may use it', function (string $route, OrganisationRole $lowest, OrganisationRole $role) {
+    [$user, $organisation] = pageMember($role);
+    $page = storedPage($organisation);
+    app(EntryRevisions::class)->createRevision($page, $page->version, 'Ausgangsstand');
+    actingAs($user);
+
+    $response = sendPageRequest($route, $organisation, $page);
+
+    if ($role->rank() >= $lowest->rank()) {
+        expect($response->status())->toBeIn([200, 302])
+            ->and(session('errors')?->getBag('default')->all() ?? [])->toBe([]);
+    } else {
+        $response->assertForbidden();
+    }
+})->with('page routes')->with([OrganisationRole::Viewer, OrganisationRole::Author, OrganisationRole::Editor, OrganisationRole::Owner]);
+
+it('allows platform admins every page route and keeps outsiders out of all of them', function (string $route) {
+    $organisation = Organisation::factory()->create();
+    $page = storedPage($organisation);
+    app(EntryRevisions::class)->createRevision($page, $page->version);
+
+    actingAs(User::factory()->create());
+    sendPageRequest($route, $organisation, $page)->assertForbidden();
+
+    actingAs(User::factory()->admin()->create());
+    expect(sendPageRequest($route, $organisation, $page)->status())->toBeIn([200, 302]);
+})->with(['index', 'create', 'store', 'edit', 'update', 'publish', 'unpublish', 'revisions.store', 'restore', 'discard', 'destroy', 'screens.update', 'posts.search']);
+
+it('lets authors save their own drafts but not pages that are published or by others', function () {
+    [$author, $organisation] = pageMember(OrganisationRole::Author);
+    $own = storedPage($organisation, published: false, author: $author);
+    $others = storedPage($organisation, ['slug' => 'andere'], published: false);
+    actingAs($author);
+
+    foreach (['update', 'revisions.store', 'discard'] as $route) {
+        expect(sendPageRequest($route, $organisation, $own)->status())->toBe(302)
+            ->and(sendPageRequest($route, $organisation, $others)->status())->toBe(403);
+    }
+
+    app(EntryRevisions::class)->publish($own->refresh(), $own->version);
+
+    sendPageRequest('update', $organisation, $own)->assertForbidden();
+});
+
+it('lists the pages with their state in each site and the screens that show them', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Viewer);
+    $news = storedPage($organisation, ['title' => 'Neuigkeiten', 'slug' => 'news']);
+    $draft = storedPage($organisation, ['title' => 'Entwurf', 'slug' => 'entwurf'], published: false);
+    app(EntryRevisions::class)->save($news, ['title' => 'Neuigkeiten!', 'slug' => 'news'], $news->version);
+    app(FixedScreens::class)->assign($organisation, 'news', $news->id);
+    storedPage(Organisation::factory()->create(), ['title' => 'Fremd']);
+    actingAs($user);
+
+    get(route('organisations.pages.index', $organisation))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('organisations/pages/index')
+            ->has('pages', 2)
+            ->where('pages.0.id', $news->id)
+            ->where('pages.0.title', 'Neuigkeiten')
+            ->where('pages.0.sites.0', ['handle' => 'de', 'name' => 'Deutsch', 'status' => 'changed'])
+            ->where('pages.0.sites.1.status', 'published')
+            ->where('pages.0.screens', ['News-Tab'])
+            ->where('pages.1.id', $draft->id)
+            ->where('pages.1.sites.0.status', 'draft')
+            ->where('screens', [['handle' => 'news', 'label' => 'News-Tab', 'pageId' => $news->id]])
+            ->where('can', ['create' => false, 'assignScreens' => false]));
+});
+
+it('creates a page as a draft of its author and opens its editor', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Author);
+    actingAs($user);
+
+    $response = post(route('organisations.pages.store', $organisation), ['title' => 'Anfahrt', 'slug' => 'anfahrt']);
+
+    $page = Entry::query()->ownedBy($organisation)->whereNull('origin_id')->sole();
+    $response->assertRedirect(route('organisations.pages.edit', [$organisation, $page->id]));
+
+    expect($page)
+        ->published->toBeFalse()
+        ->slug->toBe('anfahrt')
+        ->created_by->toBe($user->id)
+        ->and($page->data)->toBe(['title' => 'Anfahrt'])
+        ->and($page->localizations()->sole()->created_by)->toBe($user->id);
+
+    post(route('organisations.pages.store', $organisation), ['title' => '', 'slug' => 'Nicht gültig'])
+        ->assertSessionHasErrors(['title']);
+});
+
+it('opens the editor in a site with abilities, history and the feeds to pick from', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Editor);
+    $page = storedPage($organisation);
+    app(EntryRevisions::class)->createRevision($page, $page->version, 'Erster Stand', $user);
+    $feed = Feed::factory()->for($organisation)->create(['name' => ['de' => 'Aktuelles', 'en' => 'Latest']]);
+    Feed::factory()->create();
+    actingAs($user);
+
+    get(route('organisations.pages.edit', [$organisation, $page->id, 'site' => 'en']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->component('organisations/pages/edit')
+            ->where('entry.site', 'en')
+            ->where('entry.originId', $page->id)
+            ->where('entry.abilities', ['save' => true, 'publish' => true, 'delete' => true])
+            ->where('options.feeds', [['id' => (string) $feed->id, 'title' => 'Latest']])
+            ->where('options.pages.0.id', $page->id)
+            ->has('history', 0));
+
+    get(route('organisations.pages.edit', [$organisation, $page->id]))
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('entry.site', 'de')
+            ->where('history.0.message', 'Erster Stand')
+            ->where('history.0.author', $user->name));
+
+    get(route('organisations.pages.edit', [$organisation, $page->id, 'site' => 'fr']))->assertNotFound();
+    get(route('organisations.pages.edit', [Organisation::factory()->withMember($user, OrganisationRole::Editor)->create(), $page->id]))->assertNotFound();
+});
+
+it('saves a published page as a working copy and reports errors by path', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Editor);
+    $page = storedPage($organisation);
+    $feed = Feed::factory()->for($organisation)->create();
+    actingAs($user);
+
+    put(route('organisations.pages.update', [$organisation, $page->id]), [
+        'version' => $page->version,
+        'values' => ['title' => 'Programm', 'blocks' => [['id' => 'feed', 'type' => 'feed_section', 'enabled' => true, 'layout' => 'list', 'limit' => 0, 'feeds' => [(string) $feed->id]]]],
+    ])->assertSessionHasErrors(['blocks.0.limit' => 'Gib eine Zahl von 1 bis 50 ein.']);
+
+    put(route('organisations.pages.update', [$organisation, $page->id]), [
+        'version' => $page->version,
+        'values' => ['title' => 'Programm 2026', 'blocks' => [['id' => 'feed', 'type' => 'feed_section', 'enabled' => true, 'layout' => 'list', 'limit' => 5, 'feeds' => [(string) $feed->id]]]],
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($page->refresh()->data['title'])->toBe('Programm')
+        ->and(app(EntryRevisions::class)->editable($page)['data']['title'])->toBe('Programm 2026');
+});
+
+it('saves the English page as the fields it overrides', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Editor);
+    $page = storedPage($organisation, published: false);
+    $english = app(EntryRepository::class)->localization($page, 'en');
+    actingAs($user);
+
+    put(route('organisations.pages.update', [$organisation, $page->id]), ['version' => $english->version, 'site' => 'en', 'values' => ['title' => 'Programme']])
+        ->assertSessionHasNoErrors();
+
+    expect($english->refresh()->data)->toBe(['title' => 'Programme'])
+        ->and($page->refresh()->data['title'])->toBe('Programm');
+});
+
+it('refuses a save against an older version with the stale banner and keeps the page', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Editor);
+    $page = storedPage($organisation, published: false);
+    app(EntryRepository::class)->save($page, ['title' => 'Von anderswo'], $page->version);
+    actingAs($user);
+
+    put(route('organisations.pages.update', [$organisation, $page->id]), ['version' => 1, 'values' => ['title' => 'Meins']])
+        ->assertRedirect()
+        ->assertSessionHasErrors(['stale_entry' => 'Diese Seite wurde inzwischen geändert – bitte neu laden.']);
+
+    post(route('organisations.pages.publish', [$organisation, $page->id]), ['version' => 1])
+        ->assertSessionHasErrors(['stale_entry']);
+
+    expect($page->refresh()->data['title'])->toBe('Von anderswo')
+        ->and($page->published)->toBeFalse();
+});
+
+it('publishes with a message, takes a page offline, restores a revision and discards changes', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Editor);
+    $page = storedPage($organisation, published: false);
+    actingAs($user);
+
+    post(route('organisations.pages.publish', [$organisation, $page->id]), ['version' => $page->version, 'message' => 'Erste Fassung'])->assertSessionHasNoErrors();
+    $publish = Revision::query()->where('key', "collections/pages/de/{$page->id}")->sole();
+
+    expect($page->refresh()->published)->toBeTrue()
+        ->and($publish->message)->toBe('Erste Fassung')
+        ->and($publish->user)->toBe($user->id);
+
+    put(route('organisations.pages.update', [$organisation, $page->id]), ['version' => $page->version, 'values' => ['title' => 'Zweite Fassung']])->assertSessionHasNoErrors();
+    post(route('organisations.pages.discard', [$organisation, $page->id]), ['version' => $page->refresh()->version])->assertSessionHasNoErrors();
+
+    expect(app(EntryRevisions::class)->workingCopy($page))->toBeNull();
+
+    post(route('organisations.pages.restore', [$organisation, $page->id, $publish->id]), ['version' => $page->refresh()->version])->assertSessionHasNoErrors();
+    post(route('organisations.pages.unpublish', [$organisation, $page->id]), ['version' => $page->refresh()->version])->assertSessionHasNoErrors();
+
+    expect($page->refresh()->published)->toBeFalse()
+        ->and(Revision::query()->where('key', "collections/pages/de/{$page->id}")->pluck('action')->map->value->all())->toBe(['publish', 'unpublish']);
+
+    post(route('organisations.pages.restore', [$organisation, storedPage($organisation, ['slug' => 'x'])->id, $publish->id]), ['version' => 1])->assertNotFound();
+});
+
+it('refuses to delete a page while a screen or another page points to it', function () {
+    config(['media-library.disk_name' => 'media']);
+    Storage::fake('media');
+    [$user, $organisation] = pageMember(OrganisationRole::Editor);
+    $page = storedPage($organisation, ['slug' => 'ziel']);
+    app(FixedScreens::class)->assign($organisation, 'news', $page->id);
+    actingAs($user);
+
+    delete(route('organisations.pages.destroy', [$organisation, $page->id]), ['version' => $page->version])->assertSessionHasErrors(['page']);
+
+    app(FixedScreens::class)->assign($organisation, 'news', null);
+    $image = app(AssetRepository::class)->upload($organisation, 'pages', UploadedFile::fake()->image('banner.jpg'));
+    $linking = storedPage($organisation, ['slug' => 'quelle', 'blocks' => [['id' => 'b', 'type' => 'banner', 'enabled' => true, 'image' => $image->path, 'title' => 'Hin', 'link' => "entry::{$page->id}"]]]);
+
+    delete(route('organisations.pages.destroy', [$organisation, $page->id]), ['version' => $page->version])->assertSessionHasErrors(['page']);
+
+    app(EntryRepository::class)->save($linking, ['title' => 'Programm', 'slug' => 'quelle', 'blocks' => []], $linking->version);
+
+    delete(route('organisations.pages.destroy', [$organisation, $page->id]), ['version' => $page->version])
+        ->assertRedirect(route('organisations.pages.index', $organisation))
+        ->assertSessionHasNoErrors();
+
+    expect(Entry::withTrashed()->find($page->id)->trashed())->toBeTrue()
+        ->and(Entry::query()->where('origin_id', $page->id)->exists())->toBeFalse();
+});
+
+it('assigns a page to the News screen and clears it again', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Editor);
+    $page = storedPage($organisation);
+    $foreign = storedPage(Organisation::factory()->create());
+    actingAs($user);
+
+    put(route('organisations.pages.screens.update', $organisation), ['screen' => 'news', 'page' => $page->id])->assertSessionHasNoErrors();
+
+    expect(app(FixedScreens::class)->assignedId($organisation, 'news'))->toBe($page->id)
+        ->and(app(FixedScreens::class)->page($organisation, 'news', 'en')->origin_id)->toBe($page->id);
+
+    put(route('organisations.pages.screens.update', $organisation), ['screen' => 'news', 'page' => $foreign->id])->assertSessionHasErrors(['page']);
+    put(route('organisations.pages.screens.update', $organisation), ['screen' => 'home', 'page' => $page->id])->assertSessionHasErrors(['screen']);
+    put(route('organisations.pages.screens.update', $organisation), ['screen' => 'news', 'page' => null])->assertSessionHasNoErrors();
+
+    expect(app(FixedScreens::class)->assignedId($organisation, 'news'))->toBeNull();
+});
+
+it('searches the posts of the organisation\'s feeds', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Viewer);
+    $feed = Feed::factory()->for($organisation)->create();
+    $post = festivalPost($feed, ['title' => ['de' => 'Sommerfest im Park']]);
+    festivalPost(Feed::factory()->create(), ['title' => ['de' => 'Sommerfest anderswo']]);
+    actingAs($user);
+
+    getJson(route('organisations.pages.posts.search', [$organisation, 'q' => 'sommer']))
+        ->assertOk()
+        ->assertExactJson(['data' => [['id' => (string) $post->id, 'title' => 'Sommerfest im Park', 'published' => true]]]);
+});

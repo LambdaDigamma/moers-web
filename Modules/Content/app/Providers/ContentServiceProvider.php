@@ -3,6 +3,7 @@
 namespace Modules\Content\Providers;
 
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Modules\Content\Assets\AssetContainers;
 use Modules\Content\Assets\Presets;
@@ -24,6 +25,8 @@ use Modules\Content\Fields\Types\TextareaFieldtype;
 use Modules\Content\Fields\Types\TextFieldtype;
 use Modules\Content\Fields\Types\ToggleFieldtype;
 use Modules\Content\Globals\GlobalSets;
+use Modules\Content\Models\Entry;
+use Modules\Content\Policies\PagePolicy;
 use Modules\Content\Sites\Sites;
 use Nwidart\Modules\Traits\PathNamespace;
 
@@ -32,6 +35,11 @@ class ContentServiceProvider extends ServiceProvider
     use PathNamespace;
 
     protected string $name = 'Content';
+
+    public function boot(): void
+    {
+        Gate::policy(Entry::class, PagePolicy::class);
+    }
 
     /**
      * Register the service provider.

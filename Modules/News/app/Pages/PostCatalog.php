@@ -3,7 +3,7 @@
 namespace Modules\News\Pages;
 
 use Illuminate\Database\Eloquent\Builder;
-use Modules\Content\Fields\ResourceCatalog;
+use Modules\Content\Fields\SearchableCatalog;
 use Modules\Content\Sites\Site;
 use Modules\Management\Models\Organisation;
 use Modules\News\Models\Post;
@@ -13,7 +13,7 @@ use Modules\News\Models\Post;
  * exactly the posts the apps open as the organisation's articles (Post::scopeInFeedsOf).
  * Unpublished posts may be picked; a page shows them once they are published.
  */
-final readonly class PostCatalog implements ResourceCatalog
+final readonly class PostCatalog implements SearchableCatalog
 {
     private const int SEARCH_RESULTS = 20;
 
@@ -52,10 +52,7 @@ final readonly class PostCatalog implements ResourceCatalog
     }
 
     /**
-     * Posts whose title contains the term (or with the term as id), newest first, for the
-     * editor's post search.
-     *
-     * @return list<array{id: string, title: string, published: bool}>
+     * Posts whose title contains the term (or with the term as id), newest first.
      */
     public function search(Organisation $organisation, string $term, Site $site): array
     {

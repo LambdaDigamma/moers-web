@@ -1,7 +1,8 @@
 <?php
 
 use App\Models\User;
-use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Content\Entries\EntryRepository;
+use Modules\Content\Screens\FixedScreens;
 use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
 use Modules\News\Models\Feed;
@@ -36,21 +37,21 @@ function newsSectionInput(array $overrides = []): array
     ];
 }
 
-it('shows the sections, the organisation\'s feeds and the layouts', function () {
-    $section = NewsSection::factory()->for($this->organisation)->showing($this->feed)->create(['key' => 'latest']);
-    Feed::factory()->create(['name' => ['de' => 'Fremd']]);
+it('leads from the news tab to the pages when no page is the News screen', function () {
+    NewsSection::factory()->for($this->organisation)->showing($this->feed)->create(['key' => 'latest']);
     actingAs($this->editor);
 
     get(route('organisations.news-tab.index', $this->organisation))
-        ->assertSuccessful()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('organisations/news-tab')
-            ->where('sections.0.id', $section->id)
-            ->where('sections.0.feed_ids', [$this->feed->id])
-            ->has('feeds', 1)
-            ->where('feeds.0.name', $this->feed->name)
-            ->has('layouts', 4)
-            ->where('canArrange', true));
+        ->assertRedirect(route('organisations.pages.index', $this->organisation));
+});
+
+it('leads from the news tab to the editor of the page the News screen shows', function () {
+    $page = app(EntryRepository::class)->create($this->organisation, 'pages', ['title' => 'News'], published: true);
+    app(FixedScreens::class)->assign($this->organisation, 'news', $page->id);
+    actingAs($this->editor);
+
+    get(route('organisations.news-tab.index', $this->organisation))
+        ->assertRedirect(route('organisations.pages.edit', [$this->organisation, $page->id]));
 });
 
 it('creates a section at the end of the tab with its feeds', function () {
@@ -151,13 +152,13 @@ it('does not find the sections of another organisation', function () {
     expect($foreign->fresh())->not->toBeNull();
 });
 
-it('lets viewers and authors see the tab but not change it', function (OrganisationRole $role) {
+it('lets viewers and authors open the tab but not change its sections', function (OrganisationRole $role) {
     $member = User::factory()->create();
     $this->organisation->users()->attach($member, ['role' => $role->value]);
     $section = NewsSection::factory()->for($this->organisation)->showing($this->feed)->create();
     actingAs($member);
 
-    get(route('organisations.news-tab.index', $this->organisation))->assertSuccessful()->assertInertia(fn (Assert $page) => $page->where('canArrange', false));
+    get(route('organisations.news-tab.index', $this->organisation))->assertRedirect(route('organisations.pages.index', $this->organisation));
     post(route('organisations.news-tab.store', $this->organisation), newsSectionInput(['feed_ids' => [$this->feed->id]]))->assertForbidden();
     put(route('organisations.news-tab.update', [$this->organisation, $section->id]), newsSectionInput(['feed_ids' => [$this->feed->id]]))->assertForbidden();
     put(route('organisations.news-tab.reorder', $this->organisation), ['section_ids' => [$section->id]])->assertForbidden();
