@@ -109,7 +109,7 @@ it('allows platform admins every page route and keeps outsiders out of all of th
     expect(sendPageRequest($route, $organisation, $page)->status())->toBeIn([200, 302]);
 })->with(['index', 'create', 'store', 'edit', 'update', 'publish', 'unpublish', 'revisions.store', 'restore', 'discard', 'destroy', 'screens.update', 'posts.search']);
 
-it('lets authors save their own drafts but not pages that are published or by others', function () {
+it('lets authors save their own pages, published or not, but not pages by others', function () {
     [$author, $organisation] = pageMember(OrganisationRole::Author);
     $own = storedPage($organisation, published: false, author: $author);
     $others = storedPage($organisation, ['slug' => 'andere'], published: false);
@@ -120,9 +120,14 @@ it('lets authors save their own drafts but not pages that are published or by ot
             ->and(sendPageRequest($route, $organisation, $others)->status())->toBe(403);
     }
 
-    app(EntryRevisions::class)->publish($own->refresh(), $own->version);
+    $revisions = app(EntryRevisions::class);
+    $own = $revisions->publish($own->refresh(), $own->version);
+    $live = $own->data;
 
-    sendPageRequest('update', $organisation, $own)->assertForbidden();
+    expect(sendPageRequest('update', $organisation, $own)->status())->toBe(302)
+        ->and($own->refresh()->data)->toBe($live)
+        ->and($revisions->workingCopy($own))->not->toBeNull();
+    sendPageRequest('publish', $organisation, $own)->assertForbidden();
 });
 
 it('lists the pages with their state in each site and the screens that show them', function () {
