@@ -3,8 +3,8 @@
 namespace Modules\News\Pages;
 
 /**
- * What a feed section of a page needs across its fields, as the news tab sections did: the feed's
- * own order only with exactly one feed, and a header link only with both text and address.
+ * What a feed section of a page needs across its fields: the feed's own order only with exactly
+ * one feed, and a header link only with both text and address.
  */
 final class FeedSectionRules
 {

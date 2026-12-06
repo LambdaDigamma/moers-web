@@ -82,6 +82,15 @@ use OpenApi\Attributes as OA;
     ],
     type: 'object',
 )]
+#[OA\Schema(
+    schema: 'Link',
+    required: ['title', 'url'],
+    properties: [
+        new OA\Property(property: 'title', type: 'string'),
+        new OA\Property(property: 'url', type: 'string', format: 'uri'),
+    ],
+    type: 'object',
+)]
 class PageBlockResource extends JsonResource
 {
     /**

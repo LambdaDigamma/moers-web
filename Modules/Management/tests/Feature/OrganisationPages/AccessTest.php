@@ -13,7 +13,7 @@ $membersOnlyTabs = [
     'members' => 'organisations.members.index',
     'settings' => 'organisations.settings.edit',
     'feeds' => 'organisations.feeds.index',
-    'news tab' => 'organisations.news-tab.index',
+    'pages' => 'organisations.pages.index',
     'new post' => 'organisations.posts.create',
 ];
 

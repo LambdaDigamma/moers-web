@@ -80,16 +80,6 @@ final readonly class PageResolver
     }
 
     /**
-     * The page's blocks of posts, for screens that only draw sections such as the old news feed.
-     *
-     * @return Collection<int, SectionBlock>
-     */
-    public function sections(Entry $page): Collection
-    {
-        return collect($this->blocks($page))->filter(fn (PageBlock $block): bool => $block instanceof SectionBlock)->values();
-    }
-
-    /**
      * The enabled rows of the page's `blocks`, as delivered.
      *
      * @return list<array<string, mixed>>

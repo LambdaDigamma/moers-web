@@ -2,6 +2,7 @@
 
 use App\Festival\FestivalFeed;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Modules\Content\Assets\AssetRepository;
@@ -11,12 +12,9 @@ use Modules\Content\Models\Revision;
 use Modules\Content\Revisions\EntryRevisions;
 use Modules\Content\Screens\FixedScreens;
 use Modules\Content\Sites\Sites;
-use Modules\Festival\Http\Resources\NewsFeedResource;
 use Modules\Management\Models\Organisation;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
-use Modules\News\NewsTab\NewsTab;
-use Modules\News\NewsTab\NewsTabSection;
 use Modules\News\Pages\Blocks\BannerBlock;
 use Modules\News\Pages\Blocks\SectionBlock;
 use Modules\News\Pages\Blocks\TextBlock;
@@ -70,18 +68,13 @@ function newsItemIds(SectionBlock $block): array
 }
 
 /**
- * The feed JSON for sections, as the apps receive it.
+ * The page's feed and picked-post sections, as delivered.
  *
- * @param  iterable<NewsTabSection|SectionBlock>  $sections
- * @return array<string, mixed>
+ * @return list<SectionBlock>
  */
-function newsFeedJson(iterable $sections): array
+function newsSections(Entry $page): array
 {
-    $blocks = collect($sections)->map(fn (NewsTabSection|SectionBlock $section): SectionBlock => $section instanceof SectionBlock
-        ? $section
-        : new SectionBlock($section->id, $section->layout, $section->title, $section->posts, $section->link));
-
-    return (new NewsFeedResource($blocks))->response()->getData(true);
+    return array_values(array_filter(app(PageResolver::class)->blocks($page), fn (object $block): bool => $block instanceof SectionBlock));
 }
 
 /**
@@ -105,28 +98,7 @@ function newsPicture(Post $post): Post
     return $post;
 }
 
-it('delivers from the migrated page exactly what the news tab sections did', function (string $locale) {
-    $featured = festivalFeed(FestivalFeed::Featured->value);
-    $news = festivalFeed(FestivalFeed::News->value);
-
-    newsPicture(festivalPost($featured, ['published_at' => now()->subHour()], 2));
-    newsPicture(festivalPost($featured, ['published_at' => now()->subWeek()], 1));
-    festivalPost($featured, ['published_at' => now()], 0);
-    festivalPost(festivalFeed(FestivalFeed::Recaps->value), ['extras' => ['video' => ['url' => 'https://example.com/a.m3u8']]]);
-    $inBoth = newsPicture(festivalPost($news, ['published_at' => now()->subMinutes(5)]));
-    $featured->posts()->attach($inBoth->id, ['order' => 3]);
-    collect(range(1, 22))->each(fn (int $hours): Post => festivalPost($news, ['published_at' => now()->subHours($hours)]));
-    newsPicture(festivalPost(festivalFeed(FestivalFeed::Instagram->value), ['extras' => ['type' => 'instagram']]));
-
-    app()->setLocale($locale);
-    $before = newsFeedJson(app(NewsTab::class)->sectionsOf(Organisation::festival()));
-    $after = newsFeedJson(app(PageResolver::class)->sections(newsScreenPage($locale)));
-
-    expect(json_encode($after))->toBe(json_encode($before))
-        ->and(array_column($after['data']['sections'], 'id'))->toBe(['featured', 'recaps', 'latest', 'instagram']);
-})->with(['de', 'en']);
-
-it('converts the sections into one published page with an English localization for differing titles', function () {
+it('converted the sections into one published page with an English localization for differing titles, then dropped them', function () {
     $page = newsScreenPage();
     $english = app(EntryRepository::class)->localization($page, 'en');
 
@@ -151,7 +123,9 @@ it('converts the sections into one published page with an English localization f
         ->and($english->published)->toBeTrue()
         ->and(array_keys($english->data))->toBe(['blocks'])
         ->and(array_column($english->data['blocks'], 'title'))->toBe(['News'])
-        ->and(Revision::query()->where('key', "collections/pages/de/{$page->id}")->sole()->action->value)->toBe('publish');
+        ->and(Revision::query()->where('key', "collections/pages/de/{$page->id}")->sole()->action->value)->toBe('publish')
+        ->and(Schema::hasTable('news_sections'))->toBeFalse()
+        ->and(Schema::hasTable('news_section_feed'))->toBeFalse();
 });
 
 it('stores the converted page as the editor would, so it saves and publishes unchanged', function () {
@@ -165,20 +139,6 @@ it('stores the converted page as the editor would, so it saves and publishes unc
     $published = app(EntryRevisions::class)->publish($page, $page->version);
 
     expect($published->data)->toEqual($page->data);
-});
-
-it('converts the sections only once', function () {
-    $migration = require database_path('migrations/2026_12_06_140001_convert_news_sections_to_pages.php');
-    $entries = Entry::query()->count();
-    $revisions = Revision::query()->count();
-    $assigned = newsScreenPage()->id;
-
-    $migration->up();
-    $migration->up();
-
-    expect(Entry::query()->count())->toBe($entries)
-        ->and(Revision::query()->count())->toBe($revisions)
-        ->and(newsScreenPage()->id)->toBe($assigned);
 });
 
 it('falls back to the German page while the English one is unpublished', function () {
@@ -201,15 +161,16 @@ it('lets the English page inherit the German blocks until it overrides them', fu
     $page = newsPage($organisation, [newsFeedRow('aktuell', [$feed], ['title' => 'Aktuelles'])]);
     $english = app(EntryRepository::class)->localization($page, 'en');
 
-    $sections = app(PageResolver::class)->sections($english);
+    $sections = newsSections($english);
 
-    expect($sections->sole()->title)->toBe('Aktuelles')
-        ->and(newsItemIds($sections->sole()))->toBe([$post->id]);
+    expect($sections)->toHaveCount(1)
+        ->and($sections[0]->title)->toBe('Aktuelles')
+        ->and(newsItemIds($sections[0]))->toBe([$post->id]);
 
     $english = app(EntryRepository::class)->save($english, ['blocks' => [newsFeedRow('aktuell', [$feed], ['title' => 'Latest'])]], $english->version);
 
-    expect(app(PageResolver::class)->sections($english)->sole()->title)->toBe('Latest')
-        ->and(app(PageResolver::class)->sections($page->refresh())->sole()->title)->toBe('Aktuelles');
+    expect(array_column(newsSections($english), 'title'))->toBe(['Latest'])
+        ->and(array_column(newsSections($page->refresh()), 'title'))->toBe(['Aktuelles']);
 });
 
 it('shows picked posts where they are placed and leaves them out of every feed section', function () {

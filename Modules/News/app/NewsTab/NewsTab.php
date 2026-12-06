@@ -4,60 +4,13 @@ namespace Modules\News\NewsTab;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Modules\Management\Models\Organisation;
-use Modules\News\Models\NewsSection;
 use Modules\News\Models\Post;
 
 /**
- * An organisation's news tab: its active sections in order, each filled with the posts of its
- * feeds that no earlier section shows, and left out when empty.
+ * Fills the feed sections of the news tab's page with posts.
  */
 final class NewsTab
 {
-    /**
-     * @return Collection<int, NewsTabSection>
-     */
-    public function sectionsOf(Organisation $organisation): Collection
-    {
-        $shownPostIds = [];
-        $sections = collect();
-
-        $configured = NewsSection::query()
-            ->ownedBy($organisation)
-            ->active()
-            ->inTabOrder()
-            ->with('feeds')
-            ->get();
-
-        foreach ($configured as $section) {
-            if ($section->feeds->isEmpty()) {
-                continue;
-            }
-
-            $posts = $this->posts(new FeedSelection(
-                feedIds: $section->feeds->modelKeys(),
-                layout: $section->layout,
-                limit: $section->item_limit,
-                manualOrder: $section->manual_order,
-            ), $shownPostIds);
-
-            if ($posts->isEmpty()) {
-                continue;
-            }
-
-            $shownPostIds = [...$shownPostIds, ...$posts->pluck('id')->all()];
-            $sections->push(new NewsTabSection(
-                id: $section->key,
-                layout: $section->layout,
-                title: $section->displayTitle(),
-                link: $section->link(),
-                posts: $posts,
-            ));
-        }
-
-        return $sections;
-    }
-
     /**
      * Up to `limit` posts of the selection's feeds that its layout can show, newest first (or in
      * the feed's manual order first), leaving out the given posts. Posts are read in chunks of the

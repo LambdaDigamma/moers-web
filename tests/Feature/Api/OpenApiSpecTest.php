@@ -131,16 +131,16 @@ test('the documented versions match the released versions', function (string $do
 })->with(array_keys(OPEN_API_DOCUMENTS));
 
 test('operations list the version changes that affect them', function () {
-    app()->bind('test.sections-subtitle', fn () => new class extends VersionChange
+    app()->bind('test.events-subtitle', fn () => new class extends VersionChange
     {
         public function description(): string
         {
-            return 'Sections have a `subtitle`.';
+            return 'Events have a `subtitle`.';
         }
 
         public function routes(): array
         {
-            return ['festival.v2.news.feed'];
+            return ['festival.v2.events.index'];
         }
 
         public function downgrade(array $payload, Request $request): array
@@ -149,19 +149,19 @@ test('operations list the version changes that affect them', function () {
         }
     });
 
-    config(['api.versions' => ['2026-12-01' => [], '2027-03-01' => ['test.sections-subtitle']]]);
+    config(['api.versions' => ['2026-12-01' => [], '2027-03-01' => ['test.events-subtitle']]]);
 
     $paths = Yaml::parse(generateOpenApiSpec('festival'))['paths'];
 
-    expect($paths['/v2/festival/news/feed']['get']['x-moers-version-changes'])->toBe([
-        ['version' => '2027-03-01', 'description' => 'Sections have a `subtitle`.'],
+    expect($paths['/v2/festival/events']['get']['x-moers-version-changes'])->toBe([
+        ['version' => '2027-03-01', 'description' => 'Events have a `subtitle`.'],
     ])
-        ->and($paths['/v2/festival/news/feed']['get']['description'])->toContain('- `2027-03-01`: Sections have a `subtitle`.')
+        ->and($paths['/v2/festival/events']['get']['description'])->toContain('- `2027-03-01`: Events have a `subtitle`.')
         ->and($paths['/v2/festival/news/{post}']['get'])->not->toHaveKey('x-moers-version-changes');
 });
 
 test('operations document the caching of their routes', function () {
-    $cached = committedOpenApiSpec('festival')['paths']['/v2/festival/news/feed']['get'];
+    $cached = committedOpenApiSpec('festival')['paths']['/v2/festival/screens/news']['get'];
 
     expect($cached['x-moers-cache'])->toBe(['max_age' => 300, 'public' => true, 'etag' => true])
         ->and($cached['responses'])->toHaveKey(304)

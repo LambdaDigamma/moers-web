@@ -9,8 +9,10 @@
 # or ERR is covered when the revised operation it names lists, in `x-moers-version-changes`
 # (written by App\Api\OpenApi\ApplyApiVersions from config/api.php), a change of a version newer
 # than the base document's info.version: that VersionChange keeps the old shape for apps pinned
-# to an older version. A removed operation, or a finding that names no operation, can never be
-# covered.
+# to an older version. A finding about a removed operation, or one that names no operation, can
+# never be covered. oasdiff reports no finding when an operation is removed after it was marked
+# `deprecated: true` (and its sunset date, if it has one, has passed): deprecate an operation in
+# one release and remove it in a later one.
 
 require 'date'
 require 'json'
