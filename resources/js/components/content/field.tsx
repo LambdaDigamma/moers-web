@@ -219,7 +219,7 @@ export function Field(props: FieldProps) {
 
     return (
         <div
-            className="grid gap-2"
+            className="grid grid-cols-1 gap-2"
             data-field-path={path}
             data-field-error={errors[path] ? true : undefined}
         >
