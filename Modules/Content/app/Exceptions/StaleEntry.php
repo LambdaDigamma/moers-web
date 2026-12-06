@@ -34,7 +34,7 @@ class StaleEntry extends ConflictHttpException
         }
 
         return response()->json([
-            'message' => 'This content was changed elsewhere. Reload it before saving again.',
+            'message' => 'Dieser Inhalt wurde inzwischen anderswo geändert. Lade ihn neu, bevor du erneut speicherst.',
             'code' => self::CODE,
         ], $this->getStatusCode());
     }

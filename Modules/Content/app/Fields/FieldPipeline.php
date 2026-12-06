@@ -8,13 +8,15 @@ use Modules\Content\Blueprints\FieldConditions;
 /**
  * Runs a list of compiled fields through their fieldtypes. Editing, validation, delivery and
  * reference checks all go through here, so a value is understood the same way everywhere.
+ *
+ * @phpstan-import-type CompiledField from Fieldtype
  */
 final readonly class FieldPipeline
 {
     public function __construct(private FieldtypeRegistry $types) {}
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      */
     public function fieldtype(array $field): Fieldtype
     {
@@ -26,7 +28,7 @@ final readonly class FieldPipeline
      * hidden by their conditions and empty fields are left out.
      *
      * @param  array<string, mixed>  $values
-     * @param  array<string, array<string, mixed>>  $fields
+     * @param  array<string, CompiledField>  $fields
      * @return array<string, mixed>
      *
      * @throws ValidationException with errors keyed by path
@@ -34,13 +36,13 @@ final readonly class FieldPipeline
     public function process(array $values, array $fields, FieldContext $context): array
     {
         if ($context->depth > FieldContext::MAX_DEPTH) {
-            throw ValidationException::withMessages([$context->path => ['The values are nested too deeply.']]);
+            throw ValidationException::withMessages([$context->path => ['Die Werte sind zu tief verschachtelt.']]);
         }
 
         $errors = [];
 
         foreach (array_diff_key($values, $fields) as $handle => $value) {
-            $errors[$context->child($handle)->path][] = 'This field is not declared in the blueprint.';
+            $errors[$context->child($handle)->path][] = 'Dieses Feld gibt es hier nicht.';
         }
 
         $result = [];
@@ -56,7 +58,7 @@ final readonly class FieldPipeline
 
             if ($type->isEmpty($value)) {
                 if ($field['required']) {
-                    $errors[$fieldContext->path][] = 'This field is required.';
+                    $errors[$fieldContext->path][] = 'Dieses Feld ist ein Pflichtfeld.';
                 }
 
                 continue;
@@ -80,9 +82,10 @@ final readonly class FieldPipeline
 
     /**
      * One editor value as it would be stored: null when empty or malformed. Used to compare what
-     * an editor sent with a stored value, such as a shared field in a localization.
+     * an editor sent with a stored value, such as a shared field in a localization. Runs as a pass
+     * of its own, so row ids it sees do not count against the values processed next.
      *
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      */
     public function normalise(array $field, mixed $value, FieldContext $context): mixed
     {
@@ -91,6 +94,8 @@ final readonly class FieldPipeline
         if ($type->isEmpty($value)) {
             return null;
         }
+
+        $context = new FieldContext($context->organisation, $context->site, $context->catalogs);
 
         try {
             return $type->process($value, $field, $context->child($field['handle']), $this);
@@ -103,7 +108,7 @@ final readonly class FieldPipeline
      * Stored values → editor values, with the defaults of missing fields.
      *
      * @param  array<string, mixed>  $values
-     * @param  array<string, array<string, mixed>>  $fields
+     * @param  array<string, CompiledField>  $fields
      * @return array<string, mixed>
      */
     public function prepare(array $values, array $fields, FieldContext $context): array
@@ -123,7 +128,7 @@ final readonly class FieldPipeline
      * What the editor needs to know about each field besides its value.
      *
      * @param  array<string, mixed>  $values
-     * @param  array<string, array<string, mixed>>  $fields
+     * @param  array<string, CompiledField>  $fields
      * @return array<string, array{path: string, type: string, visible: bool, required: bool, meta: array<string, mixed>}>
      */
     public function metadata(array $values, array $fields, FieldContext $context): array
@@ -151,7 +156,7 @@ final readonly class FieldPipeline
      * Stored values → delivered values. Hidden and empty fields are left out.
      *
      * @param  array<string, mixed>  $values
-     * @param  array<string, array<string, mixed>>  $fields
+     * @param  array<string, CompiledField>  $fields
      * @return array<string, mixed>
      */
     public function deliver(array $values, array $fields, FieldContext $context): array
@@ -175,7 +180,7 @@ final readonly class FieldPipeline
      * The `type::id` references held by the stored values.
      *
      * @param  array<string, mixed>  $values
-     * @param  array<string, array<string, mixed>>  $fields
+     * @param  array<string, CompiledField>  $fields
      * @return list<string>
      */
     public function references(array $values, array $fields, FieldContext $context): array
@@ -198,7 +203,7 @@ final readonly class FieldPipeline
     /**
      * The defaults of the fields that declare one.
      *
-     * @param  array<string, array<string, mixed>>  $fields
+     * @param  array<string, CompiledField>  $fields
      * @return array<string, mixed>
      */
     public function defaults(array $fields): array

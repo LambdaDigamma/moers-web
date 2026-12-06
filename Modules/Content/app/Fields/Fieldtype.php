@@ -16,8 +16,9 @@ use Illuminate\Validation\ValidationException;
  * - `deliver`: stored value → value handed to delivery (API, website);
  * - `references`: the `type::id` references the value holds, to refuse deleting what is in use.
  *
- * The compiled field (`$field`) has `handle`, `type`, `display`, `localizable`, `required`,
- * `validate` and the type's own keys under `config`.
+ * The compiled field (`$field`) has the common keys and the type's own keys under `config`.
+ *
+ * @phpstan-type CompiledField array{handle: string, type: string, display: string, instructions?: string, localizable: bool, required: bool, validate: list<string>, width?: int, if?: array<string, scalar>, unless?: array<string, scalar>, default?: mixed, config: array<string, mixed>}
  */
 abstract class Fieldtype
 {
@@ -45,7 +46,7 @@ abstract class Fieldtype
     /**
      * Whether a `default` from a blueprint is a valid value of this type.
      *
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      */
     public function acceptsDefault(mixed $value, array $field): bool
     {
@@ -63,7 +64,7 @@ abstract class Fieldtype
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      */
     public function default(array $field): mixed
     {
@@ -76,7 +77,7 @@ abstract class Fieldtype
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      */
     public function prepare(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
@@ -84,7 +85,7 @@ abstract class Fieldtype
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      * @return array<string, mixed>
      */
     public function metadata(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array
@@ -95,7 +96,7 @@ abstract class Fieldtype
     /**
      * Turns a non-empty editor value into the stored value.
      *
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      *
      * @throws ValidationException when the value is malformed
      */
@@ -104,7 +105,7 @@ abstract class Fieldtype
     /**
      * Applies the blueprint's `validate` rules to a processed, non-empty value.
      *
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      *
      * @throws ValidationException
      */
@@ -113,7 +114,7 @@ abstract class Fieldtype
         $rules = array_values(array_filter($field['validate'], fn (string $rule): bool => $rule !== 'url'));
 
         if (in_array('url', $field['validate'], true) && ! SafeUrl::check($value)) {
-            $this->invalid($context, 'Use an absolute http(s), mailto: or tel: URL.');
+            $this->invalid($context, 'Gib eine vollständige http(s)-, mailto:- oder tel:-Adresse ein.');
         }
 
         $rules = [...$this->baseRules(), ...$rules];
@@ -130,7 +131,7 @@ abstract class Fieldtype
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      */
     public function deliver(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
@@ -138,7 +139,7 @@ abstract class Fieldtype
     }
 
     /**
-     * @param  array<string, mixed>  $field
+     * @param  CompiledField  $field
      * @return list<string>
      */
     public function references(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array

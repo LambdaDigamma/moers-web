@@ -43,17 +43,17 @@ class TextFieldtype extends Fieldtype
     public function process(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
         if (! is_string($value)) {
-            $this->invalid($context, 'Enter text.');
+            $this->invalid($context, 'Gib einen Text ein.');
         }
 
         if ($this->singleLine() && preg_match('/[\r\n]/', $value) === 1) {
-            $this->invalid($context, 'Enter a single line of text.');
+            $this->invalid($context, 'Gib eine einzelne Textzeile ein.');
         }
 
         $limit = $field['config']['character_limit'] ?? null;
 
         if ($limit !== null && mb_strlen($value) > $limit) {
-            $this->invalid($context, "Use at most {$limit} characters.");
+            $this->invalid($context, "Verwende höchstens {$limit} Zeichen.");
         }
 
         return $value;

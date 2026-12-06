@@ -76,15 +76,15 @@ class EntriesFieldtype extends Fieldtype
         $min = $field['config']['min_items'] ?? 0;
 
         if (! array_is_list($ids) || array_filter($ids, fn (mixed $id): bool => ! is_string($id) || $id === '' || strlen($id) > 100) !== []) {
-            $this->invalid($context, 'Choose items by their id.');
+            $this->invalid($context, 'Wähle Einträge über ihre ID.');
         }
 
         if (count(array_unique($ids)) !== count($ids)) {
-            $this->invalid($context, 'Choose each item only once.');
+            $this->invalid($context, 'Wähle jeden Eintrag nur einmal.');
         }
 
         if (count($ids) > $max || count($ids) < $min) {
-            $this->invalid($context, $max === 1 ? 'Choose one item.' : "Choose from {$min} to {$max} items.");
+            $this->invalid($context, $max === 1 ? 'Wähle einen Eintrag.' : "Wähle {$min} bis {$max} Einträge.");
         }
 
         $remaining = $ids;
@@ -98,7 +98,7 @@ class EntriesFieldtype extends Fieldtype
         }
 
         if ($remaining !== []) {
-            $this->invalid($context, 'Choose items of this organisation.');
+            $this->invalid($context, 'Wähle Einträge dieser Organisation.');
         }
 
         return $max === 1 ? $ids[0] : $ids;

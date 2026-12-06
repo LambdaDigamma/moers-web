@@ -59,7 +59,8 @@ final class ContentFixtures
     }
 
     /**
-     * Points the engine at tests/Fixtures (sites de and en, the `articles` collection).
+     * Points the engine at tests/Fixtures: sites de and en, the collections `articles` (no
+     * revisions, shared fields) and `features` (revisions, a link).
      */
     public static function useFixtureDefinitions(): void
     {

@@ -98,18 +98,18 @@ it('leaves out empty fields and fields hidden by their conditions', function () 
     $fields = [
         ['handle' => 'layout', 'field' => ['type' => 'select', 'options' => ['list' => 'List', 'grid' => 'Grid']]],
         ['handle' => 'columns', 'field' => ['type' => 'integer', 'required' => true, 'if' => ['layout' => 'grid']]],
-        ['handle' => 'note', 'field' => ['type' => 'text', 'unless' => ['layout' => 'not list']]],
-        ['handle' => 'hint', 'field' => ['type' => 'text', 'if_any' => ['layout' => 'empty', 'note' => 'not empty']]],
+        ['handle' => 'note', 'field' => ['type' => 'text', 'unless' => ['layout' => 'grid']]],
+        ['handle' => 'hint', 'field' => ['type' => 'text', 'if' => ['note' => 'not empty']]],
     ];
 
     expect(processContentFields($fields, ['layout' => 'list', 'columns' => 'not even a number', 'note' => 'Shown', 'hint' => 'Also shown']))
         ->toBe(['stored' => ['layout' => 'list', 'note' => 'Shown', 'hint' => 'Also shown'], 'errors' => []]);
 
     expect(processContentFields($fields, ['layout' => 'grid', 'note' => 'Hidden']))
-        ->toBe(['stored' => null, 'errors' => ['columns' => ['This field is required.']]]);
+        ->toBe(['stored' => null, 'errors' => ['columns' => ['Dieses Feld ist ein Pflichtfeld.']]]);
 
     expect(processContentFields($fields, ['layout' => 'grid', 'columns' => 3, 'note' => 'Hidden', 'hint' => 'Hidden too', 'empty' => null])['errors'])
-        ->toBe(['empty' => ['This field is not declared in the blueprint.']]);
+        ->toBe(['empty' => ['Dieses Feld gibt es hier nicht.']]);
 
     expect(processContentFields($fields, ['layout' => 'grid', 'columns' => 3, 'note' => '', 'hint' => 'Hidden too'])['stored'])
         ->toBe(['layout' => 'grid', 'columns' => 3]);
@@ -146,6 +146,19 @@ it('only links to entries and posts of the organisation', function () {
         ->and(processContentFields($fields, ['link' => 'post::18'], $owner)['errors'])->toHaveKey('link');
 });
 
+it('refuses link targets with a trailing newline and does not count them as references', function (string $link) {
+    $owner = Organisation::factory()->create();
+    app(ResourceCatalogs::class)->register('posts', new FakeCatalog($owner, ['17' => 'A post']));
+    $fields = ContentFixtures::fields([['handle' => 'link', 'field' => ['type' => 'link']]])->fields;
+
+    expect(processContentFields([['handle' => 'link', 'field' => ['type' => 'link']]], ['link' => $link], $owner)['errors'])->toHaveKey('link')
+        ->and(app(FieldPipeline::class)->references(['link' => $link], $fields, ContentFixtures::context($owner)))->toBe([]);
+})->with([
+    'post' => "post::17\n",
+    'entry' => "entry::0b9c2b8e-6d1f-4c43-9a8e-0e6f3b1f2a10\n",
+    'post with carriage return' => "post::17\r\n",
+]);
+
 it('validates entries against the catalogs and stores one id for max_items 1', function () {
     $owner = Organisation::factory()->create();
     $other = Organisation::factory()->create();
@@ -157,7 +170,7 @@ it('validates entries against the catalogs and stores one id for max_items 1', f
 
     expect(processContentFields($fields, ['feeds' => ['2', '1'], 'feed' => ['1']], $owner)['stored'])->toBe(['feeds' => ['2', '1'], 'feed' => '1'])
         ->and(processContentFields($fields, ['feed' => '2'], $owner)['stored'])->toBe(['feed' => '2'])
-        ->and(processContentFields($fields, ['feeds' => ['1']], $other)['errors'])->toBe(['feeds' => ['Choose items of this organisation.']])
+        ->and(processContentFields($fields, ['feeds' => ['1']], $other)['errors'])->toBe(['feeds' => ['Wähle Einträge dieser Organisation.']])
         ->and(processContentFields($fields, ['feeds' => ['1', '1']], $owner)['errors'])->toHaveKey('feeds')
         ->and(processContentFields($fields, ['feeds' => ['1', '2', '3']], $owner)['errors'])->toHaveKey('feeds')
         ->and(processContentFields($fields, ['feed' => ['1', '2']], $owner)['errors'])->toHaveKey('feed')

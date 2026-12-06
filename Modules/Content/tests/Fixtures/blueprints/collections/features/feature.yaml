@@ -1,0 +1,19 @@
+title: Feature
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: title
+            field:
+              type: text
+              localizable: true
+              required: true
+          -
+            handle: link
+            field:
+              type: link
+              localizable: true
+              collections:
+                - articles

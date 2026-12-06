@@ -67,10 +67,8 @@ declare namespace Modules.Content.Data {
         validate: Array<string>;
         default: unknown;
         width: number | null;
-        if: Record<string, string | number | boolean | null> | null;
-        ifAny: Record<string, string | number | boolean | null> | null;
-        unless: Record<string, string | number | boolean | null> | null;
-        unlessAny: Record<string, string | number | boolean | null> | null;
+        if: Record<string, string | number | boolean> | null;
+        unless: Record<string, string | number | boolean> | null;
         config: Record<string, unknown>;
         groups: Array<Modules.Content.Data.SetGroupData> | null;
         sets: Array<Modules.Content.Data.SetData> | null;

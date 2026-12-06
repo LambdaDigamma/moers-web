@@ -3,8 +3,10 @@
 namespace Modules\Content\Models;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Content\Database\Factories\RevisionFactory;
 use Modules\Content\Enums\RevisionAction;
 
 /**
@@ -20,6 +22,9 @@ use Modules\Content\Enums\RevisionAction;
  */
 class Revision extends Model
 {
+    /** @use HasFactory<RevisionFactory> */
+    use HasFactory;
+
     protected $fillable = ['key', 'action', 'user', 'message', 'attributes'];
 
     /**
@@ -39,5 +44,10 @@ class Revision extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user');
+    }
+
+    protected static function newFactory(): RevisionFactory
+    {
+        return RevisionFactory::new();
     }
 }

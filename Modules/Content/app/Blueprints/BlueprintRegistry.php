@@ -95,7 +95,7 @@ final class BlueprintRegistry
         }
 
         foreach (array_slice($segments, 1) as $segment) {
-            if (preg_match('/^[a-z][a-z0-9_]*$/', $segment) !== 1) {
+            if (preg_match('/^[a-z][a-z0-9_]*$/D', $segment) !== 1) {
                 return null;
             }
         }

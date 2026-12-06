@@ -4,6 +4,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Content\Entries\EntryRepository;
 use Modules\Content\Exceptions\StaleEntry;
 use Modules\Content\Globals\GlobalVariables;
+use Modules\Content\Models\GlobalSetVariables;
 use Modules\Management\Models\Organisation;
 
 it('stores the page used for a fixed screen and reads it in every site', function () {
@@ -75,4 +76,13 @@ it('refuses sites and sets that do not exist', function () {
 
     expect(fn () => app(GlobalVariables::class)->save($organisation, 'app_screens', 'fr', [], 0))->toThrow(InvalidArgumentException::class)
         ->and(fn () => app(GlobalVariables::class)->values($organisation, 'navigation'))->toThrow(InvalidArgumentException::class);
+});
+
+it('reads values written by the factory and their version', function () {
+    $variables = GlobalSetVariables::factory()->create(['data' => ['news' => 'a'], 'version' => 4]);
+    $globals = app(GlobalVariables::class);
+
+    expect($globals->values($variables->organisation, 'app_screens', 'en'))->toBe(['news' => 'a'])
+        ->and($globals->version($variables->organisation, 'app_screens', 'de'))->toBe(4)
+        ->and($globals->version($variables->organisation, 'app_screens', 'en'))->toBe(0);
 });

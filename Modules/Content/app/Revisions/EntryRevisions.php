@@ -107,6 +107,9 @@ final readonly class EntryRevisions
     }
 
     /**
+     * Publishes the working copy (or the entry, without one), validated again: what goes live
+     * must still fit the blueprint and point to things that exist.
+     *
      * @throws ValidationException
      * @throws StaleEntry
      */
@@ -116,7 +119,10 @@ final readonly class EntryRevisions
     }
 
     /**
-     * @throws ValidationException
+     * Takes the entry offline, with the working copy applied as it was saved. Nothing is
+     * validated again, so an entry whose links point to something deleted since can still be
+     * taken offline.
+     *
      * @throws StaleEntry
      */
     public function unpublish(Entry $entry, int $expectedVersion, ?string $message = null, ?Authenticatable $user = null): Entry
@@ -195,14 +201,12 @@ final readonly class EntryRevisions
         }
 
         $editable = $this->editable($entry);
-        $validated = $this->entries->validated($entry, $this->values($entry, $editable['data'], $editable['slug']));
+        $attributes = $published
+            ? $this->entries->validated($entry, $this->values($entry, $editable['data'], $editable['slug']))
+            : ['data' => $editable['data'], 'slug' => $editable['slug']];
 
-        return DB::transaction(function () use ($entry, $expectedVersion, $published, $action, $message, $user, $validated): Entry {
-            $entry = $this->entries->write($entry, $expectedVersion, [
-                'data' => $validated['data'],
-                'slug' => $validated['slug'],
-                'published' => $published,
-            ]);
+        return DB::transaction(function () use ($entry, $expectedVersion, $published, $action, $message, $user, $attributes): Entry {
+            $entry = $this->entries->write($entry, $expectedVersion, [...$attributes, 'published' => $published]);
             $this->record($entry, $action, $entry->data, $entry->slug, $message, $user);
             $this->deleteWorkingCopy($entry);
 

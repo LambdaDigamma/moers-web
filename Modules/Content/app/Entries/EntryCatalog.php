@@ -2,6 +2,7 @@
 
 namespace Modules\Content\Entries;
 
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 use Modules\Content\Fields\ResourceCatalog;
 use Modules\Content\Models\Entry;
@@ -47,7 +48,7 @@ final readonly class EntryCatalog implements ResourceCatalog
             ->where('collection', $this->collection)
             ->whereNull('origin_id')
             ->whereIn('id', $this->owned($organisation, $ids))
-            ->with(['localizations' => fn ($query) => $query->where('site', $site->handle)])
+            ->with(['localizations' => fn (HasMany $query): HasMany => $query->where('site', $site->handle)])
             ->get()
             ->keyBy('id');
 
