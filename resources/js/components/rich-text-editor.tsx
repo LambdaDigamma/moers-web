@@ -1,3 +1,4 @@
+import { LinkDialog, type TextLink } from '@/components/link-dialog';
 import { postContentNodeNames, postContentNodes, type UploadContentImage, uploadImages } from '@/components/post-content-nodes';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -63,6 +64,7 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
     const galleryInputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
+    const [linkDialog, setLinkDialog] = useState<{ current: TextLink | null } | null>(null);
     const canUploadImages = Boolean(onUploadImage);
 
     const editor = useEditor({
@@ -128,22 +130,41 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
 
     const insertBlock = (type: string) => run(() => editor?.chain().focus().insertContent({ type }).run() ?? false);
 
-    const toggleLink = () => {
+    const openLinkDialog = () => {
         if (!editor) {
             return;
         }
 
-        if (editor.isActive('link')) {
-            run(() => editor.chain().focus().unsetLink().run());
+        const attributes = editor.getAttributes('link') as { href?: string; target?: string | null };
+
+        setLinkDialog({
+            current:
+                editor.isActive('link') && attributes.href
+                    ? { href: attributes.href, target: attributes.target === '_blank' ? '_blank' : null }
+                    : null,
+        });
+    };
+
+    /** Links the selection, or inserts the address as linked text when nothing is selected. */
+    const applyLink = (link: TextLink) => {
+        if (!editor) {
+            return;
+        }
+
+        if (editor.state.selection.empty && !editor.isActive('link')) {
+            const text = link.href.replace(/^(mailto:|tel:|https?:\/\/)/, '').replace(/\/$/, '');
+            run(() =>
+                editor
+                    .chain()
+                    .focus()
+                    .insertContent({ type: 'text', text, marks: [{ type: 'link', attrs: link }] })
+                    .run(),
+            );
 
             return;
         }
 
-        const href = window.prompt('Adresse des Links (https://, mailto: oder tel:)')?.trim();
-
-        if (href) {
-            run(() => editor.chain().focus().extendMarkRange('link').setLink({ href }).run());
-        }
+        run(() => editor.chain().focus().extendMarkRange('link').setLink(link).run());
     };
 
     const uploadHint = canUploadImages ? undefined : 'Bilder können nach dem ersten Speichern eingefügt werden';
@@ -243,11 +264,11 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
                 })}
                 {restricted &&
                     toolbarButton({
-                        label: editor?.isActive('link') ? 'Link entfernen' : 'Link setzen',
+                        label: editor?.isActive('link') ? 'Link bearbeiten' : 'Link setzen',
                         icon: Link,
                         isActive: editor?.isActive('link'),
                         pressed: editor?.isActive('link') ?? false,
-                        onClick: toggleLink,
+                        onClick: openLinkDialog,
                         disabled: !editor || disabled,
                     })}
                 <div
@@ -354,6 +375,15 @@ export function RichTextEditor({ value, onChange, invalid = false, onUploadImage
                 editor={editor}
                 className="max-w-none [&_.ProseMirror_h2]:mt-6 [&_.ProseMirror_h2]:text-xl [&_.ProseMirror_h2]:font-semibold [&_.ProseMirror_li]:ml-5 [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_p]:my-3 [&_.ProseMirror_strong]:font-semibold [&_.ProseMirror_ul]:list-disc"
             />
+            {restricted && (
+                <LinkDialog
+                    open={linkDialog !== null}
+                    onOpenChange={(open) => !open && setLinkDialog(null)}
+                    current={linkDialog?.current ?? null}
+                    onApply={applyLink}
+                    onRemove={() => editor && run(() => editor.chain().focus().extendMarkRange('link').unsetLink().run())}
+                />
+            )}
         </div>
     );
 }
