@@ -121,13 +121,25 @@ final readonly class EntryRepository
         });
     }
 
-    public function findById(Organisation $organisation, string $id): ?Entry
+    /**
+     * The organisation's origin entry in the collection, with its organisation set. Null for an
+     * unknown id, a localization or an entry of another collection.
+     */
+    public function findOrigin(Organisation $organisation, string $collection, string $id): ?Entry
     {
         if (! Str::isUuid($id)) {
             return null;
         }
 
-        return Entry::query()->ownedBy($organisation)->whereKey($id)->first();
+        $origin = Entry::query()
+            ->ownedBy($organisation)
+            ->where('collection', $collection)
+            ->whereNull('origin_id')
+            ->whereKey($id)
+            ->first();
+        $origin?->setRelation('organisation', $organisation);
+
+        return $origin;
     }
 
     /**

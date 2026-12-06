@@ -9,7 +9,8 @@ use Modules\Content\Screens\FixedScreens;
 use Modules\Management\Models\Organisation;
 
 /**
- * Choosing the page an app screen shows (`page`), or none (null).
+ * Choosing the page an app screen shows (`page`), or none (null), against the `version` of the
+ * assignment the editor saw.
  */
 class AssignScreenRequest extends FormRequest
 {
@@ -29,6 +30,7 @@ class AssignScreenRequest extends FormRequest
         return [
             'screen' => ['required', 'string', Rule::in(app(FixedScreens::class)->handles())],
             'page' => ['nullable', 'string', 'uuid'],
+            'version' => ['required', 'integer', 'min:0'],
         ];
     }
 
@@ -41,6 +43,9 @@ class AssignScreenRequest extends FormRequest
             'screen.required' => 'Wähle einen Bildschirm der Apps.',
             'screen.in' => 'Wähle einen Bildschirm der Apps.',
             'page.uuid' => 'Wähle eine Seite dieser Organisation.',
+            'version.required' => 'Die Zuordnung wurde inzwischen geändert – bitte neu laden.',
+            'version.integer' => 'Die Zuordnung wurde inzwischen geändert – bitte neu laden.',
+            'version.min' => 'Die Zuordnung wurde inzwischen geändert – bitte neu laden.',
         ];
     }
 }

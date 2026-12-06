@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Modules\Content\Collections\Collections;
 use Modules\Content\Entries\EntryRepository;
 use Modules\Content\Screens\FixedScreens;
 use Modules\Management\Models\Organisation;
@@ -29,7 +30,7 @@ class OrganisationNewsTabController extends Controller
     {
         $pageId = $screens->assignedId($organisation, 'news');
 
-        if ($pageId !== null && $entries->findById($organisation, $pageId) !== null) {
+        if ($pageId !== null && $entries->findOrigin($organisation, Collections::PAGES, $pageId) !== null) {
             return redirect()->route('organisations.pages.edit', [$organisation, $pageId]);
         }
 

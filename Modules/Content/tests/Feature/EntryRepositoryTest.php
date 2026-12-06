@@ -4,6 +4,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Content\Collections\Collections;
 use Modules\Content\Entries\EntryInheritance;
 use Modules\Content\Entries\EntryRepository;
 use Modules\Content\Exceptions\StaleEntry;
@@ -271,6 +272,20 @@ it('delivers no site of a page whose origin is offline', function () {
     expect($english->published)->toBeTrue()
         ->and($repository->forSite($origin->refresh(), 'en', publishedOnly: true))->toBeNull()
         ->and($repository->forSite($origin, 'en')?->is($english))->toBeTrue();
+});
+
+it('finds an origin only in its organisation and collection', function () {
+    $repository = app(EntryRepository::class);
+    $organisation = Organisation::factory()->create();
+    $origin = createContentPage($organisation);
+    $english = $repository->localization($origin, 'en');
+
+    expect($repository->findOrigin($organisation, Collections::PAGES, $origin->getKey())?->is($origin))->toBeTrue()
+        ->and($repository->findOrigin($organisation, Collections::PAGES, $origin->getKey())->relationLoaded('organisation'))->toBeTrue()
+        ->and($repository->findOrigin($organisation, Collections::PAGES, $english->getKey()))->toBeNull()
+        ->and($repository->findOrigin($organisation, 'posts', $origin->getKey()))->toBeNull()
+        ->and($repository->findOrigin(Organisation::factory()->create(), Collections::PAGES, $origin->getKey()))->toBeNull()
+        ->and($repository->findOrigin($organisation, Collections::PAGES, 'not-a-uuid'))->toBeNull();
 });
 
 it('refuses to localize twice, into foreign sites or from a localization', function () {
