@@ -55,8 +55,8 @@ it('does not expose unpublished news publicly', function () {
         ->assertNotFound();
 });
 
-it('shows unpublished news to admin users on the same listing', function () {
-    Post::factory()->published()->create([
+it('keeps drafts off the public listing even for admins, who get a link to edit each post', function () {
+    $post = Post::factory()->published()->create([
         'title' => 'Oeffentlich',
     ]);
     Post::factory()->notPublished()->create([
@@ -69,10 +69,22 @@ it('shows unpublished news to admin users on the same listing', function () {
         ->assertSuccessful()
         ->assertInertia(fn (Assert $page) => $page
             ->component('news/index')
-            ->has('posts.data', 2));
+            ->has('posts.data', 1)
+            ->where('posts.data.0.title', 'Oeffentlich')
+            ->where('posts.data.0.edit_url', route('organisations.posts.edit', [$post->organisation->slug, $post->id])));
 });
 
-it('shows unpublished news details to admin users on the same route', function () {
+it('offers no edit link to visitors who may not edit the post', function () {
+    Post::factory()->published()->create();
+
+    get('/news')->assertInertia(fn (Assert $page) => $page->where('posts.data.0.edit_url', null));
+
+    actingAs(UserFactory::new()->create());
+
+    get('/news')->assertInertia(fn (Assert $page) => $page->where('posts.data.0.edit_url', null));
+});
+
+it('lets those who may edit a draft preview it on its public page', function () {
     $post = Post::factory()->notPublished()->create([
         'title' => 'Interner Entwurf',
     ]);
@@ -84,5 +96,5 @@ it('shows unpublished news details to admin users on the same route', function (
         ->assertInertia(fn (Assert $page) => $page
             ->component('news/show')
             ->where('post.title', 'Interner Entwurf')
-            ->where('post.canManage', true));
+            ->where('post.edit_url', route('organisations.posts.edit', [$post->organisation->slug, $post->id])));
 });

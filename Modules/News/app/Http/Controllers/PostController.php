@@ -3,21 +3,22 @@
 namespace Modules\News\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Response;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 
 /**
- * The public news pages. Posts are written in the CMS (Cms\CmsPostController).
+ * The public news pages: published posts only. A viewer who may edit a post gets a link to it
+ * in its organisation's posts tab (OrganisationPostController), and may open its draft here.
  */
 class PostController extends Controller
 {
     public function index(Request $request): Response
     {
         $posts = Post::query()
-            ->with(['feeds', 'media'])
-            ->when($request->user()?->isAdmin() ?? false, fn ($query) => $query->withNotPublished())
+            ->with(['feeds', 'media', 'organisation'])
             ->orderByDesc('published_at')
             ->paginate(9)
             ->through(fn (Post $post) => [
@@ -28,21 +29,20 @@ class PostController extends Controller
                 'external_href' => $post->external_href,
                 'source_name' => $post->feeds->map(fn (Feed $feed) => $feed->name)->filter()->first(),
                 'header_image_url' => $post->getFirstMediaUrl(Post::HEADER_COLLECTION) ?: null,
-                'canManage' => $request->user()?->isAdmin() ?? false,
+                'edit_url' => $this->editUrl($post, $request->user()),
             ])
             ->withQueryString();
 
         return inertia('news/index', [
             'posts' => $posts,
-            'canManageNews' => $request->user()?->isAdmin() ?? false,
         ]);
     }
 
     public function show(Request $request, Post $anypost): Response
     {
-        $canManageNews = $request->user()?->isAdmin() ?? false;
+        $editUrl = $this->editUrl($anypost, $request->user());
 
-        if (! $canManageNews && (! $anypost->isPublished() || $anypost->archived_at !== null)) {
+        if ($editUrl === null && (! $anypost->isPublished() || $anypost->archived_at !== null)) {
             abort(404);
         }
 
@@ -53,8 +53,17 @@ class PostController extends Controller
                 'summary' => $anypost->summary,
                 'published_at' => $anypost->published_at?->toIso8601String(),
                 'external_href' => $anypost->external_href,
-                'canManage' => $canManageNews,
+                'edit_url' => $editUrl,
             ],
         ]);
+    }
+
+    private function editUrl(Post $post, ?User $user): ?string
+    {
+        if ($post->organisation === null || ! ($user?->can('update', $post) ?? false)) {
+            return null;
+        }
+
+        return route('organisations.posts.edit', [$post->organisation->slug, $post->id]);
     }
 }

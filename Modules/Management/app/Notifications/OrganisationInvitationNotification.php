@@ -46,6 +46,6 @@ class OrganisationInvitationNotification extends Notification
 
     public function url(): string
     {
-        return route('cms.invitations.show', $this->token);
+        return route('invitations.show', $this->token);
     }
 }

@@ -8,7 +8,7 @@ use Modules\Management\Policies\Concerns\AuthorizesOrganisationContent;
 use Modules\News\Models\Post;
 
 /**
- * Posts in the CMS: authors write and edit their own drafts, editors edit, publish and archive
+ * Posts of an organisation: authors write and edit their own drafts, editors edit, publish and archive
  * every post of the organisation.
  */
 class PostPolicy

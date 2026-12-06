@@ -3,7 +3,7 @@
 namespace Modules\News\Http\Requests;
 
 /**
- * A new post, written in the CMS by a member who may create content.
+ * A new post, written by a member who may create content.
  */
 class StorePostRequest extends UpsertPostRequest
 {

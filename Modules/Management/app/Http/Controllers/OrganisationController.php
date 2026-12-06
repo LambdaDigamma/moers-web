@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
 use Inertia\ResponseFactory;
+use Modules\Management\Actions\ListMemberOrganisations;
 use Modules\Management\Data\CreateOrganisationProps;
 use Modules\Management\Data\ShowOrganisationProps;
 use Modules\Management\Data\StoreOrganisationRequest;
@@ -20,14 +21,19 @@ class OrganisationController extends Controller
         $this->middleware('auth')->except(['index', 'show']);
     }
 
-    public function index(Request $request)
+    /**
+     * The directory of listed organisations, with the viewer's own organisations first. Platform
+     * admins also find unlisted ones here.
+     */
+    public function index(Request $request, ListMemberOrganisations $listMemberOrganisations)
     {
         $filters = [
             'search' => trim($request->string('search')->toString()),
         ];
+        $user = $request->user();
 
         $organisations = Organisation::query()
-            ->listed()
+            ->when(! ($user?->isAdmin() ?? false), fn ($query) => $query->listed())
             ->filter($filters)
             ->orderBy('name')
             ->paginate(12)
@@ -38,7 +44,8 @@ class OrganisationController extends Controller
         return inertia('organisations/index', [
             'organisations' => $data,
             'filters' => $filters,
-            'canCreate' => auth()->user()?->can('create', Organisation::class) ?? false,
+            'memberOrganisations' => $user === null ? [] : $listMemberOrganisations->handle($user)->all(),
+            'canCreate' => $user?->can('create', Organisation::class) ?? false,
         ]);
     }
 
@@ -67,27 +74,25 @@ class OrganisationController extends Controller
             'description' => '',
         ]);
 
-        return redirect()->route('cms.members.index', $organisation);
+        return redirect()->route('organisations.members.index', $organisation);
     }
 
     public function show(Organisation $organisation)
     {
         $props = new ShowOrganisationProps(
             organisation: \Modules\Management\Data\Organisation::from($organisation),
-            canEdit: auth()->user()?->can('update', $organisation) ?? false,
-            canCreateEvents: auth()->user()?->can('createEvents', $organisation) ?? false,
         );
 
         return inertia('organisations/show-organisation', $props);
     }
 
     /**
-     * Organisations are edited in the CMS now; this keeps the old links working.
+     * Organisations are edited in their settings tab; this keeps the old links working.
      */
     public function edit(Organisation $organisation): RedirectResponse
     {
         $this->authorize('update', $organisation);
 
-        return redirect()->route('cms.settings.edit', $organisation);
+        return redirect()->route('organisations.settings.edit', $organisation);
     }
 }

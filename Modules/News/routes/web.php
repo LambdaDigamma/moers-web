@@ -1,10 +1,10 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Management\Http\Routing\CmsRoutes;
-use Modules\News\Http\Controllers\Cms\CmsFeedController;
-use Modules\News\Http\Controllers\Cms\CmsNewsTabController;
-use Modules\News\Http\Controllers\Cms\CmsPostController;
+use Modules\Management\Http\Routing\OrganisationRoutes;
+use Modules\News\Http\Controllers\OrganisationFeedController;
+use Modules\News\Http\Controllers\OrganisationNewsTabController;
+use Modules\News\Http\Controllers\OrganisationPostController;
 use Modules\News\Http\Controllers\PostController;
 
 /*
@@ -21,12 +21,15 @@ use Modules\News\Http\Controllers\PostController;
 Route::get('/news', [PostController::class, 'index'])->name('news.index');
 Route::get('/news/{anypost}', [PostController::class, 'show'])->name('news.show');
 
-Route::redirect('/posts/{path?}', '/cms')->where('path', '.*');
-Route::redirect('/feeds/{path?}', '/cms')->where('path', '.*');
+Route::redirect('/posts/{path?}', '/organisations')->where('path', '.*');
+Route::redirect('/feeds/{path?}', '/organisations')->where('path', '.*');
 
-CmsRoutes::forOrganisation(function () {
-    Route::prefix('posts')->name('posts.')->controller(CmsPostController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
+OrganisationRoutes::public(function () {
+    Route::get('posts', [OrganisationPostController::class, 'index'])->name('posts.index');
+});
+
+OrganisationRoutes::forMembers(function () {
+    Route::prefix('posts')->name('posts.')->controller(OrganisationPostController::class)->group(function () {
         Route::get('create', 'create')->middleware('can:createContent,organisation')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('{post}/edit', 'edit')->whereNumber('post')->name('edit');
@@ -38,7 +41,7 @@ CmsRoutes::forOrganisation(function () {
         Route::post('{post}/unarchive', 'unarchive')->whereNumber('post')->name('unarchive');
     });
 
-    Route::prefix('feeds')->name('feeds.')->controller(CmsFeedController::class)->group(function () {
+    Route::prefix('feeds')->name('feeds.')->controller(OrganisationFeedController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::middleware('can:arrangeNews,organisation')->group(function () {
             Route::get('create', 'create')->name('create');
@@ -50,7 +53,7 @@ CmsRoutes::forOrganisation(function () {
         });
     });
 
-    Route::prefix('news-tab')->name('news-tab.')->controller(CmsNewsTabController::class)->group(function () {
+    Route::prefix('news-tab')->name('news-tab.')->controller(OrganisationNewsTabController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::put('order', 'reorder')->name('reorder');

@@ -2,7 +2,7 @@ import { formatPublishedAt } from '@/lib/date-format';
 import { cn } from '@/lib/utils';
 import { type HomeNewsPost } from '@/types/home';
 import { Link } from '@inertiajs/react';
-import { ImageIcon } from 'lucide-react';
+import { ImageIcon, Pencil } from 'lucide-react';
 
 type NewsPreviewProps = {
     post: HomeNewsPost;
@@ -62,7 +62,7 @@ export function NewsPreview({ post, variant = 'tile', headingLevel = 2 }: NewsPr
         </>
     );
 
-    return post.external_href ? (
+    const preview = post.external_href ? (
         <a
             href={post.external_href}
             target="_blank"
@@ -78,5 +78,22 @@ export function NewsPreview({ post, variant = 'tile', headingLevel = 2 }: NewsPr
         >
             {content}
         </Link>
+    );
+
+    if (!post.edit_url) {
+        return preview;
+    }
+
+    return (
+        <div className="flex min-w-0 flex-col gap-3">
+            {preview}
+            <Link
+                href={post.edit_url}
+                className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 self-start text-sm font-medium"
+            >
+                <Pencil className="size-3.5" />
+                Bearbeiten
+            </Link>
+        </div>
     );
 }

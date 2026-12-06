@@ -54,7 +54,7 @@ it('creates an organisation without making the platform admin a member', functio
     get(route('organisations.create'))->assertSuccessful();
 
     post(route('organisations.store'), ['name' => 'Neuer Verein', 'slug' => 'neuer-verein'])
-        ->assertRedirect(route('cms.members.index', 'neuer-verein'));
+        ->assertRedirect(route('organisations.members.index', 'neuer-verein'));
 
     $organisation = Organisation::query()->where('slug', 'neuer-verein')->sole();
 

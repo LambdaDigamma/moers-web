@@ -9,7 +9,7 @@ use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 
 /**
- * A feed of the organisation, created or changed in the CMS, with its posts in order. A feed
+ * A feed of the organisation, created or changed by a member, with its posts in order. A feed
  * takes the organisation's own posts; posts of others it already has may stay. The identifier
  * is set once, when the feed is created.
  */

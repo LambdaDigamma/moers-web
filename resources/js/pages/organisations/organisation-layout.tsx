@@ -1,28 +1,26 @@
+import { DefaultContainer } from '@/components/default-container';
 import { DetailHeader } from '@/components/detail-header';
-import { Button } from '@/components/ui/button-catalyst';
-import { EditOrganisationNavigation } from '@/pages/organisations/edit-organisation-navigation';
-import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import AppLayout from '@/layouts/app-layout';
+import { OrganisationNavigation } from '@/pages/organisations/organisation-navigation';
+import { type OrganisationAccessSharedData } from '@/types/organisation-access';
 import { usePage } from '@inertiajs/react';
-import { UserRound } from 'lucide-react';
+import { CircleCheck, UserRound } from 'lucide-react';
 import { type ReactNode } from 'react';
-import Organisation = Modules.Management.Data.Organisation;
 
-interface OrganisationLayoutProps {
-    children: ReactNode;
-    breadcrumbs?: BreadcrumbItem[];
-}
-
-interface Props {
-    organisation: Organisation;
-    canEdit?: boolean;
-    canCreateEvents?: boolean;
-}
-
-export default ({ children, ...props }: OrganisationLayoutProps) => {
-    const { organisation, canEdit } = usePage<SharedData & Props>().props;
+/**
+ * The header and tabs of every /organisations/{organisation} page, with the flashed success
+ * message. The viewer's role decides which tabs appear.
+ */
+export default function OrganisationLayout({ children }: { children: ReactNode }) {
+    const page = usePage<OrganisationAccessSharedData>();
+    const { organisationAccess: access } = page.props;
+    const { organisation } = access;
+    const success = (page.flash as { success?: string } | undefined)?.success;
 
     return (
-        <div {...props}>
+        <div>
             <DetailHeader
                 content={
                     <div className="flex items-start gap-4 sm:items-center sm:gap-6">
@@ -43,16 +41,36 @@ export default ({ children, ...props }: OrganisationLayoutProps) => {
                             <h1 className="font-display tracking-heading text-foreground text-2xl leading-tight font-semibold sm:text-4xl">
                                 {organisation.name}
                             </h1>
-                            <p className="text-muted-foreground line-clamp-2 max-w-2xl">{organisation.description}</p>
+                            {organisation.description && <p className="text-muted-foreground line-clamp-2 max-w-2xl">{organisation.description}</p>}
                         </div>
                     </div>
                 }
-                actions={canEdit && <Button href={route('organisations.edit', [organisation.slug])}>Bearbeiten</Button>}
-                navigation={
-                    <EditOrganisationNavigation overviewRoute={route().current('organisations.edit') ? 'organisations.edit' : 'organisations.show'} />
-                }
-            ></DetailHeader>
+                actions={access.role && <Badge variant="secondary">{access.role.label}</Badge>}
+                navigation={<OrganisationNavigation access={access} />}
+            />
+            {success && (
+                <DefaultContainer className="pt-6">
+                    <Alert>
+                        <CircleCheck className="size-4" />
+                        <AlertDescription>{success}</AlertDescription>
+                    </Alert>
+                </DefaultContainer>
+            )}
             {children}
         </div>
     );
-};
+}
+
+/**
+ * A tab of an organisation's page: the app frame, the organisation's header
+ * and tabs, and the page's content in the default container.
+ */
+export function OrganisationTabPage({ children }: { children: ReactNode }) {
+    return (
+        <AppLayout>
+            <OrganisationLayout>
+                <DefaultContainer className="flex flex-col gap-6 py-8">{children}</DefaultContainer>
+            </OrganisationLayout>
+        </AppLayout>
+    );
+}

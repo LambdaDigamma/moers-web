@@ -34,6 +34,8 @@ export type HomeNewsPost = {
     external_href: string | null;
     source_name: string | null;
     header_image_url: string | null;
+    /** Set when the viewer may edit the post. */
+    edit_url?: string | null;
 };
 
 export type HomeParkingArea = ParkingAreaSummary;
