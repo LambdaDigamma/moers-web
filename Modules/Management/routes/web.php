@@ -1,7 +1,5 @@
 <?php
 
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Modules\Events\Http\Controllers\OrganisationEventsController;
 use Modules\Management\Http\Controllers\InvitationAcceptanceController;
@@ -88,19 +86,3 @@ Route::post('invitations/{token}', [InvitationAcceptanceController::class, 'acce
     ->middleware(['auth', 'verified'])
     ->where('token', '[A-Za-z0-9]{64}')
     ->name('invitations.accept');
-
-/*
-|--------------------------------------------------------------------------
-| Old CMS links
-|--------------------------------------------------------------------------
-|
-| The CMS was a separate section until December 2026; its links in emails and
-| bookmarks lead to the same pages under /organisations.
-|
-*/
-
-Route::get('cms/invitations/{token}', fn (string $token): RedirectResponse => redirect()->route('invitations.show', $token))
-    ->where('token', '[A-Za-z0-9]{64}');
-Route::get('cms/{path?}', fn (Request $request, ?string $path = null): RedirectResponse => redirect(
-    '/organisations'.($path === null ? '' : '/'.$path).($request->getQueryString() === null ? '' : '?'.$request->getQueryString()),
-))->where('path', '.*');
