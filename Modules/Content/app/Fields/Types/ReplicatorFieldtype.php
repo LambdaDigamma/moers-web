@@ -7,12 +7,14 @@ use Modules\Content\Exceptions\InvalidContentDefinition;
 use Modules\Content\Fields\FieldContext;
 use Modules\Content\Fields\FieldPipeline;
 use Modules\Content\Fields\Fieldtype;
+use Modules\Content\Fields\SetValidators;
 
 /**
  * An ordered list of rows, each one of the field's sets: `{id, type, enabled, …set fields}`.
  * The editor gives every new row an id; the id is the row's identity for the apps, so it must
  * match `^[a-zA-Z0-9_-]{1,100}$` and be unique within the entry. Disabled rows are kept but not
- * delivered. The blueprint compiler compiles `sets` (grouped, or flat in the group `main`).
+ * delivered. The blueprint compiler compiles `sets` (grouped, or flat in the group `main`). A row
+ * whose fields are valid is also checked by the validators registered for its set (SetValidators).
  *
  * @phpstan-import-type CompiledField from Fieldtype
  */
@@ -23,6 +25,8 @@ class ReplicatorFieldtype extends Fieldtype
     public const array ROW_KEYS = ['id', 'type', 'enabled'];
 
     private const int MAX_ROWS_PER_ENTRY = 2000;
+
+    public function __construct(private readonly SetValidators $setValidators = new SetValidators) {}
 
     public function configKeys(): array
     {
@@ -150,14 +154,21 @@ class ReplicatorFieldtype extends Fieldtype
             }
 
             try {
-                $rows[] = [
-                    'id' => $id,
-                    'type' => $row['type'],
-                    'enabled' => $row['enabled'] ?? true,
-                    ...$pipeline->process($this->rowValues($row), $set['fields'], $rowContext),
-                ];
+                $values = $pipeline->process($this->rowValues($row), $set['fields'], $rowContext);
             } catch (ValidationException $exception) {
                 $errors = array_merge_recursive($errors, $exception->errors());
+
+                continue;
+            }
+
+            $setErrors = $this->setValidators->errors($row['type'], $values);
+
+            foreach ($setErrors as $handle => $messages) {
+                $errors[$rowContext->child($handle)->path] = [...$errors[$rowContext->child($handle)->path] ?? [], ...$messages];
+            }
+
+            if ($setErrors === []) {
+                $rows[] = ['id' => $id, 'type' => $row['type'], 'enabled' => $row['enabled'] ?? true, ...$values];
             }
         }
 

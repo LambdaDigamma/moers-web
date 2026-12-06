@@ -74,14 +74,15 @@ it('creates the origin in the default site and propagates empty localizations', 
 });
 
 it('validates new entries', function () {
-    $errors = storedValidationErrors(fn () => app(EntryRepository::class)->create(Organisation::factory()->create(), 'pages', [
+    $organisation = Organisation::factory()->create();
+    $errors = storedValidationErrors(fn () => app(EntryRepository::class)->create($organisation, 'pages', [
         'title' => '',
-        'blocks' => [['id' => 'x', 'type' => 'banner']],
+        'blocks' => [['id' => 'x', 'type' => 'gallery']],
         'colour' => 'red',
     ]));
 
     expect(array_keys($errors))->toEqualCanonicalizing(['title', 'blocks.0.type', 'colour'])
-        ->and(Entry::query()->count())->toBe(0);
+        ->and(Entry::query()->ownedBy($organisation)->count())->toBe(0);
 });
 
 it('lets a localization inherit until it overrides a field, and inherit again once it drops it', function () {

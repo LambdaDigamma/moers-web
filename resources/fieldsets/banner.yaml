@@ -1,0 +1,31 @@
+title: Banner
+fields:
+  -
+    handle: image
+    field:
+      type: assets
+      display: Bild
+      required: true
+      container: pages
+      max_files: 1
+  -
+    handle: title
+    field:
+      type: text
+      display: Titel
+      required: true
+      character_limit: 200
+  -
+    handle: subtitle
+    field:
+      type: text
+      display: Untertitel
+      character_limit: 300
+  -
+    handle: link
+    field:
+      type: link
+      display: Link
+      instructions: Eine Adresse, eine Seite oder ein Beitrag.
+      collections:
+        - pages

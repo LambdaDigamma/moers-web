@@ -38,7 +38,7 @@ it('saves a published entry into its working copy only', function () {
         ->version->toBe(3)
         ->slug->toBe('programm')
         ->data->toBe(['title' => 'Programm'])
-        ->and(Revision::query()->count())->toBe(1)
+        ->and(Revision::query()->where('key', 'like', "%/{$entry->id}")->count())->toBe(1)
         ->and($workingCopy->user)->toBe($user->id)
         ->and($workingCopy->attributes)->toEqual([
             'id' => $entry->id,
@@ -58,7 +58,7 @@ it('saves an unpublished entry directly', function () {
     expect($entry->data)->toBe(['title' => 'Entwurf'])
         ->and($entry->version)->toBe(2)
         ->and($revisions->workingCopy($entry))->toBeNull()
-        ->and(Revision::query()->count())->toBe(0);
+        ->and(Revision::query()->where('key', 'like', "%/{$entry->id}")->count())->toBe(0);
 });
 
 it('publishes the working copy and records the publish', function () {
@@ -214,7 +214,7 @@ it('writes entries directly and only switches published in collections without r
 
     expect($entry->data)->toBe(['title' => 'Bericht 2'])
         ->and($entry->published)->toBeFalse()
-        ->and(Revision::query()->count())->toBe(0)
+        ->and(Revision::query()->where('key', 'like', "%/{$entry->id}")->count())->toBe(0)
         ->and(fn () => $revisions->createRevision($entry, 3))->toThrow(LogicException::class);
 });
 

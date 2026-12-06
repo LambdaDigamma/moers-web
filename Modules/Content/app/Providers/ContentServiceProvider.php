@@ -11,6 +11,7 @@ use Modules\Content\Blueprints\BlueprintRegistry;
 use Modules\Content\Collections\Collections;
 use Modules\Content\Fields\FieldtypeRegistry;
 use Modules\Content\Fields\ResourceCatalogs;
+use Modules\Content\Fields\SetValidators;
 use Modules\Content\Fields\Types\AssetsFieldtype;
 use Modules\Content\Fields\Types\BardFieldtype;
 use Modules\Content\Fields\Types\EntriesFieldtype;
@@ -42,7 +43,9 @@ class ContentServiceProvider extends ServiceProvider
 
         $this->app->singleton(Sites::class, fn (): Sites => new Sites(config('content.paths.sites')));
 
-        $this->app->singleton(FieldtypeRegistry::class, fn (): FieldtypeRegistry => new FieldtypeRegistry([
+        $this->app->singleton(SetValidators::class);
+
+        $this->app->singleton(FieldtypeRegistry::class, fn (Application $app): FieldtypeRegistry => new FieldtypeRegistry([
             'text' => new TextFieldtype,
             'textarea' => new TextareaFieldtype,
             'slug' => new SlugFieldtype,
@@ -52,7 +55,7 @@ class ContentServiceProvider extends ServiceProvider
             'link' => new LinkFieldtype,
             'bard' => new BardFieldtype,
             'entries' => new EntriesFieldtype,
-            'replicator' => new ReplicatorFieldtype,
+            'replicator' => new ReplicatorFieldtype($app->make(SetValidators::class)),
             'assets' => new AssetsFieldtype,
         ]));
 
