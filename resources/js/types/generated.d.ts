@@ -29,6 +29,24 @@ declare namespace App.Data {
     };
 }
 declare namespace Modules.Content.Data {
+    export type AssetData = {
+        id: number;
+        reference: string;
+        container: string;
+        path: string;
+        basename: string;
+        url: string;
+        previewUrl: string;
+        width: number | null;
+        height: number | null;
+        size: number | null;
+        mimeType: string | null;
+        alt: string | null;
+        credits: string | null;
+        focus: string | null;
+        version: string;
+        lastModified: number | null;
+    };
     export type BlueprintData = {
         handle: string;
         title: string;

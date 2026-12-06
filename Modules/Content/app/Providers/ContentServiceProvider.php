@@ -4,11 +4,14 @@ namespace Modules\Content\Providers;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use Modules\Content\Assets\AssetContainers;
+use Modules\Content\Assets\Presets;
 use Modules\Content\Blueprints\BlueprintCompiler;
 use Modules\Content\Blueprints\BlueprintRegistry;
 use Modules\Content\Collections\Collections;
 use Modules\Content\Fields\FieldtypeRegistry;
 use Modules\Content\Fields\ResourceCatalogs;
+use Modules\Content\Fields\Types\AssetsFieldtype;
 use Modules\Content\Fields\Types\BardFieldtype;
 use Modules\Content\Fields\Types\EntriesFieldtype;
 use Modules\Content\Fields\Types\IntegerFieldtype;
@@ -62,6 +65,7 @@ class ContentServiceProvider extends ServiceProvider
             'bard' => new BardFieldtype,
             'entries' => new EntriesFieldtype,
             'replicator' => new ReplicatorFieldtype,
+            'assets' => new AssetsFieldtype,
         ]));
 
         $this->app->singleton(BlueprintCompiler::class, fn (Application $app): BlueprintCompiler => new BlueprintCompiler(
@@ -87,6 +91,15 @@ class ContentServiceProvider extends ServiceProvider
         ));
 
         $this->app->singleton(ResourceCatalogs::class);
+
+        $this->app->singleton(Presets::class, fn (): Presets => new Presets(config('content.presets', [])));
+
+        $this->app->singleton(AssetContainers::class, fn (Application $app): AssetContainers => new AssetContainers(
+            config('content.paths.content'),
+            $app->make(Presets::class),
+            $app->make(BlueprintRegistry::class),
+            config('media-library.disk_name'),
+        ));
     }
 
     /**

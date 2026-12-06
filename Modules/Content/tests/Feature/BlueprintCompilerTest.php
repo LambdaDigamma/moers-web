@@ -183,7 +183,8 @@ it('finds blueprints by namespace and refuses malformed keys', function () {
     $registry = app(BlueprintRegistry::class);
 
     expect($registry->file('assets.pages'))->toEndWith('blueprints/assets/pages.yaml')
-        ->and($registry->exists('assets.pages'))->toBeFalse()
+        ->and($registry->exists('assets.pages'))->toBeTrue()
+        ->and($registry->exists('assets.missing'))->toBeFalse()
         ->and($registry->exists('collections.pages.page'))->toBeTrue()
         ->and($registry->get('collections.pages.page'))->toBe($registry->get('collections.pages.page'))
         ->and(fn () => $registry->file('collections.pages'))->toThrow(InvalidContentDefinition::class)

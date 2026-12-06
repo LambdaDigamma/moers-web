@@ -1,0 +1,12 @@
+title: Branding
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: logo
+            field:
+              type: assets
+              container: pages
+              max_files: 1

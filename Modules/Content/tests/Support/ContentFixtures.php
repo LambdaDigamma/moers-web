@@ -3,6 +3,7 @@
 namespace Modules\Content\Tests\Support;
 
 use Illuminate\Support\Str;
+use Modules\Content\Assets\AssetContainers;
 use Modules\Content\Blueprints\Blueprint;
 use Modules\Content\Blueprints\BlueprintCompiler;
 use Modules\Content\Blueprints\BlueprintRegistry;
@@ -59,7 +60,9 @@ final class ContentFixtures
     }
 
     /**
-     * Points the engine at tests/Fixtures (sites de and en, the `articles` collection).
+     * Points the engine at tests/Fixtures: sites de and en, the collections `articles` (no
+     * revisions, a shared field) and `features` (revisions, images), the global set
+     * `branding` (a logo) and the asset container `pages`.
      */
     public static function useFixtureDefinitions(): void
     {
@@ -72,7 +75,7 @@ final class ContentFixtures
             'content.paths.content' => $root.'/content',
         ]);
 
-        foreach ([Sites::class, BlueprintCompiler::class, BlueprintRegistry::class, Collections::class, GlobalSets::class, ResourceCatalogs::class] as $service) {
+        foreach ([Sites::class, BlueprintCompiler::class, BlueprintRegistry::class, Collections::class, GlobalSets::class, ResourceCatalogs::class, AssetContainers::class] as $service) {
             app()->forgetInstance($service);
         }
     }

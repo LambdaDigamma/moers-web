@@ -1,0 +1,20 @@
+title: Image
+tabs:
+  main:
+    display: Image
+    sections:
+      -
+        fields:
+          -
+            handle: alt
+            field:
+              type: text
+              display: Alternative text
+              instructions: Describes the image for people who cannot see it.
+              character_limit: 500
+          -
+            handle: credits
+            field:
+              type: text
+              display: Credits
+              character_limit: 300
