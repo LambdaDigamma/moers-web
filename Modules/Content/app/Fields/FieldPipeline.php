@@ -161,6 +161,10 @@ final readonly class FieldPipeline
      */
     public function deliver(array $values, array $fields, FieldContext $context): array
     {
+        if ($context->depth === 0) {
+            $this->preload($values, $fields, $context);
+        }
+
         $delivered = [];
 
         foreach ($fields as $handle => $field) {
@@ -174,6 +178,50 @@ final readonly class FieldPipeline
         }
 
         return $delivered;
+    }
+
+    /**
+     * Lets every fieldtype load what the values will look up in one go, so values with many
+     * rows cost as many queries to deliver as values with few.
+     *
+     * @param  array<string, mixed>  $values
+     * @param  array<string, CompiledField>  $fields
+     */
+    private function preload(array $values, array $fields, FieldContext $context): void
+    {
+        $lookups = $this->lookups($values, $fields, $context);
+
+        if ($lookups === []) {
+            return;
+        }
+
+        foreach ($this->types->types() as $type) {
+            $this->types->get($type)->preload($lookups, $context);
+        }
+    }
+
+    /**
+     * What delivering the values will look up, as `type::id`.
+     *
+     * @param  array<string, mixed>  $values
+     * @param  array<string, CompiledField>  $fields
+     * @return list<string>
+     */
+    public function lookups(array $values, array $fields, FieldContext $context): array
+    {
+        $lookups = [];
+
+        foreach ($fields as $handle => $field) {
+            $type = $this->fieldtype($field);
+
+            if ($type->isEmpty($values[$handle] ?? null)) {
+                continue;
+            }
+
+            $lookups = [...$lookups, ...$type->lookups($values[$handle], $field, $context->child($handle), $this)];
+        }
+
+        return array_values(array_unique($lookups));
     }
 
     /**

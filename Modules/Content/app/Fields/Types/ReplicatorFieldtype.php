@@ -200,6 +200,21 @@ class ReplicatorFieldtype extends Fieldtype
         return $rows;
     }
 
+    public function lookups(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array
+    {
+        $lookups = [];
+
+        foreach (array_values($value) as $index => $row) {
+            $set = $this->set($field, $row['type'] ?? null);
+
+            if ($set !== null && ($row['enabled'] ?? true) !== false) {
+                $lookups = [...$lookups, ...$pipeline->lookups($this->rowValues($row), $set['fields'], $context->child($index))];
+            }
+        }
+
+        return $lookups;
+    }
+
     public function references(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array
     {
         $references = [];
