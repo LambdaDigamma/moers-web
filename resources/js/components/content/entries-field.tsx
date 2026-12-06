@@ -1,10 +1,14 @@
 import { contentRequest, type PickerItem, useContentEditor } from '@/components/content/editor-context';
+import { DragHandle, SortableList } from '@/components/content/sortable-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowDown, ArrowUp, LoaderCircle, Search, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { ArrowDown, ArrowUp, LoaderCircle, MoreHorizontal, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 const NONE = '__none__';
@@ -42,7 +46,10 @@ export function usePostSearch(term: string): { results: PickerItem[]; searching:
     return { results, searching };
 }
 
-/** A search box for posts that offers matches to pick. */
+/**
+ * A button that opens a search for posts: the server finds the matches, arrows and Enter pick
+ * one, unpublished posts are marked.
+ */
 export function PostSearch({
     onPick,
     exclude = [],
@@ -58,46 +65,63 @@ export function PostSearch({
     const offered = results.filter((post) => !exclude.includes(post.id));
 
     return (
-        <div className="relative max-w-xl">
-            <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
-            <Input
-                value={term}
-                onChange={(event) => setTerm(event.target.value)}
-                onFocus={() => setOpen(true)}
-                onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-                placeholder="Beitrag suchen"
-                className="pl-8"
-                role="combobox"
-                aria-expanded={open}
-                disabled={disabled}
-            />
-            {open && (
-                <div
-                    role="listbox"
-                    className="bg-popover text-popover-foreground absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-md border p-1 shadow-md"
+        <Popover
+            open={open}
+            onOpenChange={(next) => {
+                setOpen(next);
+                setTerm('');
+            }}
+        >
+            <PopoverTrigger asChild>
+                <Button
+                    type="button"
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={open}
+                    className="text-muted-foreground w-full max-w-xl justify-start font-normal"
+                    disabled={disabled}
                 >
-                    {searching && offered.length === 0 && <LoaderCircle className="text-muted-foreground mx-auto my-3 size-4 animate-spin" />}
-                    {!searching && offered.length === 0 && <p className="text-muted-foreground px-2 py-3 text-sm">Keine Beiträge gefunden.</p>}
-                    {offered.map((post) => (
-                        <button
-                            key={post.id}
-                            type="button"
-                            role="option"
-                            aria-selected={false}
-                            className="hover:bg-accent hover:text-accent-foreground flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm"
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => {
-                                onPick(post);
-                                setTerm('');
-                            }}
-                        >
-                            <span className="truncate">{post.title}</span>
-                            {post.published === false && <Badge variant="secondary">Entwurf</Badge>}
-                        </button>
-                    ))}
-                </div>
-            )}
-        </div>
+                    <Search className="size-4" />
+                    Beitrag suchen …
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent
+                align="start"
+                className="w-(--radix-popover-trigger-width) min-w-72 p-0"
+            >
+                <Command shouldFilter={false}>
+                    <CommandInput
+                        value={term}
+                        onValueChange={setTerm}
+                        placeholder="Titel eingeben"
+                    />
+                    <CommandList className="max-h-72">
+                        {searching && offered.length === 0 ? (
+                            <div className="flex justify-center py-4">
+                                <LoaderCircle className="text-muted-foreground size-4 animate-spin" />
+                            </div>
+                        ) : (
+                            <CommandEmpty>Keine Beiträge gefunden.</CommandEmpty>
+                        )}
+                        {offered.map((post) => (
+                            <CommandItem
+                                key={post.id}
+                                value={post.id}
+                                onSelect={() => {
+                                    onPick(post);
+                                    setOpen(false);
+                                    setTerm('');
+                                }}
+                                className="justify-between gap-2"
+                            >
+                                <span className="truncate">{post.title}</span>
+                                {post.published === false && <Badge variant="secondary">Entwurf</Badge>}
+                            </CommandItem>
+                        ))}
+                    </CommandList>
+                </Command>
+            </PopoverContent>
+        </Popover>
     );
 }
 
@@ -188,46 +212,68 @@ export function EntriesField({
     return (
         <div className="grid gap-3">
             {ids.length > 0 && (
-                <ol className="divide-y rounded-md border">
-                    {ids.map((id, index) => (
-                        <li
-                            key={id}
-                            className="flex items-center gap-2 px-3 py-1.5"
-                        >
-                            <span className="min-w-0 flex-1 truncate text-sm">{title(id)}</span>
-                            {known[id]?.published === false && <Badge variant="secondary">Entwurf</Badge>}
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Nach oben"
-                                disabled={disabled || index === 0}
-                                onClick={() => move(index, -1)}
+                <ol className="grid grid-cols-1 gap-1.5">
+                    <SortableList
+                        items={ids}
+                        idOf={(id) => id}
+                        labelOf={title}
+                        onReorder={store}
+                        disabled={disabled}
+                    >
+                        {(id, index, sortable) => (
+                            <li
+                                {...sortable.containerProps}
+                                className={cn('bg-card flex items-center gap-2 rounded-md border py-1 pr-1 pl-2', sortable.isDragging && 'shadow-lg')}
                             >
-                                <ArrowUp className="size-4" />
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Nach unten"
-                                disabled={disabled || index === ids.length - 1}
-                                onClick={() => move(index, 1)}
-                            >
-                                <ArrowDown className="size-4" />
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Entfernen"
-                                disabled={disabled}
-                                onClick={() => store(ids.filter((other) => other !== id))}
-                            >
-                                <X className="size-4" />
-                            </Button>
-                        </li>
-                    ))}
+                                <DragHandle
+                                    {...sortable.handleProps}
+                                    label={`${title(id)} verschieben`}
+                                    disabled={disabled}
+                                />
+                                <span className="text-muted-foreground w-5 shrink-0 text-right text-xs tabular-nums">{index + 1}.</span>
+                                <span className="min-w-0 flex-1 truncate text-sm">{title(id)}</span>
+                                {known[id]?.published === false && <Badge variant="secondary">Entwurf</Badge>}
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            className="size-8"
+                                            aria-label={`Aktionen für ${title(id)}`}
+                                            disabled={disabled}
+                                        >
+                                            <MoreHorizontal className="size-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem
+                                            disabled={index === 0}
+                                            onSelect={() => move(index, -1)}
+                                        >
+                                            <ArrowUp />
+                                            Früher
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            disabled={index === ids.length - 1}
+                                            onSelect={() => move(index, 1)}
+                                        >
+                                            <ArrowDown />
+                                            Später
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            variant="destructive"
+                                            onSelect={() => store(ids.filter((other) => other !== id))}
+                                        >
+                                            <X />
+                                            Entfernen
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </li>
+                        )}
+                    </SortableList>
                 </ol>
             )}
             {ids.length < maxItems && (
