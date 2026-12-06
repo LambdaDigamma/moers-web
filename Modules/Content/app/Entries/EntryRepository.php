@@ -164,17 +164,22 @@ final readonly class EntryRepository
 
     /**
      * The origin's localization in the site, falling back to the origin when there is none (or
-     * no published one, if asked). Null when even the origin does not qualify.
+     * no published one, if asked). Null when even the origin does not qualify: a page whose
+     * origin is offline is offline in every site.
      */
     public function forSite(Entry $origin, string $site, bool $publishedOnly = false): ?Entry
     {
+        if ($publishedOnly && ! $origin->published) {
+            return null;
+        }
+
         $localization = $site === $origin->site ? $origin : $this->localization($origin, $site);
 
         if ($localization !== null && (! $publishedOnly || $localization->published)) {
             return $localization;
         }
 
-        return ! $publishedOnly || $origin->published ? $origin : null;
+        return $origin;
     }
 
     /**

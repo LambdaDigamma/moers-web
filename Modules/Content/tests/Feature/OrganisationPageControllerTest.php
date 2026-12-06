@@ -275,6 +275,27 @@ it('publishes with a message, takes a page offline, restores a revision and disc
     post(route('organisations.pages.restore', [$organisation, storedPage($organisation, ['slug' => 'x'])->id, $publish->id]), ['version' => 1])->assertNotFound();
 });
 
+it('takes every site of a page offline with the original and publishes a translation only after it', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Editor);
+    $page = storedPage($organisation);
+    $english = app(EntryRepository::class)->localization($page, 'en');
+    actingAs($user);
+
+    post(route('organisations.pages.unpublish', [$organisation, $page->id]), ['version' => $page->version])->assertSessionHasNoErrors();
+
+    expect($english->refresh()->published)->toBeFalse();
+
+    post(route('organisations.pages.publish', [$organisation, $page->id]), ['version' => $english->version, 'site' => 'en'])
+        ->assertSessionHasErrors(['page' => 'Veröffentliche zuerst die Seite in Deutsch.']);
+
+    get(route('organisations.pages.edit', [$organisation, $page->id, 'site' => 'en']))
+        ->assertInertia(fn (Assert $inertia) => $inertia
+            ->where('entry.sites.0.isOrigin', true)
+            ->where('entry.sites.0.published', false));
+
+    expect($english->refresh()->published)->toBeFalse();
+});
+
 it('refuses to delete a page while a screen or another page points to it', function () {
     config(['media-library.disk_name' => 'media']);
     Storage::fake('media');

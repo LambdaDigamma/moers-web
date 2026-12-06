@@ -13,6 +13,7 @@ use Modules\Content\Enums\RevisionAction;
 use Modules\Content\Exceptions\StaleEntry;
 use Modules\Content\Models\Entry;
 use Modules\Content\Models\Revision;
+use Modules\Content\Sites\Sites;
 
 /**
  * Drafts and revisions of entries in collections with `revisions: true`. Each localization has
@@ -34,7 +35,7 @@ use Modules\Content\Models\Revision;
  */
 final readonly class EntryRevisions
 {
-    public function __construct(private EntryRepository $entries) {}
+    public function __construct(private EntryRepository $entries, private Sites $sites) {}
 
     public function key(Entry $entry): string
     {
@@ -107,14 +108,27 @@ final readonly class EntryRevisions
 
     /**
      * Publishes the working copy (or the entry, without one), validated again: what goes live
-     * must still fit the blueprint and point to things that exist.
+     * must still fit the blueprint and point to things that exist. A localization goes live
+     * only while its origin is.
      *
      * @throws ValidationException
      * @throws StaleEntry
      */
     public function publish(Entry $entry, int $expectedVersion, ?string $message = null, ?Authenticatable $user = null): Entry
     {
-        return $this->apply($entry, $expectedVersion, true, RevisionAction::Publish, $message, $user);
+        return DB::transaction(function () use ($entry, $expectedVersion, $message, $user): Entry {
+            if ($entry->origin_id !== null) {
+                $origin = Entry::query()->whereKey($entry->origin_id)->sharedLock()->firstOrFail();
+
+                if (! $origin->published) {
+                    throw ValidationException::withMessages([
+                        'page' => "Veröffentliche zuerst die Seite in {$this->sites->get($origin->site)->name}.",
+                    ]);
+                }
+            }
+
+            return $this->apply($entry, $expectedVersion, true, RevisionAction::Publish, $message, $user);
+        });
     }
 
     /**
@@ -123,11 +137,26 @@ final readonly class EntryRevisions
      * taken offline. If another entry has taken the working copy's slug meanwhile, the entry
      * keeps its own.
      *
+     * An origin takes its published localizations offline with it, each the same way and with
+     * the same message.
+     *
      * @throws StaleEntry
      */
     public function unpublish(Entry $entry, int $expectedVersion, ?string $message = null, ?Authenticatable $user = null): Entry
     {
-        return $this->apply($entry, $expectedVersion, false, RevisionAction::Unpublish, $message, $user);
+        return DB::transaction(function () use ($entry, $expectedVersion, $message, $user): Entry {
+            $entry = $this->apply($entry, $expectedVersion, false, RevisionAction::Unpublish, $message, $user);
+
+            if ($entry->origin_id === null) {
+                $localizations = Entry::query()->where('origin_id', $entry->getKey())->where('published', true)->lockForUpdate()->get();
+
+                foreach ($localizations as $localization) {
+                    $this->apply($localization, $localization->version, false, RevisionAction::Unpublish, $message, $user);
+                }
+            }
+
+            return $entry;
+        });
     }
 
     /**

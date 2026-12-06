@@ -167,6 +167,52 @@ it('keeps a separate working copy and history per site', function () {
         ->and($english->data)->toBe(['title' => 'Programme']);
 });
 
+it('takes the published localizations offline with their origin', function () {
+    $revisions = app(EntryRevisions::class);
+    $user = User::factory()->create();
+    $entry = revisionPage(published: true);
+    $english = app(EntryRepository::class)->localization($entry, 'en');
+    $english = $revisions->save($english, ['title' => 'Programme'], $english->version);
+
+    $entry = $revisions->unpublish($entry, $entry->version, 'Festival vorbei', $user);
+    $english->refresh();
+    $offline = $revisions->history($english)->sole();
+
+    expect($entry->published)->toBeFalse()
+        ->and($english->published)->toBeFalse()
+        ->and($english->data)->toBe(['title' => 'Programme'])
+        ->and($revisions->workingCopy($english))->toBeNull()
+        ->and($offline->action)->toBe(RevisionAction::Unpublish)
+        ->and($offline->message)->toBe('Festival vorbei')
+        ->and($offline->user)->toBe($user->id);
+});
+
+it('leaves the origin online when a localization goes offline', function () {
+    $revisions = app(EntryRevisions::class);
+    $entry = revisionPage(published: true);
+    $english = app(EntryRepository::class)->localization($entry, 'en');
+
+    $revisions->unpublish($english, $english->version);
+
+    expect($english->refresh()->published)->toBeFalse()
+        ->and($entry->refresh()->published)->toBeTrue()
+        ->and($revisions->history($entry))->toBeEmpty();
+});
+
+it('publishes a localization only while its origin is online', function () {
+    $revisions = app(EntryRevisions::class);
+    $entry = revisionPage(published: false);
+    $english = app(EntryRepository::class)->localization($entry, 'en');
+
+    expect(fn () => $revisions->publish($english, $english->version))
+        ->toThrow(ValidationException::class, 'Veröffentliche zuerst die Seite in Deutsch.');
+
+    $revisions->publish($entry, $entry->version);
+    $english = $revisions->publish($english->refresh(), $english->version);
+
+    expect($english->published)->toBeTrue();
+});
+
 it('discards the working copy', function () {
     $revisions = app(EntryRevisions::class);
     $entry = $revisions->save(revisionPage(published: true), revisionPageValues('Verworfen'), 1);

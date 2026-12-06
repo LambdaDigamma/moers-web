@@ -261,6 +261,18 @@ it('finds entries by slug and falls back to the origin', function () {
     expect($repository->find($organisation, 'pages', 'news', 'en', publishedOnly: true))->toBeNull();
 });
 
+it('delivers no site of a page whose origin is offline', function () {
+    $repository = app(EntryRepository::class);
+    $organisation = Organisation::factory()->create();
+    $origin = createContentPage($organisation, published: true);
+    $repository->write($origin, $origin->version, ['published' => false]);
+    $english = $repository->localization($origin, 'en');
+
+    expect($english->published)->toBeTrue()
+        ->and($repository->forSite($origin->refresh(), 'en', publishedOnly: true))->toBeNull()
+        ->and($repository->forSite($origin, 'en')?->is($english))->toBeTrue();
+});
+
 it('refuses to localize twice, into foreign sites or from a localization', function () {
     $repository = app(EntryRepository::class);
     $origin = createContentPage(Organisation::factory()->create());
