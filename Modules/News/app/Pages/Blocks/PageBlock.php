@@ -7,5 +7,5 @@ namespace Modules\News\Pages\Blocks;
  */
 interface PageBlock
 {
-    public function type(): string;
+    public function type(): PageBlockType;
 }

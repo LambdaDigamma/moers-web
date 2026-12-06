@@ -207,6 +207,7 @@ paths:
       tags:
         - News
       summary: 'The news tab: sections of posts, in order.'
+      description: 'Only the sections of the news tab page. Use `GET /v2/festival/screens/news`, which serves all of its blocks.'
       operationId: festival.v2.news.feed
       parameters:
         -
@@ -240,6 +241,7 @@ paths:
           $ref: '#/components/responses/NotModified'
         400:
           $ref: '#/components/responses/UnknownVersion'
+      deprecated: true
       security: []
       x-moers-cache:
         max_age: 300
@@ -284,6 +286,104 @@ paths:
                 properties:
                   data:
                     $ref: '#/components/schemas/NewsArticle'
+                type: object
+        304:
+          $ref: '#/components/responses/NotModified'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
+  /v2/festival/screens/news:
+    get:
+      tags:
+        - Pages
+      summary: 'The news tab: the page the editors show there.'
+      description: 'Answers 404 while no published page is shown on the news tab.'
+      operationId: festival.v2.screens.news
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Page'
+                type: object
+        304:
+          $ref: '#/components/responses/NotModified'
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+      x-moers-cache:
+        max_age: 300
+        public: true
+        etag: true
+  '/v2/festival/pages/{page}':
+    get:
+      tags:
+        - Pages
+      summary: 'A published page, such as one a banner leads to.'
+      operationId: festival.v2.pages.show
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: page
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        -
+          $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Page'
                 type: object
         304:
           $ref: '#/components/responses/NotModified'
@@ -835,6 +935,137 @@ components:
           type: string
           format: uri
       type: object
+    PageBlock:
+      description: 'One block of a page, drawn in order. A new block type or section layout comes with a new API version; clients pinned to an older version never receive it.'
+      discriminator:
+        propertyName: type
+        mapping:
+          section: '#/components/schemas/PageSectionBlock'
+          text: '#/components/schemas/PageTextBlock'
+          banner: '#/components/schemas/PageBannerBlock'
+      oneOf:
+        -
+          $ref: '#/components/schemas/PageSectionBlock'
+        -
+          $ref: '#/components/schemas/PageTextBlock'
+        -
+          $ref: '#/components/schemas/PageBannerBlock'
+    PageSectionBlock:
+      description: 'Posts drawn with a layout: the newest posts of feeds, or posts picked by the editors.'
+      required:
+        - type
+        - id
+        - layout
+        - items
+      properties:
+        type:
+          type: string
+          enum:
+            - section
+        id:
+          description: 'Stays the same while the block exists.'
+          type: string
+        layout:
+          type: string
+          enum:
+            - hero
+            - videos
+            - list
+            - grid
+        title:
+          description: 'Left out when the section shows no title.'
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NewsItem'
+        link:
+          $ref: '#/components/schemas/Link'
+          description: 'A link for the section header, e.g. the Instagram profile. Left out when there is none.'
+      type: object
+    PageTextBlock:
+      description: 'Rich text with an optional heading.'
+      required:
+        - type
+        - id
+        - text
+      properties:
+        type:
+          type: string
+          enum:
+            - text
+        id:
+          type: string
+        heading:
+          description: 'Left out when there is none.'
+          type: string
+        text:
+          $ref: '#/components/schemas/RichTextNode'
+          description: 'A ProseMirror document (`type: doc`).'
+      type: object
+    PageBannerBlock:
+      description: 'A large picture with a title. It leads to at most one of `url`, `post` or `page`; without any, it is not tappable.'
+      required:
+        - type
+        - id
+        - image
+        - title
+      properties:
+        type:
+          type: string
+          enum:
+            - banner
+        id:
+          type: string
+        image:
+          $ref: '#/components/schemas/Image'
+        title:
+          type: string
+        subtitle:
+          description: 'Left out when there is none.'
+          type: string
+        url:
+          description: 'An address on the web to open.'
+          type: string
+          format: uri
+        post:
+          $ref: '#/components/schemas/NewsItem'
+          description: 'A post to open, through `GET /v2/festival/news/{post}`.'
+        page:
+          $ref: '#/components/schemas/PageReference'
+          description: 'A page to open, through `GET /v2/festival/pages/{page}`.'
+      type: object
+    PageReference:
+      description: 'A page another block leads to.'
+      required:
+        - id
+        - title
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+      type: object
+    Page:
+      description: 'A screen of the app, built from blocks.'
+      required:
+        - id
+        - title
+        - blocks
+      properties:
+        id:
+          description: "A page in the language it was served in. `id` is the page's own id in every language."
+          type: string
+          format: uuid
+        title:
+          type: string
+        blocks:
+          description: 'In display order. Blocks with nothing to show are left out.'
+          type: array
+          items:
+            $ref: '#/components/schemas/PageBlock'
+      type: object
     Stream:
       description: 'The festival livestream.'
       required:
@@ -1069,7 +1300,10 @@ tags:
     description: 'Where events happen.'
   -
     name: News
-    description: 'The news tab.'
+    description: 'Posts of the festival feeds.'
+  -
+    name: Pages
+    description: 'Screens built from blocks by the editors, such as the news tab.'
   -
     name: Map
     description: 'The festival ground map.'

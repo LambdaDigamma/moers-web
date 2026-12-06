@@ -23,8 +23,8 @@ final readonly class SectionBlock implements PageBlock
         public ?array $link = null,
     ) {}
 
-    public function type(): string
+    public function type(): PageBlockType
     {
-        return 'section';
+        return PageBlockType::Section;
     }
 }

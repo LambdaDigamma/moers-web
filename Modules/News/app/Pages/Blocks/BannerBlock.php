@@ -24,8 +24,8 @@ final readonly class BannerBlock implements PageBlock
         public ?array $page = null,
     ) {}
 
-    public function type(): string
+    public function type(): PageBlockType
     {
-        return 'banner';
+        return PageBlockType::Banner;
     }
 }

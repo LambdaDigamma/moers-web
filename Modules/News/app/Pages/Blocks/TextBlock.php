@@ -16,8 +16,8 @@ final readonly class TextBlock implements PageBlock
         public array $text,
     ) {}
 
-    public function type(): string
+    public function type(): PageBlockType
     {
-        return 'text';
+        return PageBlockType::Text;
     }
 }
