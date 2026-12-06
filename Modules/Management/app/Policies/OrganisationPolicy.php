@@ -80,6 +80,14 @@ class OrganisationPolicy
         return $user->hasAbilityIn($organisation, OrganisationAbility::CreateContent);
     }
 
+    /**
+     * Deleting the organisation's content, such as the images of its pages.
+     */
+    public function deleteContent(User $user, Organisation $organisation): bool
+    {
+        return $user->hasAbilityIn($organisation, OrganisationAbility::DeleteContent);
+    }
+
     public function createEvents(User $user, Organisation $organisation): bool
     {
         return $user->hasAbilityIn($organisation, OrganisationAbility::CreateContent);
