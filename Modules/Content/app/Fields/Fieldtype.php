@@ -1,0 +1,153 @@
+<?php
+
+namespace Modules\Content\Fields;
+
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * One kind of field. Every value passes through the same steps, whichever way it travels:
+ *
+ * - `default`: the value of a new field;
+ * - `prepare`: stored value → editor value;
+ * - `metadata`: what the editor needs besides the value (labels of picked items, sets, …);
+ * - `process`: editor value → stored value, refusing anything malformed;
+ * - `validate`: the blueprint's `validate` rules on the processed value;
+ * - `deliver`: stored value → value handed to delivery (API, website);
+ * - `references`: the `type::id` references the value holds, to refuse deleting what is in use.
+ *
+ * The compiled field (`$field`) has `handle`, `type`, `display`, `localizable`, `required`,
+ * `validate` and the type's own keys under `config`.
+ */
+abstract class Fieldtype
+{
+    /**
+     * The configuration keys this type accepts in a blueprint, besides the common ones.
+     *
+     * @return list<string>
+     */
+    public function configKeys(): array
+    {
+        return [];
+    }
+
+    /**
+     * Checks and normalises the type's own configuration keys.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    public function compileConfig(array $config, string $context): array
+    {
+        return $config;
+    }
+
+    /**
+     * Whether a `default` from a blueprint is a valid value of this type.
+     *
+     * @param  array<string, mixed>  $field
+     */
+    public function acceptsDefault(mixed $value, array $field): bool
+    {
+        return false;
+    }
+
+    /**
+     * The validation rules every value of this type passes, before the blueprint's own.
+     *
+     * @return list<string>
+     */
+    protected function baseRules(): array
+    {
+        return [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     */
+    public function default(array $field): mixed
+    {
+        return $field['default'] ?? null;
+    }
+
+    public function isEmpty(mixed $value): bool
+    {
+        return $value === null || $value === '' || $value === [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     */
+    public function prepare(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
+    {
+        return $value;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @return array<string, mixed>
+     */
+    public function metadata(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array
+    {
+        return [];
+    }
+
+    /**
+     * Turns a non-empty editor value into the stored value.
+     *
+     * @param  array<string, mixed>  $field
+     *
+     * @throws ValidationException when the value is malformed
+     */
+    abstract public function process(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed;
+
+    /**
+     * Applies the blueprint's `validate` rules to a processed, non-empty value.
+     *
+     * @param  array<string, mixed>  $field
+     *
+     * @throws ValidationException
+     */
+    public function validate(mixed $value, array $field, FieldContext $context): void
+    {
+        $rules = array_values(array_filter($field['validate'], fn (string $rule): bool => $rule !== 'url'));
+
+        if (in_array('url', $field['validate'], true) && ! SafeUrl::check($value)) {
+            $this->invalid($context, 'Use an absolute http(s), mailto: or tel: URL.');
+        }
+
+        $rules = [...$this->baseRules(), ...$rules];
+
+        if ($rules === []) {
+            return;
+        }
+
+        $validator = Validator::make(['value' => $value], ['value' => $rules], [], ['value' => $field['display']]);
+
+        if ($validator->fails()) {
+            throw ValidationException::withMessages([$context->path => $validator->errors()->get('value')]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     */
+    public function deliver(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
+    {
+        return $value;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @return list<string>
+     */
+    public function references(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array
+    {
+        return [];
+    }
+
+    protected function invalid(FieldContext $context, string $message): never
+    {
+        throw ValidationException::withMessages([$context->path => [$message]]);
+    }
+}

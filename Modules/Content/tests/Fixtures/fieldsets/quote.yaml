@@ -1,0 +1,11 @@
+title: Quote
+fields:
+  -
+    handle: text
+    field:
+      type: textarea
+      required: true
+  -
+    handle: author
+    field:
+      type: text

@@ -1,0 +1,6 @@
+title: Pages
+sites:
+  - de
+  - en
+propagate: true
+revisions: true

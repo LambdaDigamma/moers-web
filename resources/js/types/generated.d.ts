@@ -28,6 +28,89 @@ declare namespace App.Data {
         preview_url: string | null;
     };
 }
+declare namespace Modules.Content.Data {
+    export type BlueprintData = {
+        handle: string;
+        title: string;
+        tabs: Array<Modules.Content.Data.TabData>;
+    };
+    export type EntryEditorData = {
+        id: string;
+        collection: string;
+        site: string;
+        sites: Array<Modules.Content.Data.EntrySiteData>;
+        originId: string | null;
+        values: Record<string, unknown>;
+        originValues: Record<string, unknown> | null;
+        overriddenFields: Array<string>;
+        version: number;
+        published: boolean;
+        hasWorkingCopy: boolean;
+        blueprint: Modules.Content.Data.BlueprintData;
+        meta: { [key: string]: Modules.Content.Data.FieldMetaData };
+    };
+    export type EntrySiteData = {
+        handle: string;
+        name: string;
+        lang: string;
+        entryId: string | null;
+        published: boolean;
+        isOrigin: boolean;
+    };
+    export type FieldData = {
+        handle: string;
+        type: string;
+        display: string;
+        instructions: string | null;
+        localizable: boolean;
+        required: boolean;
+        validate: Array<string>;
+        default: unknown;
+        width: number | null;
+        if: Record<string, string | number | boolean | null> | null;
+        ifAny: Record<string, string | number | boolean | null> | null;
+        unless: Record<string, string | number | boolean | null> | null;
+        unlessAny: Record<string, string | number | boolean | null> | null;
+        config: Record<string, unknown>;
+        groups: Array<Modules.Content.Data.SetGroupData> | null;
+        sets: Array<Modules.Content.Data.SetData> | null;
+    };
+    export type FieldMetaData = {
+        path: string;
+        type: string;
+        visible: boolean;
+        required: boolean;
+        inherited: boolean;
+        readOnly: boolean;
+        meta: Record<string, unknown>;
+    };
+    export type SectionData = {
+        display: string | null;
+        instructions: string | null;
+        fields: Array<Modules.Content.Data.FieldData>;
+    };
+    export type SetData = {
+        handle: string;
+        display: string;
+        group: string;
+        icon: string | null;
+        instructions: string | null;
+        fields: Array<Modules.Content.Data.FieldData>;
+        defaults: Record<string, unknown>;
+    };
+    export type SetGroupData = {
+        handle: string;
+        display: string;
+        instructions: string | null;
+        icon: string | null;
+    };
+    export type TabData = {
+        handle: string;
+        display: string;
+        instructions: string | null;
+        sections: Array<Modules.Content.Data.SectionData>;
+    };
+}
 declare namespace Modules.Events.Data {
     export type Event = {
         id: number;

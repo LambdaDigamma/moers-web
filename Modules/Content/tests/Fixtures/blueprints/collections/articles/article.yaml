@@ -1,0 +1,61 @@
+title: Article
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: title
+            field:
+              type: text
+              localizable: true
+              required: true
+          -
+            handle: category
+            field:
+              type: select
+              options:
+                news: News
+                events: Events
+          -
+            handle: summary
+            field:
+              type: textarea
+              localizable: true
+          -
+            handle: link
+            field:
+              type: link
+              localizable: true
+          -
+            handle: blocks
+            field:
+              type: replicator
+              localizable: true
+              sets:
+                quote:
+                  display: Quote
+                  fields:
+                    -
+                      import: quote
+                note:
+                  display: Note
+                  fields:
+                    -
+                      handle: text
+                      field:
+                        type: text
+                        required: true
+          -
+            handle: facts
+            field:
+              type: replicator
+              sets:
+                quote:
+                  fields:
+                    -
+                      import: quote
+          -
+            handle: slug
+            field:
+              type: slug

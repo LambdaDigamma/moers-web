@@ -1,0 +1,14 @@
+title: Text
+fields:
+  -
+    handle: heading
+    field:
+      type: text
+      display: Heading
+      character_limit: 200
+  -
+    handle: body
+    field:
+      type: bard
+      display: Text
+      required: true
