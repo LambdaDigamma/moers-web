@@ -131,6 +131,8 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
     const pageId = entry.originId ?? entry.id;
     const isLocalization = entry.originId !== null;
     const originSite = entry.sites.find((site) => site.isOrigin);
+    const originOffline = isLocalization && !originSite?.published;
+    const publishedLocalizations = isLocalization ? [] : entry.sites.filter((site) => !site.isOrigin && site.published);
     const [values, setValues] = useState<Record<string, unknown>>(entry.values);
     const [overridden, setOverridden] = useState<string[]>(entry.overriddenFields);
     const [processing, setProcessing] = useState(false);
@@ -286,7 +288,7 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                                 </AlertDialogContent>
                             </AlertDialog>
                         )}
-                        {entry.published && abilities.publish && (
+                        {entry.published && abilities.publish && publishedLocalizations.length === 0 && (
                             <Button
                                 variant="outline"
                                 disabled={processing}
@@ -294,6 +296,36 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                             >
                                 Zurückziehen
                             </Button>
+                        )}
+                        {entry.published && abilities.publish && publishedLocalizations.length > 0 && (
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        disabled={processing}
+                                    >
+                                        Zurückziehen
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Seite in allen Sprachen zurückziehen?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            Die Seite verschwindet aus den Apps, auch in {publishedLocalizations.map((site) => site.name).join(', ')}.
+                                            Jede Sprache musst du danach einzeln wieder veröffentlichen.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel type="button">Abbrechen</AlertDialogCancel>
+                                        <AlertDialogAction
+                                            type="button"
+                                            onClick={() => action('unpublish')}
+                                        >
+                                            Zurückziehen
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
                         )}
                         <Button
                             variant="outline"
@@ -304,7 +336,7 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                             Speichern
                         </Button>
                         <Button
-                            disabled={!abilities.publish || processing}
+                            disabled={!abilities.publish || originOffline || processing}
                             onClick={() => setDialog('publish')}
                         >
                             <Send className="size-4" />
@@ -333,6 +365,11 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                 </div>
                 {entry.published && abilities.publish && entry.hasWorkingCopy && (
                     <p className="text-muted-foreground text-sm">Gespeicherte Änderungen erscheinen in den Apps erst nach dem Veröffentlichen.</p>
+                )}
+                {originOffline && abilities.publish && (
+                    <p className="text-muted-foreground text-sm">
+                        Veröffentliche zuerst die Seite in {originSite?.name ?? 'Deutsch'}. Solange sie offline ist, ist es diese Sprache auch.
+                    </p>
                 )}
                 {isLocalization && (
                     <p className="text-muted-foreground text-sm">
