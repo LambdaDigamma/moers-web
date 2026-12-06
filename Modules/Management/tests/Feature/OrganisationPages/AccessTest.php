@@ -126,6 +126,26 @@ it('leads old CMS links to the organisation pages', function (string $old, strin
     'members' => ['/cms/moers-kultur/members', '/organisations/moers-kultur/members'],
 ]);
 
+it('keeps the query string when leading old CMS links on', function () {
+    get('/cms/moers-kultur/posts?page=2')->assertRedirect('/organisations/moers-kultur/posts?page=2');
+});
+
+it('treats a member without a verified email like a guest on the public tabs', function () {
+    $unverified = User::factory()->unverified()->create();
+    $organisation = Organisation::factory()->withMember($unverified, OrganisationRole::Owner)->create();
+    $city = Organisation::city();
+    $city->users()->attach($unverified, ['role' => OrganisationRole::Owner->value]);
+
+    actingAs($unverified);
+
+    get(route('organisations.show', $organisation))
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('organisationAccess.role', null)
+            ->where('organisationAccess.abilities', []));
+    get(route('organisations.show', $city))->assertNotFound();
+});
+
 it('leads old invitation links to the invitation', function () {
     $token = Str::random(64);
 

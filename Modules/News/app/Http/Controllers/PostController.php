@@ -10,13 +10,17 @@ use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 
 /**
- * The public news pages: published posts only. A viewer who may edit a post gets a link to it
- * in its organisation's posts tab (OrganisationPostController), and may open its draft here.
+ * The public news pages: published posts only. A viewer with a verified email who may edit a
+ * post gets a link to it in its organisation's posts tab (OrganisationPostController), and may
+ * open its draft here.
  */
 class PostController extends Controller
 {
     public function index(Request $request): Response
     {
+        $viewer = $this->verifiedViewer($request);
+        $viewer?->load('memberships');
+
         $posts = Post::query()
             ->with(['feeds', 'media', 'organisation'])
             ->orderByDesc('published_at')
@@ -29,7 +33,7 @@ class PostController extends Controller
                 'external_href' => $post->external_href,
                 'source_name' => $post->feeds->map(fn (Feed $feed) => $feed->name)->filter()->first(),
                 'header_image_url' => $post->getFirstMediaUrl(Post::HEADER_COLLECTION) ?: null,
-                'edit_url' => $this->editUrl($post, $request->user()),
+                'edit_url' => $this->editUrl($post, $viewer),
             ])
             ->withQueryString();
 
@@ -40,7 +44,7 @@ class PostController extends Controller
 
     public function show(Request $request, Post $anypost): Response
     {
-        $editUrl = $this->editUrl($anypost, $request->user());
+        $editUrl = $this->editUrl($anypost, $this->verifiedViewer($request));
 
         if ($editUrl === null && (! $anypost->isPublished() || $anypost->archived_at !== null)) {
             abort(404);
@@ -56,6 +60,11 @@ class PostController extends Controller
                 'edit_url' => $editUrl,
             ],
         ]);
+    }
+
+    private function verifiedViewer(Request $request): ?User
+    {
+        return $request->user()?->hasVerifiedEmail() ? $request->user() : null;
     }
 
     private function editUrl(Post $post, ?User $user): ?string

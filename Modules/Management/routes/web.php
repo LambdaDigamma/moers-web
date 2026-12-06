@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Modules\Events\Http\Controllers\OrganisationEventsController;
 use Modules\Management\Http\Controllers\InvitationAcceptanceController;
@@ -97,9 +99,8 @@ Route::post('invitations/{token}', [InvitationAcceptanceController::class, 'acce
 |
 */
 
-Route::get('cms/invitations/{token}', fn (string $token) => redirect()->route('invitations.show', $token))
+Route::get('cms/invitations/{token}', fn (string $token): RedirectResponse => redirect()->route('invitations.show', $token))
     ->where('token', '[A-Za-z0-9]{64}');
-Route::redirect('cms', '/organisations');
-Route::get('cms/{organisation}/{path?}', fn (string $organisation, ?string $path = null) => redirect(
-    '/organisations/'.$organisation.($path === null ? '' : '/'.$path),
+Route::get('cms/{path?}', fn (Request $request, ?string $path = null): RedirectResponse => redirect(
+    '/organisations'.($path === null ? '' : '/'.$path).($request->getQueryString() === null ? '' : '?'.$request->getQueryString()),
 ))->where('path', '.*');

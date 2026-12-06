@@ -25,7 +25,7 @@ class OrganisationController extends Controller
      * The directory of listed organisations, with the viewer's own organisations first. Platform
      * admins also find unlisted ones here.
      */
-    public function index(Request $request, ListMemberOrganisations $listMemberOrganisations)
+    public function index(Request $request, ListMemberOrganisations $listMemberOrganisations): Response
     {
         $filters = [
             'search' => trim($request->string('search')->toString()),
@@ -77,7 +77,7 @@ class OrganisationController extends Controller
         return redirect()->route('organisations.members.index', $organisation);
     }
 
-    public function show(Organisation $organisation)
+    public function show(Organisation $organisation): Response
     {
         $props = new ShowOrganisationProps(
             organisation: \Modules\Management\Data\Organisation::from($organisation),

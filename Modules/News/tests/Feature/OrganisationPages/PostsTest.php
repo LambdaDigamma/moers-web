@@ -641,3 +641,20 @@ test('the posts tab shows members the drafts and archived posts too', function (
     get(route('organisations.posts.index', $this->organisation))
         ->assertInertia(fn (Assert $page) => $page->has('posts.data', 3)->where('canCreate', true)->where('posts.data.0.can_edit', true));
 });
+
+test('the posts tab shows a member without a verified email only the published posts', function () {
+    $published = Post::factory()->for($this->organisation)->published()->create();
+    Post::factory()->for($this->organisation)->notPublished()->create();
+    $unverified = User::factory()->unverified()->create();
+    $this->organisation->users()->attach($unverified, ['role' => OrganisationRole::Editor->value]);
+
+    actingAs($unverified);
+
+    get(route('organisations.posts.index', $this->organisation))
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('posts.data', 1)
+            ->where('posts.data.0.id', $published->id)
+            ->where('posts.data.0.can_edit', false)
+            ->where('canCreate', false));
+});

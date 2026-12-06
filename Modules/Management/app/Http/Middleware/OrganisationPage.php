@@ -14,6 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Every /organisations/{organisation} page: an unlisted organisation is only found by its
  * members, and the page gets the organisation with the viewer's role and abilities there, which
  * decide which tabs and actions are shown. That is for the UI only; policies decide.
+ *
+ * Membership counts only with a verified email, as on the members-only pages: until then a
+ * member sees the organisation like a guest.
  */
 class OrganisationPage
 {
@@ -25,9 +28,9 @@ class OrganisationPage
             return $next($request);
         }
 
-        $user = $request->user();
+        $user = $request->user()?->hasVerifiedEmail() ? $request->user() : null;
 
-        if (! $organisation->is_listed && ! $user?->can('view', $organisation)) {
+        if (! $organisation->is_listed && ! ($user?->can('view', $organisation) ?? false)) {
             abort(404);
         }
 

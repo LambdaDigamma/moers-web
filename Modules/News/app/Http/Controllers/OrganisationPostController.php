@@ -30,9 +30,13 @@ use Modules\News\PostVideo;
  */
 class OrganisationPostController extends Controller
 {
+    /**
+     * Drafts and actions need membership with a verified email, as the members-only pages do.
+     */
     public function index(Request $request, Organisation $organisation): Response
     {
-        $isMember = $request->user()?->can('view', $organisation) ?? false;
+        $viewer = $request->user()?->hasVerifiedEmail() ? $request->user() : null;
+        $isMember = $viewer?->can('view', $organisation) ?? false;
 
         $posts = Post::query()
             ->ownedBy($organisation)
@@ -40,12 +44,12 @@ class OrganisationPostController extends Controller
             ->when($isMember, fn ($query) => $query->withNotPublished()->withArchived())
             ->chronological()
             ->paginate(9)
-            ->through(fn (Post $post) => $this->postListItem($post->setRelation('organisation', $organisation), $request->user()))
+            ->through(fn (Post $post) => $this->postListItem($post->setRelation('organisation', $organisation), $viewer))
             ->withQueryString();
 
         return inertia('organisations/posts/index', [
             'posts' => $posts,
-            'canCreate' => $request->user()?->can('createContent', $organisation) ?? false,
+            'canCreate' => $viewer?->can('createContent', $organisation) ?? false,
         ]);
     }
 
