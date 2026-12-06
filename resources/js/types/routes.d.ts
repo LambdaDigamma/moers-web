@@ -1007,49 +1007,6 @@ declare module 'ziggy-js' {
             "name": "feed",
             "required": true
         }
-    ],
-    "organisations.news-tab.index": [
-        {
-            "name": "organisation",
-            "required": true,
-            "binding": "slug"
-        }
-    ],
-    "organisations.news-tab.store": [
-        {
-            "name": "organisation",
-            "required": true,
-            "binding": "slug"
-        }
-    ],
-    "organisations.news-tab.reorder": [
-        {
-            "name": "organisation",
-            "required": true,
-            "binding": "slug"
-        }
-    ],
-    "organisations.news-tab.update": [
-        {
-            "name": "organisation",
-            "required": true,
-            "binding": "slug"
-        },
-        {
-            "name": "section",
-            "required": true
-        }
-    ],
-    "organisations.news-tab.destroy": [
-        {
-            "name": "organisation",
-            "required": true,
-            "binding": "slug"
-        },
-        {
-            "name": "section",
-            "required": true
-        }
     ]
 }
 }

@@ -21,7 +21,7 @@ it('sends unverified members to the verification notice for every members-only p
     get(route('organisations.members.index', $organisation))->assertRedirect(route('verification.notice'));
     get(route('organisations.settings.edit', $organisation))->assertRedirect(route('verification.notice'));
     get(route('organisations.feeds.index', $organisation))->assertRedirect(route('verification.notice'));
-    get(route('organisations.news-tab.index', $organisation))->assertRedirect(route('verification.notice'));
+    get(route('organisations.pages.index', $organisation))->assertRedirect(route('verification.notice'));
     get(route('organisations.posts.create', $organisation))->assertRedirect(route('verification.notice'));
 });
 

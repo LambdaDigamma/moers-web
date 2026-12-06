@@ -3,7 +3,6 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Management\Http\Routing\OrganisationRoutes;
 use Modules\News\Http\Controllers\OrganisationFeedController;
-use Modules\News\Http\Controllers\OrganisationNewsTabController;
 use Modules\News\Http\Controllers\OrganisationPostController;
 use Modules\News\Http\Controllers\PostController;
 
@@ -51,13 +50,5 @@ OrganisationRoutes::forMembers(function () {
             Route::delete('{feed}', 'destroy')->whereNumber('feed')->name('destroy');
             Route::post('{feed}/restore', 'restore')->whereNumber('feed')->name('restore');
         });
-    });
-
-    Route::prefix('news-tab')->name('news-tab.')->controller(OrganisationNewsTabController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::post('/', 'store')->name('store');
-        Route::put('order', 'reorder')->name('reorder');
-        Route::put('{section}', 'update')->whereNumber('section')->name('update');
-        Route::delete('{section}', 'destroy')->whereNumber('section')->middleware('can:arrangeNews,organisation')->name('destroy');
     });
 });

@@ -14,7 +14,6 @@ Route::middleware('cache.headers:public;max_age=300;etag')->group(function (): v
     Route::get('events/{event}', [EventController::class, 'show'])->whereNumber('event')->name('events.show');
     Route::get('venues', [VenueController::class, 'index'])->name('venues.index');
     Route::get('venues/{venue}', [VenueController::class, 'show'])->whereNumber('venue')->name('venues.show');
-    Route::get('news/feed', [NewsController::class, 'feed'])->name('news.feed');
     Route::get('news/{post}', [NewsController::class, 'show'])->whereNumber('post')->name('news.show');
     Route::get('screens/news', [PageController::class, 'news'])->name('screens.news');
     Route::get('pages/{page}', [PageController::class, 'show'])->whereUuid('page')->name('pages.show');

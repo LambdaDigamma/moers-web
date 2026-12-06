@@ -1,11 +1,12 @@
 <?php
 
 use App\Api\Changes\DropPageBlocks;
+use Modules\Content\Screens\FixedScreens;
 use Modules\Events\Enums\ScheduleDisplay;
 use Modules\Festival\Content\ContentBlockType;
 use Modules\Festival\News\NewsItemKind;
 use Modules\Management\Models\Organisation;
-use Modules\News\Models\NewsSection;
+use Modules\News\Models\Feed;
 use Modules\News\NewsTab\NewsSectionLayout;
 use Modules\News\Pages\Blocks\PageBlockType;
 use Symfony\Component\Yaml\Yaml;
@@ -27,10 +28,6 @@ test('documented enums match the values the API can send', function (array $docu
     'schedule display' => fn () => [
         festivalDocument()['components']['schemas']['Event']['properties']['schedule_display']['enum'],
         array_column(ScheduleDisplay::cases(), 'value'),
-    ],
-    'section layout' => fn () => [
-        festivalDocument()['components']['schemas']['NewsSection']['properties']['layout']['enum'],
-        array_column(NewsSectionLayout::cases(), 'value'),
     ],
     'news item kind' => fn () => [
         festivalDocument()['components']['schemas']['NewsItem']['properties']['kind']['enum'],
@@ -97,15 +94,17 @@ test('older apps never receive a page block type or section layout they do not k
     }
 });
 
-test('the festival news sections use known layouts and feeds of the festival organisation', function () {
-    $sections = NewsSection::query()->ownedBy(Organisation::festival())->with('feeds')->get();
+test('the festival news page uses known layouts and feeds of the festival organisation', function () {
+    $rows = collect(app(FixedScreens::class)->page(Organisation::festival(), 'news', 'de')->data['blocks'])->where('type', 'feed_section');
 
-    expect($sections)->not->toBeEmpty();
+    expect($rows)->not->toBeEmpty();
 
-    foreach ($sections as $section) {
-        expect($section->layout)->toBeInstanceOf(NewsSectionLayout::class)
-            ->and($section->item_limit)->toBeGreaterThan(0)->toBeLessThanOrEqual(NewsSection::MAX_ITEMS)
-            ->and($section->feeds)->not->toBeEmpty()
-            ->and($section->feeds->pluck('organisation_id')->unique()->all())->toBe([Organisation::festival()->id]);
+    foreach ($rows as $row) {
+        $feeds = Feed::query()->whereKey($row['feeds'])->get();
+
+        expect(NewsSectionLayout::tryFrom($row['layout']))->not->toBeNull()
+            ->and($row['limit'])->toBeGreaterThan(0)
+            ->and($feeds)->toHaveCount(count($row['feeds']))
+            ->and($feeds->pluck('organisation_id')->unique()->all())->toBe([Organisation::festival()->id]);
     }
 });

@@ -202,51 +202,6 @@ paths:
         max_age: 300
         public: true
         etag: true
-  /v2/festival/news/feed:
-    get:
-      tags:
-        - News
-      summary: 'The news tab: sections of posts, in order.'
-      description: 'Only the sections of the news tab page. Use `GET /v2/festival/screens/news`, which serves all of its blocks.'
-      operationId: festival.v2.news.feed
-      parameters:
-        -
-          $ref: '#/components/parameters/MoersVersion'
-        -
-          $ref: '#/components/parameters/AcceptLanguage'
-        -
-          $ref: '#/components/parameters/IfNoneMatch'
-      responses:
-        200:
-          description: OK
-          headers:
-            Moers-Version:
-              $ref: '#/components/headers/MoersVersion'
-            Content-Language:
-              $ref: '#/components/headers/ContentLanguage'
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-            ETag:
-              $ref: '#/components/headers/ETag'
-          content:
-            application/json:
-              schema:
-                required:
-                  - data
-                properties:
-                  data:
-                    $ref: '#/components/schemas/NewsFeed'
-                type: object
-        304:
-          $ref: '#/components/responses/NotModified'
-        400:
-          $ref: '#/components/responses/UnknownVersion'
-      deprecated: true
-      security: []
-      x-moers-cache:
-        max_age: 300
-        public: true
-        etag: true
   '/v2/festival/news/{post}':
     get:
       tags:
@@ -843,17 +798,6 @@ components:
           items:
             $ref: '#/components/schemas/ContentBlock'
       type: object
-    NewsFeed:
-      description: 'The news tab: sections that have posts, in display order.'
-      required:
-        - sections
-      properties:
-        sections:
-          description: 'The sections that have posts, in display order.'
-          type: array
-          items:
-            $ref: '#/components/schemas/NewsSection'
-      type: object
     NewsItem:
       description: 'A post as the news tab shows it.'
       required:
@@ -891,47 +835,6 @@ components:
           description: 'Left out when the post has no video.'
         url:
           description: 'Where the post lives on the web: its own link, such as the Instagram post, or else its page on the Mein Moers website.'
-          type: string
-          format: uri
-      type: object
-    NewsSection:
-      description: 'A section of the news tab, drawn with its layout.'
-      required:
-        - id
-        - layout
-        - title
-        - items
-      properties:
-        id:
-          type: string
-          example: featured
-        layout:
-          type: string
-          enum:
-            - hero
-            - videos
-            - list
-            - grid
-        title:
-          type:
-            - string
-            - 'null'
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/NewsItem'
-        link:
-          $ref: '#/components/schemas/Link'
-          description: 'A link for the section header, e.g. the Instagram profile. Left out when there is none.'
-      type: object
-    Link:
-      required:
-        - title
-        - url
-      properties:
-        title:
-          type: string
-        url:
           type: string
           format: uri
       type: object
@@ -1046,6 +949,17 @@ components:
           format: uuid
         title:
           type: string
+      type: object
+    Link:
+      required:
+        - title
+        - url
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
       type: object
     Page:
       description: 'A screen of the app, built from blocks.'

@@ -50,7 +50,7 @@ test('a page block change applies to the pages and the screens only', function (
 
     expect($change->affectsRoute('festival.v2.pages.show'))->toBeTrue()
         ->and($change->affectsRoute('festival.v2.screens.news'))->toBeTrue()
-        ->and($change->affectsRoute('festival.v2.news.feed'))->toBeFalse();
+        ->and($change->affectsRoute('festival.v2.news.show'))->toBeFalse();
 });
 
 test('apps pinned to an older version do not receive the blocks a newer version added', function () {
