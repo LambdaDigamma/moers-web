@@ -14,13 +14,14 @@ use Modules\Management\Policies\Concerns\AuthorizesOrganisationContent;
  * | Ability            | Allows                                                            |
  * |--------------------|-------------------------------------------------------------------|
  * | `view-content`     | seeing the pages and their editor, read-only                      |
- * | `create-content`   | creating pages; saving, snapshotting and discarding own drafts    |
+ * | `create-content`   | creating pages; saving, snapshotting and discarding own pages     |
  * | `edit-all-content` | saving, snapshotting and discarding every page                    |
  * | `publish-content`  | publishing, unpublishing, restoring revisions, assigning screens  |
  * | `delete-content`   | deleting pages                                                    |
  *
- * An own draft is a page the user created that is published in no site. Platform admins may do
- * everything.
+ * An own page is one the user created. Saving a published page changes only its working copy,
+ * so an author's changes go live once someone who may publish publishes them. Platform admins
+ * may do everything.
  */
 class PagePolicy
 {
@@ -54,9 +55,7 @@ class PagePolicy
 
         return $origin !== null
             && $this->hasOrganisationAbility($user, $page, OrganisationAbility::CreateContent)
-            && $this->canEditContent($user, $origin)
-            && ! $origin->published
-            && ! $origin->localizations()->where('published', true)->exists();
+            && $this->canEditContent($user, $origin);
     }
 
     /**
