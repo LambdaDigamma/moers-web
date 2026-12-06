@@ -21,7 +21,9 @@ class NewsController extends Controller
         path: '/v2/festival/news/feed',
         operationId: 'festival.v2.news.feed',
         summary: 'The news tab: sections of posts, in order.',
+        description: 'Only the sections of the news tab page. Use `GET /v2/festival/screens/news`, which serves all of its blocks.',
         tags: ['News'],
+        deprecated: true,
         responses: [
             new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [
                 new OA\Property(property: 'data', ref: '#/components/schemas/NewsFeed'),

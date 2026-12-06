@@ -271,7 +271,8 @@ it('delivers no site of a page whose origin is offline', function () {
 
     expect($english->published)->toBeTrue()
         ->and($repository->forSite($origin->refresh(), 'en', publishedOnly: true))->toBeNull()
-        ->and($repository->forSite($origin, 'en')?->is($english))->toBeTrue();
+        ->and($repository->manyForSite($organisation, Collections::PAGES, [$origin->id], 'en', publishedOnly: true))->toBe([])
+        ->and($repository->manyForSite($organisation, Collections::PAGES, [$origin->id], 'en')[$origin->id]['entry']->is($english))->toBeTrue();
 });
 
 it('finds an origin only in its organisation and collection', function () {
@@ -285,7 +286,8 @@ it('finds an origin only in its organisation and collection', function () {
         ->and($repository->findOrigin($organisation, Collections::PAGES, $english->getKey()))->toBeNull()
         ->and($repository->findOrigin($organisation, 'posts', $origin->getKey()))->toBeNull()
         ->and($repository->findOrigin(Organisation::factory()->create(), Collections::PAGES, $origin->getKey()))->toBeNull()
-        ->and($repository->findOrigin($organisation, Collections::PAGES, 'not-a-uuid'))->toBeNull();
+        ->and($repository->findOrigin($organisation, Collections::PAGES, 'not-a-uuid'))->toBeNull()
+        ->and($repository->manyForSite($organisation, 'posts', [$origin->getKey()], 'de'))->toBe([]);
 });
 
 it('refuses to localize twice, into foreign sites or from a localization', function () {

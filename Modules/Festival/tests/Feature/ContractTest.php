@@ -1,11 +1,13 @@
 <?php
 
+use App\Api\Changes\DropPageBlocks;
 use Modules\Events\Enums\ScheduleDisplay;
 use Modules\Festival\Content\ContentBlockType;
 use Modules\Festival\News\NewsItemKind;
 use Modules\Management\Models\Organisation;
 use Modules\News\Models\NewsSection;
 use Modules\News\NewsTab\NewsSectionLayout;
+use Modules\News\Pages\Blocks\PageBlockType;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -34,6 +36,14 @@ test('documented enums match the values the API can send', function (array $docu
         festivalDocument()['components']['schemas']['NewsItem']['properties']['kind']['enum'],
         array_column(NewsItemKind::cases(), 'value'),
     ],
+    'page section layout' => fn () => [
+        festivalDocument()['components']['schemas']['PageSectionBlock']['properties']['layout']['enum'],
+        array_column(NewsSectionLayout::cases(), 'value'),
+    ],
+    'page block types' => fn () => [
+        array_keys(festivalDocument()['components']['schemas']['PageBlock']['discriminator']['mapping']),
+        array_column(PageBlockType::cases(), 'value'),
+    ],
     'content block types' => fn () => [
         array_keys(festivalDocument()['components']['schemas']['ContentBlock']['discriminator']['mapping']),
         array_column(ContentBlockType::cases(), 'value'),
@@ -53,6 +63,37 @@ test('every content block type names its own schema, whose type is that block ty
 
         expect($schema['properties']['type']['enum'])->toBe([$type])
             ->and($schemas['ContentBlock']['oneOf'])->toContain(['$ref' => $reference]);
+    }
+});
+
+test('every page block type names its own schema, whose type is that block type', function () {
+    $schemas = festivalDocument()['components']['schemas'];
+
+    foreach ($schemas['PageBlock']['discriminator']['mapping'] as $type => $reference) {
+        $schema = $schemas[basename($reference)];
+
+        expect($schema['properties']['type']['enum'])->toBe([$type])
+            ->and($schema['required'])->toContain('type', 'id')
+            ->and($schemas['PageBlock']['oneOf'])->toContain(['$ref' => $reference]);
+    }
+});
+
+test('older apps never receive a page block type or section layout they do not know', function () {
+    $changes = collect(config('api.versions'))
+        ->flatten()
+        ->filter(fn (string $change): bool => is_subclass_of($change, DropPageBlocks::class))
+        ->map(fn (string $change): DropPageBlocks => app($change));
+    $claimedTypes = $changes->flatMap(fn (DropPageBlocks $change): array => $change->types())->map(fn (PageBlockType $type): string => $type->value);
+    $claimedLayouts = $changes->flatMap(fn (DropPageBlocks $change): array => $change->layouts())->map(fn (NewsSectionLayout $layout): string => $layout->value);
+
+    foreach (PageBlockType::cases() as $type) {
+        expect(in_array($type->value, DropPageBlocks::BASE_TYPES, true) || $claimedTypes->contains($type->value))
+            ->toBeTrue("The page block type [{$type->value}] needs a DropPageBlocks change in config/api.php.");
+    }
+
+    foreach (NewsSectionLayout::cases() as $layout) {
+        expect(in_array($layout->value, DropPageBlocks::BASE_LAYOUTS, true) || $claimedLayouts->contains($layout->value))
+            ->toBeTrue("The section layout [{$layout->value}] needs a DropPageBlocks change in config/api.php.");
     }
 });
 

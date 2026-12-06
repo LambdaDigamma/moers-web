@@ -194,6 +194,43 @@ final readonly class EntryRepository
         return $origin;
     }
 
+    /**
+     * The organisation's origin entries in the collection with the ids, each in the site as
+     * forSite() finds it, in two queries. Ids without such an entry are left out.
+     *
+     * @param  list<string>  $ids
+     * @return array<string, array{origin: Entry, entry: Entry}> by origin id
+     */
+    public function manyForSite(Organisation $organisation, string $collection, array $ids, string $site, bool $publishedOnly = false): array
+    {
+        $ids = array_values(array_unique(array_filter($ids, fn (string $id): bool => Str::isUuid($id))));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $origins = Entry::query()->ownedBy($organisation)->where('collection', $collection)->whereKey($ids)->whereNull('origin_id')->get();
+        $localizations = Entry::query()
+            ->whereIn('origin_id', $origins->modelKeys())
+            ->where('site', $site)
+            ->get()
+            ->keyBy('origin_id');
+        $found = [];
+
+        foreach ($origins as $origin) {
+            if ($publishedOnly && ! $origin->published) {
+                continue;
+            }
+
+            $localization = $site === $origin->site ? $origin : $localizations->get($origin->getKey());
+
+            $entry = $localization !== null && (! $publishedOnly || $localization->published) ? $localization : $origin;
+            $found[$origin->getKey()] = ['origin' => $origin, 'entry' => $entry];
+        }
+
+        return $found;
+    }
+
     public function localization(Entry $origin, string $site): ?Entry
     {
         return Entry::query()->where('origin_id', $origin->getKey())->where('site', $site)->first();

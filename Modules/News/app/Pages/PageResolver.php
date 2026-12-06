@@ -51,13 +51,14 @@ final readonly class PageResolver
         $organisation = $page->organisation;
         $rows = $this->rows($page);
         $picked = $this->posts($organisation, array_values(array_unique(array_merge([], ...array_map($this->pickedIds(...), $rows)))));
+        $linkedPages = $this->linkedPages($page, $rows);
         $blocks = [];
 
         foreach ($rows as $index => $row) {
             $blocks[$index] = match ($row['type']) {
                 'posts' => $this->pickedPosts($row, $picked),
                 'text' => $this->text($row),
-                'banner' => $this->banner($row, $page, $picked),
+                'banner' => $this->banner($row, $picked, $linkedPages),
                 default => null,
             };
         }
@@ -269,8 +270,9 @@ final readonly class PageResolver
     /**
      * @param  array<string, mixed>  $row
      * @param  Collection<int, Post>  $picked
+     * @param  array<string, array{id: string, title: string}>  $linkedPages
      */
-    private function banner(array $row, Entry $page, Collection $picked): ?BannerBlock
+    private function banner(array $row, Collection $picked, array $linkedPages): ?BannerBlock
     {
         $image = $row['image'] ?? null;
         $title = $this->string($row['title'] ?? null);
@@ -288,7 +290,7 @@ final readonly class PageResolver
         if ($postId !== null) {
             $post = $picked->get($postId);
         } elseif ($link !== null && preg_match(self::ENTRY_LINK, $link, $matches) === 1) {
-            $linkedPage = $this->linkedPage($page, $matches[1]);
+            $linkedPage = $linkedPages[$matches[1]] ?? null;
         } elseif ($link !== null) {
             $url = $link;
         }
@@ -305,20 +307,29 @@ final readonly class PageResolver
     }
 
     /**
-     * The linked page in the site of the page that links to it, if it is published.
+     * The pages that banners link to, in the site of the page that links to them, if they are
+     * published there.
      *
-     * @return array{id: string, title: string}|null
+     * @param  list<array<string, mixed>>  $rows
+     * @return array<string, array{id: string, title: string}> by page id
      */
-    private function linkedPage(Entry $page, string $id): ?array
+    private function linkedPages(Entry $page, array $rows): array
     {
-        $origin = $this->entries->findOrigin($page->organisation, Collections::PAGES, $id);
-        $linked = $origin === null ? null : $this->entries->forSite($origin, $page->site, publishedOnly: true);
+        $ids = [];
 
-        if ($linked === null) {
-            return null;
+        foreach ($rows as $row) {
+            if ($row['type'] === 'banner' && is_string($row['link'] ?? null) && preg_match(self::ENTRY_LINK, $row['link'], $matches) === 1) {
+                $ids[] = $matches[1];
+            }
         }
 
-        return ['id' => $origin->getKey(), 'title' => (string) ($this->entries->values($linked)['title'] ?? $origin->slug ?? $id)];
+        return array_map(
+            fn (array $found): array => [
+                'id' => $found['origin']->getKey(),
+                'title' => (string) ($found['entry']->data['title'] ?? $found['origin']->data['title'] ?? $found['origin']->slug ?? $found['origin']->getKey()),
+            ],
+            $this->entries->manyForSite($page->organisation, Collections::PAGES, $ids, $page->site, publishedOnly: true),
+        );
     }
 
     /**

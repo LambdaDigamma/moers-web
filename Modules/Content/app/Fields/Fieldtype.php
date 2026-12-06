@@ -173,6 +173,27 @@ abstract class Fieldtype
     }
 
     /**
+     * What delivering the value will look up, as `type::id`, found without a query. Before a
+     * delivery the pipeline gathers them for all values and hands them to preload().
+     *
+     * @param  CompiledField  $field
+     * @return list<string>
+     */
+    public function lookups(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array
+    {
+        return [];
+    }
+
+    /**
+     * Loads, before a delivery, what the values will look up (the lookups of all values of the
+     * pass), so that delivering each value needs no query of its own. The loaded things go to
+     * the pass's state.
+     *
+     * @param  list<string>  $lookups
+     */
+    public function preload(array $lookups, FieldContext $context): void {}
+
+    /**
      * @param  CompiledField  $field
      * @return list<string>
      */

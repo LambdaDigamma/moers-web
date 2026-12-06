@@ -9,6 +9,7 @@ use Modules\Content\Exceptions\InvalidContentDefinition;
 use Modules\Content\Fields\FieldContext;
 use Modules\Content\Fields\FieldPipeline;
 use Modules\Content\Fields\Fieldtype;
+use Modules\Content\Models\Asset;
 use Modules\Content\Support\YamlFile;
 
 /**
@@ -98,13 +99,36 @@ class AssetsFieldtype extends Fieldtype
     public function deliver(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): mixed
     {
         $paths = array_values(array_filter($this->paths($value), 'is_string'));
-        $found = $this->assets()->findMany($context->organisation, $field['config']['container'], $paths);
+        $found = $this->found($context, $field['config']['container'], $paths);
         $delivered = array_values(array_map(
             fn (string $path): array => $this->assets()->delivery($found[$path]),
             array_filter($paths, fn (string $path): bool => isset($found[$path])),
         ));
 
         return ($field['config']['max_files'] ?? null) === 1 ? ($delivered[0] ?? null) : $delivered;
+    }
+
+    public function lookups(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array
+    {
+        return $this->references($value, $field, $context, $pipeline);
+    }
+
+    public function preload(array $lookups, FieldContext $context): void
+    {
+        $containers = app(AssetContainers::class);
+        $paths = [];
+
+        foreach ($lookups as $lookup) {
+            [$container, $path] = array_pad(explode('::', $lookup, 2), 2, null);
+
+            if ($path !== null && $containers->exists($container)) {
+                $paths[$container][] = $path;
+            }
+        }
+
+        foreach ($paths as $container => $containerPaths) {
+            $this->found($context, $container, $containerPaths);
+        }
     }
 
     public function references(mixed $value, array $field, FieldContext $context, FieldPipeline $pipeline): array
@@ -125,6 +149,30 @@ class AssetsFieldtype extends Fieldtype
             is_array($value) => $value,
             default => [$value],
         };
+    }
+
+    /**
+     * The assets at the paths, looked up once per pass.
+     *
+     * @param  list<string>  $paths
+     * @return array<string, Asset>
+     */
+    private function found(FieldContext $context, string $container, array $paths): array
+    {
+        $known = $context->state->assets[$container] ?? [];
+        $missing = array_values(array_diff($paths, array_keys($known)));
+
+        if ($missing !== []) {
+            $loaded = $this->assets()->findMany($context->organisation, $container, $missing);
+
+            foreach ($missing as $path) {
+                $known[$path] = $loaded[$path] ?? null;
+            }
+
+            $context->state->assets[$container] = $known;
+        }
+
+        return array_filter(array_intersect_key($known, array_flip($paths)));
     }
 
     private function assets(): AssetRepository
