@@ -1,6 +1,7 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
 import createServer from '@inertiajs/react/server';
+import { ModalRoot } from '@inertiaui/modal-react';
 import ReactDOMServer from 'react-dom/server';
 import { route, type RouteName } from 'ziggy-js';
 import { formatPageTitle } from './lib/seo';
@@ -46,7 +47,9 @@ createServer((page) =>
 
             return (
                 <TooltipProvider delayDuration={0}>
-                    <App {...props} />
+                    <ModalRoot>
+                        <App {...props} />
+                    </ModalRoot>
                 </TooltipProvider>
             );
         },

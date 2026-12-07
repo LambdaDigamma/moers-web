@@ -1,5 +1,6 @@
 import * as React from "react"
 import * as PopoverPrimitive from "@radix-ui/react-popover"
+import { useModal } from "@inertiaui/modal-react"
 
 import { cn } from "@/lib/utils"
 
@@ -21,8 +22,10 @@ function PopoverContent({
   sideOffset = 4,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+  const modal = useModal()
+
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal container={modal?.portalContainer}>
       <PopoverPrimitive.Content
         data-slot="popover-content"
         align={align}

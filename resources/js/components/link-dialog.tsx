@@ -1,11 +1,11 @@
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { type FormEvent, useEffect, useState } from 'react';
+import { Modal, ModalDescription, ModalFooter, ModalHeader, type ModalRef, ModalTitle, visitModal } from '@inertiaui/modal-react';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 
 /** A link as a text mark keeps it: where it goes, and whether it opens a new window. */
 export interface TextLink {
@@ -78,10 +78,28 @@ export function LinkDialog({
     onApply: (link: TextLink) => void;
     onRemove: () => void;
 }) {
+    const modalName = `link-dialog-${useId()}`;
+    const modalRef = useRef<ModalRef>(null);
+    const wasOpen = useRef(false);
+    const afterClose = useRef<(() => void) | null>(null);
     const [kind, setKind] = useState<Kind>('url');
     const [text, setText] = useState('');
     const [newWindow, setNewWindow] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (open === wasOpen.current) {
+            return;
+        }
+
+        wasOpen.current = open;
+
+        if (open) {
+            void visitModal(`#${modalName}`);
+        } else {
+            void modalRef.current?.close();
+        }
+    }, [open, modalName]);
 
     useEffect(() => {
         if (open) {
@@ -104,98 +122,104 @@ export function LinkDialog({
             return;
         }
 
-        onApply({ href: address.href, target: kind === 'url' && newWindow ? '_blank' : null });
+        // Tiptap can focus its saved selection once the native dialog no longer makes the editor inert.
+        afterClose.current = () => onApply({ href: address.href, target: kind === 'url' && newWindow ? '_blank' : null });
         onOpenChange(false);
     };
 
     return (
-        <Dialog
-            open={open}
-            onOpenChange={onOpenChange}
+        <Modal
+            ref={modalRef}
+            name={modalName}
+            maxWidth="md"
+            onClose={() => onOpenChange(false)}
+            onAfterLeave={() => {
+                const callback = afterClose.current;
+                afterClose.current = null;
+                callback?.();
+            }}
         >
-            <DialogContent className="sm:max-w-md">
-                <form
-                    onSubmit={apply}
-                    noValidate
-                    className="grid gap-4"
+            <form
+                onSubmit={apply}
+                noValidate
+                className="grid gap-4"
+            >
+                <ModalHeader>
+                    <ModalTitle>{current ? 'Link bearbeiten' : 'Link setzen'}</ModalTitle>
+                    <ModalDescription>Wohin der markierte Text führt.</ModalDescription>
+                </ModalHeader>
+                <Tabs
+                    value={kind}
+                    onValueChange={(next) => {
+                        setKind(next as Kind);
+                        setError(null);
+                    }}
                 >
-                    <DialogHeader>
-                        <DialogTitle>{current ? 'Link bearbeiten' : 'Link setzen'}</DialogTitle>
-                        <DialogDescription>Wohin der markierte Text führt.</DialogDescription>
-                    </DialogHeader>
-                    <Tabs
-                        value={kind}
-                        onValueChange={(next) => {
-                            setKind(next as Kind);
+                    <TabsList className="w-full">
+                        {(Object.keys(kinds) as Kind[]).map((key) => (
+                            <TabsTrigger
+                                key={key}
+                                value={key}
+                            >
+                                {kinds[key].label}
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+                </Tabs>
+                <div className="grid gap-2">
+                    <Label htmlFor="link-dialog-address">{kinds[kind].input}</Label>
+                    <Input
+                        id="link-dialog-address"
+                        type={kinds[kind].type}
+                        inputMode={kind === 'phone' ? 'tel' : undefined}
+                        value={text}
+                        onChange={(event) => {
+                            setText(event.target.value);
                             setError(null);
                         }}
-                    >
-                        <TabsList className="w-full">
-                            {(Object.keys(kinds) as Kind[]).map((key) => (
-                                <TabsTrigger
-                                    key={key}
-                                    value={key}
-                                >
-                                    {kinds[key].label}
-                                </TabsTrigger>
-                            ))}
-                        </TabsList>
-                    </Tabs>
-                    <div className="grid gap-2">
-                        <Label htmlFor="link-dialog-address">{kinds[kind].input}</Label>
-                        <Input
-                            id="link-dialog-address"
-                            type={kinds[kind].type}
-                            inputMode={kind === 'phone' ? 'tel' : undefined}
-                            value={text}
-                            onChange={(event) => {
-                                setText(event.target.value);
-                                setError(null);
-                            }}
-                            placeholder={kinds[kind].placeholder}
-                            aria-invalid={error !== null}
-                            autoFocus
+                        placeholder={kinds[kind].placeholder}
+                        aria-invalid={error !== null}
+                        autoFocus
+                    />
+                    <InputError message={error ?? undefined} />
+                </div>
+                {kind === 'url' && (
+                    <label className="flex items-center gap-2 text-sm">
+                        <Switch
+                            checked={newWindow}
+                            onCheckedChange={setNewWindow}
                         />
-                        <InputError message={error ?? undefined} />
-                    </div>
-                    {kind === 'url' && (
-                        <label className="flex items-center gap-2 text-sm">
-                            <Switch
-                                checked={newWindow}
-                                onCheckedChange={setNewWindow}
-                            />
-                            In neuem Fenster öffnen
-                        </label>
+                        In neuem Fenster öffnen
+                    </label>
+                )}
+                <ModalFooter className="gap-2 sm:justify-between">
+                    {current ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => {
+                                afterClose.current = onRemove;
+                                onOpenChange(false);
+                            }}
+                        >
+                            Entfernen
+                        </Button>
+                    ) : (
+                        <span />
                     )}
-                    <DialogFooter className="gap-2 sm:justify-between">
-                        {current ? (
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                className="text-destructive hover:text-destructive"
-                                onClick={() => {
-                                    onRemove();
-                                    onOpenChange(false);
-                                }}
-                            >
-                                Entfernen
-                            </Button>
-                        ) : (
-                            <span />
-                        )}
-                        <span className="flex gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => onOpenChange(false)}
-                            >
-                                Abbrechen
-                            </Button>
-                            <Button type="submit">Übernehmen</Button>
-                        </span>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+                    <span className="flex gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => onOpenChange(false)}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button type="submit">Übernehmen</Button>
+                    </span>
+                </ModalFooter>
+            </form>
+        </Modal>
     );
 }

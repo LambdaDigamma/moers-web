@@ -1,10 +1,11 @@
 @import 'tailwindcss';
+@import '@inertiaui/modal-react/theme.css';
+@import '@inertiaui/modal-react/shadcn.css';
 
 @plugin 'tailwindcss-animate';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../node_modules/@inertiaui/modal-react/src/**/*.{js,jsx}';
 
 @custom-variant dark (&:is(.dark *));
 

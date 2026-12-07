@@ -3,11 +3,11 @@ import { contentRequest, useContentEditor } from '@/components/content/editor-co
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { Modal, ModalDescription, ModalFooter, ModalHeader, type ModalRef, ModalTitle, visitModal } from '@inertiaui/modal-react';
 import { Check, CircleAlert, LayoutGrid, List, LoaderCircle, Search, Upload, X } from 'lucide-react';
-import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react';
 
 type AssetData = Modules.Content.Data.AssetData;
 type View = 'grid' | 'list';
@@ -161,22 +161,43 @@ export function AssetBrowser({
     max: number;
     onPick: (assets: AssetData[]) => void;
 }) {
+    const modalName = `asset-browser-${useId()}`;
+    const modalRef = useRef<ModalRef>(null);
+    const wasOpen = useRef(false);
+
+    useEffect(() => {
+        if (open === wasOpen.current) {
+            return;
+        }
+
+        wasOpen.current = open;
+
+        if (open) {
+            void visitModal(`#${modalName}`);
+        } else {
+            void modalRef.current?.close();
+        }
+    }, [open, modalName]);
+
     return (
-        <Sheet
-            open={open}
-            onOpenChange={onOpenChange}
+        <Modal
+            ref={modalRef}
+            name={modalName}
+            slideover
+            maxWidth="3xl"
+            fullscreenBelow="sm"
+            partClasses={{ panel: 'h-full min-h-0 gap-0 p-0', body: 'm-0 flex min-h-0 flex-1 flex-col overflow-hidden p-0' }}
+            onClose={() => onOpenChange(false)}
         >
-            <SheetContent className="w-full gap-0 sm:max-w-3xl">
-                {open && (
-                    <BrowserBody
-                        container={container}
-                        max={max}
-                        onCancel={() => onOpenChange(false)}
-                        onPick={onPick}
-                    />
-                )}
-            </SheetContent>
-        </Sheet>
+            {open && (
+                <BrowserBody
+                    container={container}
+                    max={max}
+                    onCancel={() => onOpenChange(false)}
+                    onPick={onPick}
+                />
+            )}
+        </Modal>
     );
 }
 
@@ -226,9 +247,9 @@ function BrowserBody({
             className="relative flex h-full min-h-0 flex-col"
             {...drop.props}
         >
-            <SheetHeader className="border-b">
-                <SheetTitle>Bild wählen</SheetTitle>
-                <SheetDescription>Die Bilder dieser Organisation. Zum Hochladen Dateien hierher ziehen.</SheetDescription>
+            <ModalHeader className="border-b p-4">
+                <ModalTitle>Bild wählen</ModalTitle>
+                <ModalDescription>Die Bilder dieser Organisation. Zum Hochladen Dateien hierher ziehen.</ModalDescription>
                 <div className="flex gap-2 pt-2">
                     <div className="relative flex-1">
                         <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
@@ -280,7 +301,7 @@ function BrowserBody({
                         onChange={chooseFiles}
                     />
                 </div>
-            </SheetHeader>
+            </ModalHeader>
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 {uploads.pending.length > 0 && (
@@ -361,7 +382,7 @@ function BrowserBody({
                 )}
             </div>
 
-            <SheetFooter className="flex-row items-center justify-between border-t">
+            <ModalFooter className="flex-row items-center justify-between border-t p-4">
                 <span className="text-muted-foreground text-sm">
                     {Number.isFinite(max) ? `${selected.length}/${max} ausgewählt` : `${selected.length} ausgewählt`}
                 </span>
@@ -381,7 +402,7 @@ function BrowserBody({
                         Auswählen
                     </Button>
                 </span>
-            </SheetFooter>
+            </ModalFooter>
 
             {drop.dragging && (
                 <div className="bg-background/85 border-primary pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed">

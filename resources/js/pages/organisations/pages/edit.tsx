@@ -6,17 +6,6 @@ import { pageStatusLabels, pageStatusOf, StatusDot } from '@/components/content/
 import { type PublishAction, PublishPanel } from '@/components/content/publish-panel';
 import { type HistoryItem, RevisionHistory } from '@/components/content/revision-history';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -28,6 +17,7 @@ import { OrganisationTabPage } from '@/pages/organisations/organisation-layout';
 import { type OrganisationAccessSharedData } from '@/types/organisation-access';
 import { type FormDataConvertible } from '@inertiajs/core';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { confirm, visitModal } from '@inertiaui/modal-react';
 import { ArrowLeft, CircleAlert, Link2, LoaderCircle, Lock, RefreshCw, Save, Send, Unlink2 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -116,43 +106,34 @@ function SyncControl({
     }
 
     return (
-        <AlertDialog>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <AlertDialogTrigger asChild>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="size-6 text-amber-600 dark:text-amber-500"
-                            aria-label={`Eigene Fassung. Wieder ${originName} übernehmen`}
-                            disabled={disabled}
-                        >
-                            <Unlink2 className="size-3.5" />
-                        </Button>
-                    </AlertDialogTrigger>
-                </TooltipTrigger>
-                <TooltipContent>Eigene Fassung. Klicke, um wieder {originName} zu übernehmen.</TooltipContent>
-            </Tooltip>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Wieder {originName} übernehmen?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        Die eigene Fassung dieses Felds geht verloren. Es zeigt dann wieder, was in {originName} steht, auch nach späteren Änderungen
-                        dort.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel type="button">Abbrechen</AlertDialogCancel>
-                    <AlertDialogAction
-                        type="button"
-                        onClick={onSync}
-                    >
-                        Übernehmen
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-6 text-amber-600 dark:text-amber-500"
+                    aria-label={`Eigene Fassung. Wieder ${originName} übernehmen`}
+                    disabled={disabled}
+                    onClick={async () => {
+                        if (
+                            await confirm({
+                                title: `Wieder ${originName} übernehmen?`,
+                                description: `Die eigene Fassung dieses Felds geht verloren. Es zeigt dann wieder, was in ${originName} steht, auch nach späteren Änderungen dort.`,
+                                confirmText: 'Übernehmen',
+                                cancelText: 'Abbrechen',
+                                variant: 'destructive',
+                            })
+                        ) {
+                            onSync();
+                        }
+                    }}
+                >
+                    <Unlink2 className="size-3.5" />
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent>Eigene Fassung. Klicke, um wieder {originName} zu übernehmen.</TooltipContent>
+        </Tooltip>
     );
 }
 
@@ -176,7 +157,6 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
     const [processing, setProcessing] = useState(false);
     const [panelOpen, setPanelOpen] = useState(false);
     const [panelAction, setPanelAction] = useState<PublishAction>('publish');
-    const [historyOpen, setHistoryOpen] = useState(false);
     const editorRef = useRef<HTMLDivElement>(null);
     const editorWidth = useElementWidth(editorRef);
     const narrow = editorWidth > 0 && editorWidth < SIDEBAR_MIN_WIDTH;
@@ -278,10 +258,6 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
         setPanelOpen(true);
     };
 
-    const restore = (revision: number) => {
-        router.post(route('organisations.pages.restore', { organisation, page: pageId, revision }), { version: entry.version, site }, visitOptions);
-    };
-
     const destroy = () => {
         router.delete(route('organisations.pages.destroy', { organisation, page: pageId }), { data: { version: entry.version }, ...visitOptions });
     };
@@ -381,7 +357,7 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                 entry={entry}
                 dirty={dirty}
                 processing={processing}
-                onShowHistory={() => setHistoryOpen(true)}
+                onShowHistory={() => void visitModal('#page-history')}
                 onCreateRevision={() => openPanel('revision')}
                 onDiscard={() => post('discard', entry.version)}
             />
@@ -572,22 +548,10 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                 onSubmit={submitPanel}
             />
             <RevisionHistory
-                open={historyOpen}
-                onOpenChange={setHistoryOpen}
                 history={history}
                 organisation={organisation}
                 pageId={pageId}
                 site={site}
-                editorSite={entry.site}
-                options={options}
-                canRestore={abilities.publish}
-                published={entry.published}
-                dirty={dirty}
-                processing={processing}
-                onRestore={(revision) => {
-                    setHistoryOpen(false);
-                    restore(revision);
-                }}
             />
         </ContentEditorContext.Provider>
     );

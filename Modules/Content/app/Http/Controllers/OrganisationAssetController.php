@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use InertiaUI\Modal\Modal;
 use Modules\Content\Assets\AssetContainers;
 use Modules\Content\Assets\AssetRepository;
 use Modules\Content\Data\AssetData;
@@ -56,6 +59,17 @@ class OrganisationAssetController extends Controller
         $replaced = $this->assets->replace($this->ownAsset($organisation, $container, $asset), $request->file('file'));
 
         return new JsonResponse(AssetData::fromAsset($replaced, $this->assets));
+    }
+
+    public function edit(Organisation $organisation, string $container, int $asset): Modal
+    {
+        Gate::authorize('createContent', $organisation);
+
+        return Inertia::modal('organisations/assets/edit', [
+            'asset' => AssetData::fromAsset($this->ownAsset($organisation, $container, $asset), $this->assets),
+            'organisation' => $organisation->slug,
+            'container' => $container,
+        ])->baseRoute('organisations.pages.index', $organisation);
     }
 
     public function update(UpdateAssetRequest $request, Organisation $organisation, string $container, int $asset): JsonResponse

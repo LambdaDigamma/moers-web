@@ -3,16 +3,6 @@ import { Fields } from '@/components/content/field';
 import { rowPreview } from '@/components/content/previews';
 import { SetIcon, SetPicker } from '@/components/content/set-picker';
 import { DragHandle, type SortableItemProps, SortableList } from '@/components/content/sortable-list';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
@@ -20,6 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { confirm } from '@inertiaui/modal-react';
 import { Slot } from '@radix-ui/react-slot';
 import {
     ArrowDown,
@@ -136,8 +127,21 @@ function BlockCard({
     onRemove,
     children,
 }: BlockCardProps) {
-    const [confirmingRemoval, setConfirmingRemoval] = useState(false);
     const name = set?.display ?? row.type;
+
+    const remove = async () => {
+        if (
+            await confirm({
+                title: 'Block löschen?',
+                description: `„${preview.text || name}“ verschwindet von der Seite, sobald du speicherst. Zum Ausblenden reicht der Schalter „Sichtbar in der App“.`,
+                confirmText: 'Löschen',
+                cancelText: 'Abbrechen',
+                variant: 'destructive',
+            })
+        ) {
+            onRemove();
+        }
+    };
 
     const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         if (!event.altKey || disabled || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) {
@@ -280,7 +284,7 @@ function BlockCard({
                         <DropdownMenuItem
                             variant="destructive"
                             disabled={disabled}
-                            onSelect={() => setConfirmingRemoval(true)}
+                            onSelect={remove}
                         >
                             <Trash2 />
                             Löschen
@@ -289,31 +293,6 @@ function BlockCard({
                 </DropdownMenu>
             </div>
             <CollapsibleContent className="border-t px-4 py-4">{children}</CollapsibleContent>
-
-            <AlertDialog
-                open={confirmingRemoval}
-                onOpenChange={setConfirmingRemoval}
-            >
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Block löschen?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            „{preview.text || name}“ verschwindet von der Seite, sobald du speicherst. Zum Ausblenden reicht der Schalter „Sichtbar in
-                            der App“.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel type="button">Abbrechen</AlertDialogCancel>
-                        <AlertDialogAction
-                            type="button"
-                            className="bg-destructive hover:bg-destructive/90 text-white"
-                            onClick={onRemove}
-                        >
-                            Löschen
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
         </Collapsible>
     );
 }

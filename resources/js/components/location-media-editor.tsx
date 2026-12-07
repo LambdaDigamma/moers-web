@@ -2,9 +2,9 @@ import { Button } from '@/components/ui/button';
 import { ErrorMessage, Field } from '@/components/ui/fieldset';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeDialog } from '@/components/ui/native-dialog';
+import { Modal, type ModalRef, visitModal } from '@inertiaui/modal-react';
 import { ArrowLeft, ArrowRight, ImagePlus, Pencil, Star, Trash2 } from 'lucide-react';
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { ChangeEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 export type EditableMediaItem = {
     clientId: string;
@@ -55,6 +55,9 @@ type LocationMediaEditorProps = {
 };
 
 export function LocationMediaEditor({ items, onChange, error }: LocationMediaEditorProps) {
+    const modalName = `location-media-${useId()}`;
+    const modalRef = useRef<ModalRef>(null);
+    const wasOpen = useRef(false);
     const [editingMediaClientId, setEditingMediaClientId] = useState<string | null>(null);
     const itemsRef = useRef(items);
 
@@ -69,6 +72,21 @@ export function LocationMediaEditor({ items, onChange, error }: LocationMediaEdi
     }, []);
 
     const editingMedia = useMemo(() => items.find((item) => item.clientId === editingMediaClientId) ?? null, [editingMediaClientId, items]);
+    const open = editingMedia !== null;
+
+    useEffect(() => {
+        if (open === wasOpen.current) {
+            return;
+        }
+
+        wasOpen.current = open;
+
+        if (open) {
+            void visitModal(`#${modalName}`);
+        } else {
+            void modalRef.current?.close();
+        }
+    }, [open, modalName]);
 
     const updateItem = (clientId: string, updates: Partial<EditableMediaItem>) => {
         onChange(items.map((item) => (item.clientId === clientId ? { ...item, ...updates } : item)));
@@ -217,8 +235,10 @@ export function LocationMediaEditor({ items, onChange, error }: LocationMediaEdi
 
             {error ? <ErrorMessage>{error}</ErrorMessage> : null}
 
-            <NativeDialog
-                open={editingMedia !== null}
+            <Modal
+                ref={modalRef}
+                name={modalName}
+                maxWidth="2xl"
                 title="Bildattribute bearbeiten"
                 onClose={() => setEditingMediaClientId(null)}
                 footer={
@@ -272,7 +292,7 @@ export function LocationMediaEditor({ items, onChange, error }: LocationMediaEdi
                         </div>
                     </div>
                 ) : null}
-            </NativeDialog>
+            </Modal>
         </div>
     );
 }

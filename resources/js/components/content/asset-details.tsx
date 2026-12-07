@@ -1,4 +1,4 @@
-import { contentRequest, useContentEditor } from '@/components/content/editor-context';
+import { contentRequest } from '@/components/content/editor-context';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -160,16 +160,17 @@ function FocalPointEditor({ asset, value, onChange }: { asset: AssetData; value:
 /** Alternative text, credits and focal point of an asset; they apply wherever it is used. */
 export function AssetDetails({
     asset,
+    organisation,
     container,
     onSaved,
     onClose,
 }: {
     asset: AssetData;
+    organisation: string;
     container: string;
     onSaved: (asset: AssetData) => void;
     onClose: () => void;
 }) {
-    const { organisation } = useContentEditor();
     const [alt, setAlt] = useState(asset.alt ?? '');
     const [credits, setCredits] = useState(asset.credits ?? '');
     const [focus, setFocus] = useState<FocalPoint | null>(() => parseFocus(asset.focus));
@@ -191,7 +192,6 @@ export function AssetDetails({
                 }),
             });
             onSaved(saved);
-            onClose();
         } catch (exception) {
             setError(exception instanceof Error ? exception.message : null);
         } finally {

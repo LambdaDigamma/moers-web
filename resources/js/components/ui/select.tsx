@@ -1,5 +1,6 @@
 import * as React from "react"
 import * as SelectPrimitive from "@radix-ui/react-select"
+import { useModal } from "@inertiaui/modal-react"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -50,8 +51,10 @@ function SelectContent({
   position = "popper",
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  const modal = useModal()
+
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={modal?.portalContainer}>
       <SelectPrimitive.Content
         data-slot="select-content"
         className={cn(

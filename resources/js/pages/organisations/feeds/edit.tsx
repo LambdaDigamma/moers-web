@@ -1,14 +1,3 @@
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { OrganisationTabPage } from '@/pages/organisations/organisation-layout';
 import { type OrganisationAccessSharedData } from '@/types/organisation-access';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { confirm } from '@inertiaui/modal-react';
 import { ArrowDown, ArrowUp, ListPlus, LoaderCircle, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { FormEvent, useMemo, useState } from 'react';
 
@@ -132,8 +122,17 @@ export default function EditFeed({ feed, availablePosts }: EditFeedProps) {
         form.setData('posts', normalizePosts(nextPosts));
     };
 
-    const destroyFeed = () => {
-        if (feed) {
+    const destroyFeed = async () => {
+        if (
+            feed &&
+            (await confirm({
+                title: 'Feed löschen?',
+                description: 'Der Feed wird soft-deleted. Bestehende Beitrag-Zuordnungen bleiben für eine spätere Wiederherstellung erhalten.',
+                confirmText: 'Löschen',
+                cancelText: 'Abbrechen',
+                variant: 'destructive',
+            }))
+        ) {
             router.delete(route('organisations.feeds.destroy', { organisation, feed: feed.id }));
         }
     };
@@ -383,36 +382,14 @@ export default function EditFeed({ feed, availablePosts }: EditFeedProps) {
                                             Wiederherstellen
                                         </Button>
                                     ) : (
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                >
-                                                    <Trash2 data-icon="inline-start" />
-                                                    Löschen
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Feed löschen?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        Der Feed wird soft-deleted. Bestehende Beitrag-Zuordnungen bleiben für eine spätere
-                                                        Wiederherstellung erhalten.
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel type="button">Abbrechen</AlertDialogCancel>
-                                                    <AlertDialogAction
-                                                        type="button"
-                                                        className="bg-destructive hover:bg-destructive/90 text-white"
-                                                        onClick={destroyFeed}
-                                                    >
-                                                        Löschen
-                                                    </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={destroyFeed}
+                                        >
+                                            <Trash2 data-icon="inline-start" />
+                                            Löschen
+                                        </Button>
                                     )}
                                     <Separator />
                                     <p className="text-muted-foreground text-xs">

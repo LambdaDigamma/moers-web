@@ -1,17 +1,6 @@
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { OrganisationTabPage } from '@/pages/organisations/organisation-layout';
 import { type OrganisationAccessSharedData, type OrganisationRoleOption, type OrganisationRoleValue } from '@/types/organisation-access';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { confirm } from '@inertiaui/modal-react';
 import { CircleAlert, LoaderCircle, Mail, RotateCw, Trash2, X } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 
@@ -123,7 +113,21 @@ export default function Members({ members, invitations, roles, assignableRoles }
         router.patch(route('organisations.members.update', { organisation: slug, member: member.id }), { role }, { preserveScroll: true });
     };
 
-    const removeMember = (member: Member) => {
+    const removeMember = async (member: Member) => {
+        if (
+            !(await confirm({
+                title: member.isCurrentUser ? 'Organisation verlassen?' : `${member.name} entfernen?`,
+                description: member.isCurrentUser
+                    ? 'Du verlierst den Zugriff auf diese Organisation im CMS.'
+                    : 'Die Person verliert den Zugriff auf diese Organisation im CMS.',
+                confirmText: 'Entfernen',
+                cancelText: 'Abbrechen',
+                variant: 'destructive',
+            }))
+        ) {
+            return;
+        }
+
         router.delete(route('organisations.members.destroy', { organisation: slug, member: member.id }), { preserveScroll: true });
     };
 
@@ -253,39 +257,15 @@ export default function Members({ members, invitations, roles, assignableRoles }
                                     <TableCell className="text-muted-foreground">{formatDate(member.joinedAt)}</TableCell>
                                     <TableCell className="text-right">
                                         {canManage(member.role) && (
-                                            <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        aria-label={`${member.name} entfernen`}
-                                                    >
-                                                        <Trash2 className="size-4" />
-                                                    </Button>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                        <AlertDialogTitle>
-                                                            {member.isCurrentUser ? 'Organisation verlassen?' : `${member.name} entfernen?`}
-                                                        </AlertDialogTitle>
-                                                        <AlertDialogDescription>
-                                                            {member.isCurrentUser
-                                                                ? 'Du verlierst den Zugriff auf diese Organisation im CMS.'
-                                                                : 'Die Person verliert den Zugriff auf diese Organisation im CMS.'}
-                                                        </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                        <AlertDialogCancel type="button">Abbrechen</AlertDialogCancel>
-                                                        <AlertDialogAction
-                                                            type="button"
-                                                            className="bg-destructive hover:bg-destructive/90 text-white"
-                                                            onClick={() => removeMember(member)}
-                                                        >
-                                                            Entfernen
-                                                        </AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                aria-label={`${member.name} entfernen`}
+                                                onClick={() => removeMember(member)}
+                                            >
+                                                <Trash2 className="size-4" />
+                                            </Button>
                                         )}
                                     </TableCell>
                                 </TableRow>

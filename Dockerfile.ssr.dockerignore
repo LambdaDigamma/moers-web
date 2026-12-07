@@ -2,12 +2,15 @@
 # --file Dockerfile.ssr. Requires BuildKit (enabled by default in Docker 23+
 # and Docker Compose v2).
 node_modules
-# Exclude all vendor packages except tightenco/ziggy, which vite.config.ts
-# aliases as 'ziggy-js' and is required by the SSR build.
+# Keep Ziggy for the Vite alias and Modal for the linked frontend package.
 vendor
 !vendor/tightenco
 !vendor/tightenco/ziggy
 !vendor/tightenco/ziggy/**
+!vendor/inertiaui
+!vendor/inertiaui/modal
+!vendor/inertiaui/modal/react
+!vendor/inertiaui/modal/react/**
 public/build
 bootstrap/ssr
 bootstrap/cache

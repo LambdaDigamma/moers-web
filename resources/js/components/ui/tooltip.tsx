@@ -1,5 +1,6 @@
 import * as React from "react"
 import * as TooltipPrimitive from "@radix-ui/react-tooltip"
+import { useModal } from "@inertiaui/modal-react"
 
 import { cn } from "@/lib/utils"
 
@@ -38,8 +39,10 @@ function TooltipContent({
   children,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
+  const modal = useModal()
+
   return (
-    <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Portal container={modal?.portalContainer}>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}

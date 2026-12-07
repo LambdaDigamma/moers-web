@@ -258,6 +258,7 @@ it('saves the English page as the fields it overrides', function () {
 it('refuses a save against an older version with the stale banner and keeps the page', function () {
     [$user, $organisation] = pageMember(OrganisationRole::Editor);
     $page = storedPage($organisation, published: false);
+    $revision = app(EntryRevisions::class)->createRevision($page, $page->version);
     app(EntryRepository::class)->save($page, ['title' => 'Von anderswo'], $page->version);
     actingAs($user);
 
@@ -268,8 +269,34 @@ it('refuses a save against an older version with the stale banner and keeps the 
     post(route('organisations.pages.publish', [$organisation, $page->id]), ['version' => 1])
         ->assertSessionHasErrors(['stale_entry']);
 
+    post(route('organisations.pages.restore', [$organisation, $page->id, $revision->id]), ['version' => 1])
+        ->assertSessionHasErrors(['stale_entry'])
+        ->assertInertiaFlashMissing('_inertiaui_modal_close');
+
     expect($page->refresh()->data['title'])->toBe('Von anderswo')
         ->and($page->published)->toBeFalse();
+});
+
+it('returns historical field validation errors without closing the revision modal', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Editor);
+    $page = storedPage($organisation, ['title' => 'Vorher', 'slug' => 'alt'], published: false);
+    $revision = app(EntryRevisions::class)->createRevision($page, $page->version);
+    $page = app(EntryRepository::class)->save($page, ['title' => 'Nachher', 'slug' => 'aktuell'], $page->version);
+    storedPage($organisation, ['slug' => 'alt'], published: false);
+    $version = $page->version;
+    $editorUrl = route('organisations.pages.edit', [$organisation, $page->id]);
+    actingAs($user)->from($editorUrl);
+
+    post(route('organisations.pages.restore', [$organisation, $page->id, $revision->id]), ['version' => $version])
+        ->assertRedirect($editorUrl)
+        ->assertSessionHasErrors(['slug' => 'Ein anderer Eintrag in dieser Sprache hat schon diese URL.'])
+        ->assertInertiaFlashMissing('_inertiaui_modal_close');
+
+    get($editorUrl)->assertInertia(fn (Assert $editor) => $editor
+        ->where('errors.slug', 'Ein anderer Eintrag in dieser Sprache hat schon diese URL.')
+        ->where('entry.values.title', 'Nachher')
+        ->where('entry.values.slug', 'aktuell')
+        ->where('entry.version', $version));
 });
 
 it('shows a revision read-only without touching the working copy', function () {
@@ -287,9 +314,37 @@ it('shows a revision read-only without touching the working copy', function () {
         ->assertJsonPath('data.hasWorkingCopy', false)
         ->assertJsonPath('data.abilities', ['save' => false, 'publish' => false, 'delete' => false]);
 
+    get(route('organisations.pages.revisions.show', [$organisation, $page->id, $stored->id]))
+        ->assertSuccessful()
+        ->assertModal('organisations/pages/revision', route('organisations.pages.edit', [$organisation, $page->id], false))
+        ->assertInertia(fn (Assert $modal) => $modal
+            ->where('entry.values.title', 'Vorher')
+            ->where('entry.abilities.save', false)
+            ->where('revision.id', $stored->id)
+            ->where('revision.message', 'Ausgangsstand')
+            ->where('organisation', $organisation->slug)
+            ->where('canRestore', true)
+            ->has('options'));
+
     expect($revisions->editable($page->refresh())['data']['title'])->toBe('Nachher');
     getJson(route('organisations.pages.revisions.show', [$organisation, $other->id, $stored->id]))->assertNotFound();
     getJson(route('organisations.pages.revisions.show', [$organisation, $page->id, $stored->id, 'site' => 'en']))->assertNotFound();
+});
+
+it('opens a localized revision for a viewer without offering restore', function () {
+    [$user, $organisation] = pageMember(OrganisationRole::Viewer);
+    $page = storedPage($organisation);
+    $english = app(EntryRepository::class)->localization($page, 'en');
+    $revision = app(EntryRevisions::class)->createRevision($english, $english->version, 'English');
+    actingAs($user);
+
+    get(route('organisations.pages.revisions.show', [$organisation, $page->id, $revision->id, 'site' => 'en']))
+        ->assertSuccessful()
+        ->assertModal('organisations/pages/revision', route('organisations.pages.edit', [$organisation, $page->id, 'site' => 'en'], false))
+        ->assertInertia(fn (Assert $modal) => $modal
+            ->where('entry.site', 'en')
+            ->where('entry.originId', $page->id)
+            ->where('canRestore', false));
 });
 
 it('publishes with a message, takes a page offline, restores a revision and discards changes', function () {
@@ -309,7 +364,9 @@ it('publishes with a message, takes a page offline, restores a revision and disc
 
     expect(app(EntryRevisions::class)->workingCopy($page))->toBeNull();
 
-    post(route('organisations.pages.restore', [$organisation, $page->id, $publish->id]), ['version' => $page->refresh()->version])->assertSessionHasNoErrors();
+    post(route('organisations.pages.restore', [$organisation, $page->id, $publish->id]), ['version' => $page->refresh()->version])
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('_inertiaui_modal_close', 'all');
     post(route('organisations.pages.unpublish', [$organisation, $page->id]), ['version' => $page->refresh()->version])->assertSessionHasNoErrors();
 
     expect($page->refresh()->published)->toBeFalse()

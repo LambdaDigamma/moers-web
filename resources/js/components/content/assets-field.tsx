@@ -1,11 +1,11 @@
 import { AssetBrowser } from '@/components/content/asset-browser';
-import { AssetDetails } from '@/components/content/asset-details';
 import { ACCEPTED_IMAGE_TYPES, useAssetUploads, useFileDrop } from '@/components/content/asset-upload';
+import { useContentEditor } from '@/components/content/editor-context';
 import { DragHandle, type SortableItemProps, SortableList } from '@/components/content/sortable-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { visitModal } from '@inertiaui/modal-react';
 import { CircleAlert, ImagePlus, LoaderCircle, Pencil, Upload, X } from 'lucide-react';
 import { type ChangeEvent, useRef, useState } from 'react';
 
@@ -122,6 +122,7 @@ export function AssetsField({
     meta?: Record<string, unknown>;
     disabled?: boolean;
 }) {
+    const { organisation } = useContentEditor();
     const container = String(field.config.container ?? meta?.container ?? 'pages');
     const single = field.config.max_files === 1;
     const maxFiles = typeof field.config.max_files === 'number' ? field.config.max_files : Infinity;
@@ -132,10 +133,18 @@ export function AssetsField({
         Object.fromEntries(((meta?.assets ?? []) as AssetData[]).map((asset) => [asset.path, asset])),
     );
     const [browsing, setBrowsing] = useState(false);
-    const [editing, setEditing] = useState<AssetData | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
 
     const remember = (asset: AssetData) => setKnown((current) => ({ ...current, [asset.path]: asset }));
+
+    const edit = async (asset: AssetData) => {
+        const modal = await visitModal(route('organisations.assets.edit', { organisation, container, asset: asset.id }));
+        const { result } = await modal.closed;
+
+        if (result) {
+            remember(result as AssetData);
+        }
+    };
 
     /** Stores the paths; uploads finishing together each see the others' paths. */
     const store = (next: string[]) => {
@@ -165,7 +174,7 @@ export function AssetsField({
             asset={known[path]}
             disabled={disabled}
             sortable={sortable}
-            onEdit={() => known[path] && setEditing(known[path])}
+            onEdit={() => known[path] && void edit(known[path])}
             onRemove={() => store(paths.filter((other) => other !== path))}
         />
     );
@@ -290,26 +299,6 @@ export function AssetsField({
                     setBrowsing(false);
                 }}
             />
-
-            <Dialog
-                open={editing !== null}
-                onOpenChange={(open) => !open && setEditing(null)}
-            >
-                <DialogContent className="max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle>Bildangaben</DialogTitle>
-                        <DialogDescription>Gelten überall, wo das Bild verwendet wird.</DialogDescription>
-                    </DialogHeader>
-                    {editing && (
-                        <AssetDetails
-                            asset={editing}
-                            container={container}
-                            onSaved={remember}
-                            onClose={() => setEditing(null)}
-                        />
-                    )}
-                </DialogContent>
-            </Dialog>
         </div>
     );
 }

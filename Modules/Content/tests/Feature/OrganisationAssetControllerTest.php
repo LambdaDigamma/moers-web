@@ -4,6 +4,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Content\Assets\AssetRepository;
 use Modules\Content\Entries\EntryRepository;
 use Modules\Content\Models\Asset;
@@ -15,6 +16,7 @@ use Modules\Management\Models\Organisation;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\delete;
 use function Pest\Laravel\deleteJson;
+use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
@@ -108,6 +110,26 @@ it('describes and replaces an image', function () {
     expect($response->json('version'))->not->toBe($asset->version);
 });
 
+it('opens shared image metadata as a scoped modal with a direct-visit fallback', function () {
+    [$user, $organisation] = assetMember(OrganisationRole::Author);
+    $asset = storedAsset($organisation, data: ['alt' => 'Bühne', 'focus' => '25-75-1']);
+    $foreign = storedAsset(Organisation::factory()->create());
+    actingAs($user);
+
+    get(route('organisations.assets.edit', [$organisation, 'pages', $asset->id]))
+        ->assertSuccessful()
+        ->assertModal('organisations/assets/edit', route('organisations.pages.index', $organisation, false))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('asset.id', $asset->id)
+            ->where('asset.alt', 'Bühne')
+            ->where('asset.focus', '25-75-1')
+            ->where('organisation', $organisation->slug)
+            ->where('container', 'pages'));
+
+    get(route('organisations.assets.edit', [$organisation, 'pages', $foreign->id]))->assertNotFound();
+    get(route('organisations.assets.edit', [$organisation, 'unknown', $asset->id]))->assertNotFound();
+});
+
 it('keeps nothing of an upload the storage does not take', function (bool $throws) {
     [$user, $organisation] = assetMember(OrganisationRole::Author);
     $working = Storage::disk('media');
@@ -191,6 +213,7 @@ function sendAssetRequest(?OrganisationRole $role, string $action): TestResponse
 
     return match ($action) {
         'index' => getJson(route('organisations.assets.index', [$organisation, 'pages'])),
+        'edit' => get(route('organisations.assets.edit', [$organisation, 'pages', $asset->id])),
         'store' => postJson(route('organisations.assets.store', [$organisation, 'pages']), ['file' => UploadedFile::fake()->image('neu.jpg', 20, 20)]),
         'update' => putJson(route('organisations.assets.update', [$organisation, 'pages', $asset->id]), ['alt' => 'Neu']),
         'replace' => postJson(route('organisations.assets.replace', [$organisation, 'pages', $asset->id]), ['file' => UploadedFile::fake()->image('neu.jpg', 20, 20)]),
@@ -204,6 +227,7 @@ it('lets a role do what its abilities allow', function (OrganisationRole $role, 
     'viewer lists' => [OrganisationRole::Viewer, 'index'],
     'author lists' => [OrganisationRole::Author, 'index'],
     'author uploads' => [OrganisationRole::Author, 'store'],
+    'author edits metadata' => [OrganisationRole::Author, 'edit'],
     'author describes' => [OrganisationRole::Author, 'update'],
     'editor replaces' => [OrganisationRole::Editor, 'replace'],
     'editor deletes' => [OrganisationRole::Editor, 'destroy'],
@@ -221,6 +245,7 @@ it('forbids what a role or a non-member may not do', function (?OrganisationRole
 })->with([
     'viewer uploads' => [OrganisationRole::Viewer, 'store'],
     'viewer describes' => [OrganisationRole::Viewer, 'update'],
+    'viewer edits metadata' => [OrganisationRole::Viewer, 'edit'],
     'viewer replaces' => [OrganisationRole::Viewer, 'replace'],
     'viewer deletes' => [OrganisationRole::Viewer, 'destroy'],
     'author replaces a published image' => [OrganisationRole::Author, 'replace'],
@@ -228,6 +253,7 @@ it('forbids what a role or a non-member may not do', function (?OrganisationRole
     'non-member lists' => [null, 'index'],
     'non-member uploads' => [null, 'store'],
     'non-member describes' => [null, 'update'],
+    'non-member edits metadata' => [null, 'edit'],
     'non-member replaces' => [null, 'replace'],
     'non-member deletes' => [null, 'destroy'],
 ]);

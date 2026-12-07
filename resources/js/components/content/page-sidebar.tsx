@@ -1,20 +1,10 @@
 import { pageStatusLabels, pageStatusOf, StatusDot } from '@/components/content/page-status';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
+import { confirm } from '@inertiaui/modal-react';
 import { History, Save, Trash2, Undo2 } from 'lucide-react';
 
 /** The sites of the page, each with its status; the one being edited is marked. */
@@ -78,6 +68,20 @@ export function RevisionsCard({
         dirty && 'Es gibt ungespeicherte Änderungen.',
     ].filter((line): line is string => typeof line === 'string');
 
+    const discard = async () => {
+        if (
+            await confirm({
+                title: 'Änderungen verwerfen?',
+                description: 'Die gespeicherten, unveröffentlichten Änderungen gehen verloren. Die veröffentlichte Seite bleibt.',
+                confirmText: 'Verwerfen',
+                cancelText: 'Abbrechen',
+                variant: 'destructive',
+            })
+        ) {
+            onDiscard();
+        }
+    };
+
     return (
         <Card className="gap-3 py-4">
             <CardHeader className="px-4">
@@ -109,35 +113,16 @@ export function RevisionsCard({
                     </Button>
                 )}
                 {entry.hasWorkingCopy && abilities.save && (
-                    <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={processing}
-                            >
-                                <Undo2 className="size-4" />
-                                Änderungen verwerfen
-                            </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>Änderungen verwerfen?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    Die gespeicherten, unveröffentlichten Änderungen gehen verloren. Die veröffentlichte Seite bleibt.
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel type="button">Abbrechen</AlertDialogCancel>
-                                <AlertDialogAction
-                                    type="button"
-                                    onClick={onDiscard}
-                                >
-                                    Verwerfen
-                                </AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={processing}
+                        onClick={discard}
+                    >
+                        <Undo2 className="size-4" />
+                        Änderungen verwerfen
+                    </Button>
                 )}
             </CardContent>
         </Card>
@@ -145,6 +130,20 @@ export function RevisionsCard({
 }
 
 export function DeletePageCard({ title, processing, onDelete }: { title: string; processing: boolean; onDelete: () => void }) {
+    const destroy = async () => {
+        if (
+            await confirm({
+                title: `„${title}“ löschen?`,
+                description: 'Die Seite verschwindet in allen Sprachen aus den Apps und aus dieser Liste.',
+                confirmText: 'Löschen',
+                cancelText: 'Abbrechen',
+                variant: 'destructive',
+            })
+        ) {
+            onDelete();
+        }
+    };
+
     return (
         <Card className="gap-3 py-4">
             <CardHeader className="px-4">
@@ -152,37 +151,17 @@ export function DeletePageCard({ title, processing, onDelete }: { title: string;
                 <CardDescription>Geht nur, solange kein Bildschirm der Apps und keine andere Seite auf sie verweist.</CardDescription>
             </CardHeader>
             <CardContent className="px-4">
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-destructive w-full"
-                            disabled={processing}
-                        >
-                            <Trash2 className="size-4" />
-                            Löschen
-                        </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>„{title}“ löschen?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                Die Seite verschwindet in allen Sprachen aus den Apps und aus dieser Liste.
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel type="button">Abbrechen</AlertDialogCancel>
-                            <AlertDialogAction
-                                type="button"
-                                className="bg-destructive hover:bg-destructive/90 text-white"
-                                onClick={onDelete}
-                            >
-                                Löschen
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="text-destructive w-full"
+                    disabled={processing}
+                    onClick={destroy}
+                >
+                    <Trash2 className="size-4" />
+                    Löschen
+                </Button>
             </CardContent>
         </Card>
     );

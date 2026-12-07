@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { confirm } from '@inertiaui/modal-react';
 import { LoaderCircle, MapPin, Trash2 } from 'lucide-react';
 import { FormEvent } from 'react';
 
@@ -97,8 +98,17 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
         });
     };
 
-    const destroyLocation = () => {
-        if (!location || !window.confirm('Soll dieser Ort wirklich geloescht werden?')) {
+    const destroyLocation = async () => {
+        if (
+            !location ||
+            !(await confirm({
+                title: 'Ort löschen?',
+                description: 'Soll dieser Ort wirklich geloescht werden?',
+                confirmText: 'Löschen',
+                cancelText: 'Abbrechen',
+                variant: 'destructive',
+            }))
+        ) {
             return;
         }
 

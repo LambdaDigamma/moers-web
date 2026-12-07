@@ -1,6 +1,7 @@
 import '../css/app.css';
 
 import { createInertiaApp } from '@inertiajs/react';
+import { ModalRoot } from '@inertiaui/modal-react';
 import { configureEcho } from '@laravel/echo-react';
 import { createRoot } from 'react-dom/client';
 import { initializeTheme } from './hooks/use-appearance';
@@ -20,7 +21,11 @@ createInertiaApp({
 
         const root = createRoot(el);
 
-        root.render(<App {...props} />);
+        root.render(
+            <ModalRoot>
+                <App {...props} />
+            </ModalRoot>,
+        );
     },
     progress: {
         color: '#4B5563',

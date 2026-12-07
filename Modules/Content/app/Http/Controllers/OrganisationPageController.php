@@ -11,6 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use InertiaUI\Modal\Modal;
 use Modules\Content\Collections\Collections;
 use Modules\Content\Data\EntryAbilitiesData;
 use Modules\Content\Entries\EntryEditor;
@@ -191,12 +192,37 @@ class OrganisationPageController extends Controller
     /**
      * A revision of the page in the site, as the editor shows it, read-only.
      */
-    public function showRevision(Request $request, Organisation $organisation, string $page, int $revision, EntryEditor $editor): JsonResponse
+    public function showRevision(Request $request, Organisation $organisation, string $page, int $revision, EntryEditor $editor): JsonResponse|Modal
     {
         $entry = $this->page($organisation, $page, $request->query('site'));
         Gate::authorize('view', $entry);
+        $stored = $this->storedRevision($entry, $revision);
+        $preview = $editor->revision($entry, $stored);
 
-        return new JsonResponse(['data' => $editor->revision($entry, $this->storedRevision($entry, $revision))]);
+        if ($request->wantsJson()) {
+            return new JsonResponse(['data' => $preview]);
+        }
+
+        $site = $this->sites->get($entry->site);
+        $context = $this->entries->context($organisation, $entry->site);
+
+        return Inertia::modal('organisations/pages/revision', [
+            'entry' => $preview,
+            'revision' => [
+                'id' => $stored->id,
+                'action' => $stored->action->value,
+                'message' => $stored->message,
+                'author' => $stored->author?->name,
+                'createdAt' => $stored->created_at?->toIso8601String(),
+            ],
+            'organisation' => $organisation->slug,
+            'canRestore' => $request->user()->can('publish', $entry),
+            'options' => collect($this->resources($this->entries->blueprint($entry)->fields))
+                ->mapWithKeys(fn (string $resource): array => [$resource => $context->catalog($resource)])
+                ->filter(fn (mixed $catalog): bool => $catalog instanceof ListableCatalog)
+                ->map(fn (ListableCatalog $catalog): array => $catalog->all($organisation, $site))
+                ->all(),
+        ])->baseRoute('organisations.pages.edit', [$organisation, $page, 'site' => $entry->isLocalization() ? $entry->site : null]);
     }
 
     public function restore(PageActionRequest $request, Organisation $organisation, string $page, int $revision): RedirectResponse
@@ -205,7 +231,15 @@ class OrganisationPageController extends Controller
         Gate::authorize('publish', $entry);
         $stored = $this->storedRevision($entry, $revision);
 
-        return $this->guarded(fn () => $this->revisions->restore($entry, $stored, (int) $request->validated('version'), $request->user()), 'Die Version wurde wiederhergestellt.');
+        try {
+            $this->revisions->restore($entry, $stored, (int) $request->validated('version'), $request->user());
+        } catch (StaleEntry) {
+            return back()->withErrors([StaleEntry::CODE => self::STALE_MESSAGE]);
+        }
+
+        Inertia::flash('success', 'Die Version wurde wiederhergestellt.');
+
+        return back()->closeModal(all: true);
     }
 
     public function discard(PageActionRequest $request, Organisation $organisation, string $page): RedirectResponse

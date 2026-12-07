@@ -14,6 +14,7 @@ OrganisationRoutes::forMembers(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');
             Route::post('{asset}/replace', 'replace')->name('replace');
+            Route::get('{asset}/edit', 'edit')->name('edit');
             Route::put('{asset}', 'update')->name('update');
             Route::delete('{asset}', 'destroy')->middleware('can:deleteContent,organisation')->name('destroy');
         });

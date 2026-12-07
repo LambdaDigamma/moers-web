@@ -1,16 +1,6 @@
 import { type PageStatus, pageStatusLabels, StatusDot } from '@/components/content/page-status';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -24,6 +14,7 @@ import { dayDifference, formatDate } from '@/lib/date-format';
 import { OrganisationTabPage } from '@/pages/organisations/organisation-layout';
 import { type OrganisationAccessSharedData } from '@/types/organisation-access';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Modal, visitModal } from '@inertiaui/modal-react';
 import { Languages, MoreHorizontal, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -146,6 +137,10 @@ export default function PagesIndex({ pages, screens, can }: PagesIndexProps) {
     };
 
     const destroy = (item: PageListItem) => {
+        if (!item.can.delete || item.screens.length > 0) {
+            return;
+        }
+
         router.delete(route('organisations.pages.destroy', { organisation, page: item.id }), {
             data: { version: item.version },
             preserveScroll: true,
@@ -315,7 +310,10 @@ export default function PagesIndex({ pages, screens, can }: PagesIndexProps) {
                                             <PageActions
                                                 item={item}
                                                 organisation={organisation}
-                                                onDelete={() => setDeleting(item)}
+                                                onDelete={() => {
+                                                    setDeleting(item);
+                                                    void visitModal('#delete-page');
+                                                }}
                                             />
                                         </TableCell>
                                     </TableRow>
@@ -326,32 +324,43 @@ export default function PagesIndex({ pages, screens, can }: PagesIndexProps) {
                 </div>
             )}
 
-            <AlertDialog
-                open={deleting !== null}
-                onOpenChange={(open) => !open && setDeleting(null)}
-            >
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Seite „{deleting?.title}“ löschen?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Die Seite und alle ihre Sprachen und Fassungen werden gelöscht. Das lässt sich nicht rückgängig machen.
-                            {deleting &&
-                                deleting.screens.length > 0 &&
-                                ` Sie wird noch verwendet für: ${deleting.screens.join(', ')}. Wähle dort zuerst eine andere Seite.`}
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                        <AlertDialogAction
-                            className="bg-destructive hover:bg-destructive/90 text-white"
-                            disabled={deleting !== null && deleting.screens.length > 0}
-                            onClick={() => deleting && destroy(deleting)}
+            <Modal
+                name="delete-page"
+                role="alertdialog"
+                closeButton={false}
+                title={`Seite „${deleting?.title ?? ''}“ löschen?`}
+                description={
+                    'Die Seite und alle ihre Sprachen und Fassungen werden gelöscht. Das lässt sich nicht rückgängig machen.' +
+                    (deleting && deleting.screens.length > 0
+                        ? ` Sie wird noch verwendet für: ${deleting.screens.join(', ')}. Wähle dort zuerst eine andere Seite.`
+                        : '')
+                }
+                onAfterLeave={() => setDeleting(null)}
+                footer={({ close }) => (
+                    <>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={close}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={deleting === null || !deleting.can.delete || deleting.screens.length > 0}
+                            onClick={() => {
+                                if (deleting && deleting.can.delete && deleting.screens.length === 0) {
+                                    destroy(deleting);
+                                    void close();
+                                }
+                            }}
                         >
                             Löschen
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+                        </Button>
+                    </>
+                )}
+            />
         </OrganisationTabPage>
     );
 }
