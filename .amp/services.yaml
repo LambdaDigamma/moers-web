@@ -1,0 +1,16 @@
+services:
+  postgres:
+    command: 'version=$(ls /usr/lib/postgresql | sort -V | tail -1); exec sudo -u postgres /usr/lib/postgresql/$version/bin/postgres -D /var/lib/postgresql/$version/main -c config_file=/etc/postgresql/$version/main/postgresql.conf'
+    port: 5432
+    platforms: [linux]
+  redis:
+    command: 'exec redis-server --bind 127.0.0.1 --port "$PORT" --save "" --appendonly no'
+    port: 6379
+    platforms: [linux]
+  web:
+    command: 'php artisan config:clear && APP_URL="$PUBLIC_URL" ASSET_URL="$PUBLIC_URL" exec php artisan serve --host=0.0.0.0 --port="$PORT" --no-reload'
+    port: 8000
+    health: /up
+    portal:
+      title: Mein Moers
+    platforms: [linux]
