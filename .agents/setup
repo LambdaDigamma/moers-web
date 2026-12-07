@@ -3,6 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 SECONDS=0
+orb_user=$(id -un)
 step() { printf '\n[%ss] %s\n' "$SECONDS" "$*"; }
 
 step 'Installing PHP 8.4 and database tools'
@@ -60,9 +61,9 @@ if [[ ! -f .env ]]; then
     chmod 600 .env
     sed -i \
         -e 's|^APP_URL=.*|APP_URL=http://localhost:8000|' \
-        -e 's|^DB_HOST=.*|DB_HOST=127.0.0.1|' \
-        -e 's|^DB_USERNAME=.*|DB_USERNAME=moers|' \
-        -e 's|^DB_PASSWORD=.*|DB_PASSWORD=orb-local-only|' \
+        -e 's|^DB_HOST=.*|DB_HOST=/var/run/postgresql|' \
+        -e "s|^DB_USERNAME=.*|DB_USERNAME=$orb_user|" \
+        -e 's|^DB_PASSWORD=.*|DB_PASSWORD=|' \
         -e 's|^REDIS_HOST=.*|REDIS_HOST=127.0.0.1|' \
         -e 's|^REDIS_PASSWORD=.*|REDIS_PASSWORD=null|' \
         -e 's|^MAIL_MAILER=.*|MAIL_MAILER=log|' .env
@@ -101,16 +102,16 @@ cleanup() {
     fi
 }
 trap cleanup EXIT
-if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'moers'" | grep -qx 1; then
-    sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE moers LOGIN SUPERUSER PASSWORD 'orb-local-only'"
+if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname = '$orb_user'" | grep -qx 1; then
+    sudo -u postgres createuser --superuser "$orb_user"
 fi
 for database in laravel testing; do
     if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname = '$database'" | grep -qx 1; then
-        sudo -u postgres createdb -O moers "$database"
+        sudo -u postgres createdb -O "$orb_user" "$database"
     fi
 done
 php artisan config:clear --no-interaction
-DB_URL= DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=laravel DB_USERNAME=moers DB_PASSWORD=orb-local-only php artisan migrate --no-interaction
+DB_URL= DB_CONNECTION=pgsql DB_HOST=/var/run/postgresql DB_PORT=5432 DB_DATABASE=laravel DB_USERNAME="$orb_user" DB_PASSWORD= php artisan migrate --no-interaction
 
 step 'Building frontend assets'
 npm run build
