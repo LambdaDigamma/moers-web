@@ -62,7 +62,8 @@ class OrganisationPageController extends Controller
             ->with('localizations')
             ->orderBy('created_at')
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->each(fn (Entry $origin): Entry => $origin->setRelation('organisation', $organisation));
         $workingCopies = Revision::query()
             ->where('action', RevisionAction::Working)
             ->whereIn('key', $origins->flatMap(fn (Entry $origin): array => $this->family($origin)->map(fn (Entry $entry): string => $this->revisions->key($entry))->all()))
@@ -74,6 +75,7 @@ class OrganisationPageController extends Controller
                 'id' => $origin->id,
                 'title' => (string) ($origin->data['title'] ?? $origin->slug ?? $origin->id),
                 'slug' => $origin->slug,
+                'version' => $origin->version,
                 'updatedAt' => $origin->updated_at?->toIso8601String(),
                 'sites' => $this->family($origin)->map(fn (Entry $entry): array => [
                     'handle' => $entry->site,
@@ -85,6 +87,7 @@ class OrganisationPageController extends Controller
                     },
                 ])->values()->all(),
                 'screens' => array_values(array_map(fn (string $screen): string => $this->screens->label($screen), array_keys($assignments, $origin->id, true))),
+                'can' => ['delete' => $request->user()->can('delete', $origin)],
             ])->all(),
             'screens' => array_map(fn (string $screen): array => [
                 'handle' => $screen,
