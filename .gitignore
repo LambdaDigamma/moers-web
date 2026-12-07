@@ -4,6 +4,7 @@
 /public/build
 /public/hot
 /public/storage
+/.amp/portals/
 /storage/*.key
 /storage/pail
 /vendor

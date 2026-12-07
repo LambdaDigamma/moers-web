@@ -8,6 +8,17 @@
 
 set -u
 
+if [[ "${AMP_ORB:-}" == 1 && "${1:-}" == ./vendor/bin/spin && "${2:-}" == run ]]; then
+    shift 2
+    if [[ "${1:-}" == -T ]]; then
+        shift
+    fi
+    case "${1:-}" in
+        php|node) shift; exec "$@" ;;
+        *) echo 'Only PHP and Node Spin commands run natively in orbs.' >&2; exit 1 ;;
+    esac
+fi
+
 MAX_RETRIES="${MCP_WAIT_MAX_RETRIES:-5}"
 SLEEP_SECONDS="${MCP_WAIT_SLEEP_SECONDS:-5}"
 attempt=0

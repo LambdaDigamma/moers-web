@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+mkdir -p storage/framework/{cache/data,sessions,views} storage/logs bootstrap/cache
+printf 'Orb ready. Start declared services with: amp orb services ensure\n'

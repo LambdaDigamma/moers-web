@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+SECONDS=0
+step() { printf '\n[%ss] %s\n' "$SECONDS" "$*"; }
+
+step 'Installing PHP 8.4 and database tools'
+if [[ ! -f /etc/apt/sources.list.d/php.list ]]; then
+    . /etc/os-release
+    curl --compressed -fsSL https://packages.sury.org/debsuryorg-archive-keyring.deb -o /tmp/moers-php-keyring.deb
+    sudo dpkg -i /tmp/moers-php-keyring.deb
+    rm /tmp/moers-php-keyring.deb
+    echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ $VERSION_CODENAME main" | sudo tee /etc/apt/sources.list.d/php.list > /dev/null
+fi
+packages=(php8.4-cli php8.4-bcmath php8.4-curl php8.4-gd php8.4-imagick php8.4-intl php8.4-mbstring php8.4-pgsql php8.4-redis php8.4-sqlite3 php8.4-xml php8.4-zip postgresql postgresql-postgis redis-server)
+missing=()
+for package in "${packages[@]}"; do
+    if ! dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -qx 'install ok installed'; then
+        missing+=("$package")
+    fi
+done
+if (( ${#missing[@]} )); then
+    sudo apt-get update -qq
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${missing[@]}"
+fi
+sudo update-alternatives --set php /usr/bin/php8.4
+
+step 'Installing Node 22 and Composer'
+if [[ "$(node --version 2>/dev/null || true)" != v22.* ]]; then
+    node_version=v22.23.5
+    case "$(uname -m)" in
+        aarch64) node_arch=arm64 ;;
+        x86_64) node_arch=x64 ;;
+        *) echo 'Unsupported Node architecture' >&2; exit 1 ;;
+    esac
+    archive="node-$node_version-linux-$node_arch.tar.xz"
+    download_dir=$(mktemp -d)
+    curl --compressed -fsSL "https://nodejs.org/dist/$node_version/$archive" -o "$download_dir/$archive"
+    curl --compressed -fsSL "https://nodejs.org/dist/$node_version/SHASUMS256.txt" -o "$download_dir/SHASUMS256.txt"
+    (cd "$download_dir" && grep "  $archive$" SHASUMS256.txt | sha256sum --check -)
+    sudo tar -xJf "$download_dir/$archive" --strip-components=1 -C /usr/local
+    rm -rf "$download_dir"
+fi
+if ! command -v composer > /dev/null; then
+    download_dir=$(mktemp -d)
+    curl --compressed -fsSL https://getcomposer.org/installer -o "$download_dir/composer-setup.php"
+    expected=$(curl --compressed -fsSL https://composer.github.io/installer.sig)
+    actual=$(sha384sum "$download_dir/composer-setup.php" | cut -d ' ' -f 1)
+    [[ "$actual" == "$expected" ]]
+    php "$download_dir/composer-setup.php" --quiet --install-dir="$download_dir" --filename=composer
+    sudo install -m 755 "$download_dir/composer" /usr/local/bin/composer
+    rm -rf "$download_dir"
+fi
+
+step 'Preparing local application configuration'
+mkdir -p storage/framework/{cache/data,sessions,views} storage/logs bootstrap/cache
+if [[ ! -f .env ]]; then
+    cp .env.example .env
+    chmod 600 .env
+    sed -i \
+        -e 's|^APP_URL=.*|APP_URL=http://localhost:8000|' \
+        -e 's|^DB_HOST=.*|DB_HOST=127.0.0.1|' \
+        -e 's|^DB_USERNAME=.*|DB_USERNAME=moers|' \
+        -e 's|^DB_PASSWORD=.*|DB_PASSWORD=orb-local-only|' \
+        -e 's|^REDIS_HOST=.*|REDIS_HOST=127.0.0.1|' \
+        -e 's|^REDIS_PASSWORD=.*|REDIS_PASSWORD=null|' \
+        -e 's|^MAIL_MAILER=.*|MAIL_MAILER=log|' .env
+    printf '\nINERTIA_SSR_ENABLED=false\n' >> .env
+fi
+
+step 'Installing locked PHP dependencies'
+# Avoid the merge plugin's first-install update; load module autoloading in a second process.
+composer install --prefer-dist --no-interaction --no-progress --no-plugins --no-scripts
+composer dump-autoload --no-interaction
+if grep -qx 'APP_KEY=' .env; then
+    php artisan key:generate --no-interaction
+fi
+
+step 'Installing locked frontend dependencies'
+frontend_hash=$({ sha256sum package.json package-lock.json; node --version; npm --version; uname -m; } | sha256sum | cut -d ' ' -f 1)
+if [[ ! -f node_modules/.package-lock.json || "$(cat node_modules/.amp-dependencies 2>/dev/null || true)" != "$frontend_hash" ]]; then
+    npm ci --no-audit --no-fund
+    printf '%s\n' "$frontend_hash" > node_modules/.amp-dependencies
+else
+    echo 'Frontend dependencies already match the lockfile and toolchain.'
+fi
+
+step 'Preparing disposable PostgreSQL databases'
+pg_version=$(ls /usr/lib/postgresql | sort -V | tail -1)
+pg_config="/etc/postgresql/$pg_version/main/conf.d/moers-orb.conf"
+printf 'listen_addresses = '\''127.0.0.1'\''\nfsync = off\nsynchronous_commit = off\nfull_page_writes = off\n' | sudo tee "$pg_config" > /dev/null
+started_postgres=false
+if ! pg_isready -q; then
+    sudo pg_ctlcluster "$pg_version" main start
+    started_postgres=true
+fi
+cleanup() {
+    if [[ "$started_postgres" == true ]]; then
+        sudo pg_ctlcluster "$pg_version" main stop
+    fi
+}
+trap cleanup EXIT
+if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'moers'" | grep -qx 1; then
+    sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE moers LOGIN SUPERUSER PASSWORD 'orb-local-only'"
+fi
+for database in laravel testing; do
+    if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname = '$database'" | grep -qx 1; then
+        sudo -u postgres createdb -O moers "$database"
+    fi
+done
+php artisan config:clear --no-interaction
+DB_URL= DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=laravel DB_USERNAME=moers DB_PASSWORD=orb-local-only php artisan migrate --no-interaction
+
+step 'Building frontend assets'
+npm run build
+step 'Orb setup finished'

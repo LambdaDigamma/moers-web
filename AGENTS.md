@@ -286,3 +286,9 @@ protected function isAccessible(User $user, ?string $path = null): bool
 - Always activate the `medialibrary-development` skill when working with media uploads, conversions, collections, responsive images, or any code that uses the `HasMedia` interface or `InteractsWithMedia` trait.
 
 </laravel-boost-guidelines>
+
+## Amp orbs
+
+- `.agents/setup` installs native PHP 8.4, Node 22, Composer, PostgreSQL/PostGIS, Redis, locked dependencies, and built assets. Run `amp orb services ensure` before database-backed tests or previewing the app.
+- In orbs (`AMP_ORB=1`), the documented `mcp-wait.sh ./vendor/bin/spin run ...` commands run PHP and Node natively; Docker remains the local development workflow. Direct `php artisan`, `composer`, and `npm` commands also work in orbs.
+- Setup creates disposable `laravel` and `testing` databases and preserves an existing `.env`. It does not seed an administrator or configure external API/storage credentials. SSR is disabled in the generated orb `.env`; rebuild assets with `npm run build` after frontend edits.
