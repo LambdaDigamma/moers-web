@@ -22,6 +22,7 @@ export interface MemberOrganisation {
     id: number;
     name: string;
     slug: string;
+    logoPath: string | null;
     role: OrganisationRoleValue;
     roleLabel: string;
 }

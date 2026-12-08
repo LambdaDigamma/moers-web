@@ -49,3 +49,20 @@ test('authenticated users can update an event remove collection', function () {
     });
 
 });
+
+test('the edit form saves the moments it sends, with their time zone', function () {
+    $admin = UserFactory::new()->admin()->create();
+    $event = Event::factory()->create(['name' => 'Lichterzauber']);
+
+    $this->actingAs($admin)->put(route('events.update', $event), [
+        'name' => 'Lichterzauber',
+        'description' => null,
+        'start_date' => '2026-12-08T15:00:00.000Z',
+        'end_date' => '2026-12-08T20:00:00.000Z',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $event = Event::withNotPublished()->findOrFail($event->id);
+
+    expect($event->start_date->utc()->toIso8601ZuluString())->toBe('2026-12-08T15:00:00Z')
+        ->and($event->end_date->utc()->toIso8601ZuluString())->toBe('2026-12-08T20:00:00Z');
+});

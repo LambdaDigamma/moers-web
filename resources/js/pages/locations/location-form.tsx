@@ -2,7 +2,7 @@ import { DefaultContainer } from '@/components/default-container';
 import { EditableMediaItem, LocationMediaEditor, editableMediaItemFromServer } from '@/components/location-media-editor';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ErrorMessage, Field, FieldGroup } from '@/components/ui/fieldset';
+import { ErrorMessage, Field } from '@/components/ui/fieldset';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -103,7 +103,7 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
             !location ||
             !(await confirm({
                 title: 'Ort löschen?',
-                description: 'Soll dieser Ort wirklich geloescht werden?',
+                description: 'Soll dieser Ort wirklich gelöscht werden?',
                 confirmText: 'Löschen',
                 cancelText: 'Abbrechen',
                 variant: 'destructive',
@@ -135,8 +135,8 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
                         </h1>
                         <p className="max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
                             {returnToEvent
-                                ? `Du bearbeitest einen Ort fuer die Veranstaltung "${returnToEvent.name}".`
-                                : 'Pflege Stammdaten und Header-Bilder fuer einen Ort.'}
+                                ? `Du bearbeitest einen Ort für die Veranstaltung "${returnToEvent.name}".`
+                                : 'Pflege Stammdaten und Header-Bilder für einen Ort.'}
                         </p>
                     </div>
 
@@ -145,7 +145,7 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
                             asChild
                             variant="outline"
                         >
-                            <Link href={backUrl}>Zurueck</Link>
+                            <Link href={backUrl}>Zurück</Link>
                         </Button>
 
                         {mode === 'edit' ? (
@@ -155,7 +155,7 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
                                 onClick={destroyLocation}
                             >
                                 <Trash2 className="size-4" />
-                                Loeschen
+                                Löschen
                             </Button>
                         ) : null}
                     </div>
@@ -165,13 +165,13 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
                     className="space-y-8"
                     onSubmit={submit}
                 >
-                    <Card className="rounded-3xl border-zinc-200 dark:border-white/10">
+                    <Card>
                         <CardHeader>
                             <CardTitle>Stammdaten</CardTitle>
-                            <CardDescription>Die wichtigsten Daten fuer Karten, Detailansichten und Suche.</CardDescription>
+                            <CardDescription>Die wichtigsten Daten für Karten, Detailansichten und Suche.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <FieldGroup className="grid gap-6 md:grid-cols-2">
+                            <div className="grid gap-6 md:grid-cols-2">
                                 <Field className="md:col-span-2">
                                     <Label htmlFor="location-name">Name</Label>
                                     <Input
@@ -197,7 +197,7 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
                                 </Field>
 
                                 <Field>
-                                    <Label htmlFor="location-lng">Laengengrad</Label>
+                                    <Label htmlFor="location-lng">Längengrad</Label>
                                     <Input
                                         id="location-lng"
                                         type="number"
@@ -210,7 +210,7 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
                                 </Field>
 
                                 <Field>
-                                    <Label htmlFor="location-street-name">Strasse</Label>
+                                    <Label htmlFor="location-street-name">Straße</Label>
                                     <Input
                                         id="location-street-name"
                                         value={form.data.street_name}
@@ -309,11 +309,11 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
                                     />
                                     {form.errors.tags ? <ErrorMessage>{form.errors.tags}</ErrorMessage> : null}
                                 </Field>
-                            </FieldGroup>
+                            </div>
                         </CardContent>
                     </Card>
 
-                    <Card className="rounded-3xl border-zinc-200 dark:border-white/10">
+                    <Card>
                         <CardHeader>
                             <CardTitle>Medien</CardTitle>
                             <CardDescription>Mehrere Header-Bilder inklusive Reihenfolge und Zusatzinformationen.</CardDescription>

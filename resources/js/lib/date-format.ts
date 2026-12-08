@@ -1,17 +1,13 @@
-const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+import { dateTimeFormat, dayDifference } from '@/lib/date';
 
-export const dayDifference = (value: string | Date, reference: Date = new Date()) => {
-    const date = typeof value === 'string' ? new Date(value) : value;
-
-    return Math.round((startOfDay(date).getTime() - startOfDay(reference).getTime()) / 86_400_000);
-};
+export { dayDifference };
 
 export const formatDate = (value: string | null, options: Intl.DateTimeFormatOptions) => {
     if (!value) {
         return null;
     }
 
-    return new Intl.DateTimeFormat('de-DE', options).format(new Date(value));
+    return dateTimeFormat(options).format(new Date(value));
 };
 
 export const formatRelativeDay = (value: string) => {
@@ -31,9 +27,10 @@ export const formatRelativeDay = (value: string) => {
 const monthAbbreviations = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
 
 export const formatDayMonth = (value: string) => {
-    const date = new Date(value);
+    const parts = dateTimeFormat({ day: 'numeric', month: 'numeric' }).formatToParts(new Date(value));
+    const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((candidate) => candidate.type === type)?.value);
 
-    return `${date.getDate()}. ${monthAbbreviations[date.getMonth()]}`;
+    return `${part('day')}. ${monthAbbreviations[part('month') - 1]}`;
 };
 
 const weekdayShort = (value: string) => formatDate(value, { weekday: 'short' })?.replace('.', '') ?? '';

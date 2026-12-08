@@ -3,6 +3,7 @@
 namespace Modules\Management\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Modules\Management\Models\Organisation;
 
 class UpdateOrganisationSettingsRequest extends FormRequest
@@ -28,6 +29,8 @@ class UpdateOrganisationSettingsRequest extends FormRequest
             'street' => ['nullable', 'string', 'max:255'],
             'postcode' => ['nullable', 'string', 'max:20'],
             'city' => ['nullable', 'string', 'max:255'],
+            'logo' => ['nullable', 'image', 'max:5120'],
+            'remove_logo' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -47,6 +50,8 @@ class UpdateOrganisationSettingsRequest extends FormRequest
             'street.max' => 'Die Straße darf höchstens 255 Zeichen lang sein.',
             'postcode.max' => 'Die Postleitzahl darf höchstens 20 Zeichen lang sein.',
             'city.max' => 'Der Ort darf höchstens 255 Zeichen lang sein.',
+            'logo.image' => 'Das Logo muss ein Bild sein.',
+            'logo.max' => 'Das Logo darf höchstens 5 MB groß sein.',
         ];
     }
 
@@ -58,7 +63,7 @@ class UpdateOrganisationSettingsRequest extends FormRequest
     public function organisationAttributes(): array
     {
         return [
-            ...$this->validated(),
+            ...Arr::except($this->validated(), ['logo', 'remove_logo']),
             'description' => $this->validated('description') ?? '',
         ];
     }

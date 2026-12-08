@@ -1,5 +1,6 @@
 import { AutoDateRange } from '@/components/auto-timerange';
 import { DefaultContainer } from '@/components/default-container';
+import { OrganisationLogo } from '@/components/organisation-logo';
 import { SeoHead } from '@/components/seo-head';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatCollectionLabel, getEventAddressLabel, getEventLocationLabel, getEventMapsUrl, getEventPrimaryLabel } from '@/lib/events';
 import { EventRow } from '@/pages/events/event-row';
 import { Link } from '@inertiajs/react';
-import { ArrowUpRight, CalendarDays, ChevronLeft, Globe, MapPin, Ticket, UserRound } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChevronLeft, Globe, MapPin, Ticket } from 'lucide-react';
 import { ReactNode } from 'react';
 import Event = Modules.Events.Data.Event;
 
@@ -22,7 +23,9 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
     const description = event.description?.trim() ?? null;
     const normalizedDescription = description?.replace(/\s+/g, ' ').trim() ?? null;
     const normalizedExcerpt = event.excerpt?.replace(/\s+/g, ' ').trim() ?? null;
-    const leadText = event.teaser?.trim() ?? (normalizedExcerpt && normalizedExcerpt !== normalizedDescription ? event.excerpt : null);
+    const excerptRepeatsDescription =
+        normalizedExcerpt != null && normalizedDescription?.startsWith(normalizedExcerpt.replace(/(\.\.\.|…)$/, '').trim());
+    const leadText = event.teaser?.trim() || (normalizedExcerpt && !excerptRepeatsDescription ? event.excerpt : null);
     const organizerAddress = [event.organizerStreet, [event.organizerPostcode, event.organizerCity].filter(Boolean).join(' ')]
         .filter(Boolean)
         .join(', ');
@@ -45,7 +48,8 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
     ) : (
         'Termin offen'
     );
-    const scheduleLabel = event.showsDateComponent ? (event.showsTimeComponent ? 'Beginn' : 'Datum') : 'Termin';
+    const scheduleLabel =
+        event.showsDateComponent && !event.showsTimeComponent ? 'Datum' : event.showsTimeComponent && !event.endDate ? 'Beginn' : 'Termin';
 
     return (
         <>
@@ -226,7 +230,7 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
 
                         {/* Sidebar */}
                         <aside className="space-y-8">
-                            <Card className="border-border bg-card gap-4 rounded-xl shadow-none">
+                            <Card className="border-border bg-card gap-0 rounded-xl py-0 shadow-none">
                                 <CardHeader className="px-6 pt-6 pb-2">
                                     <CardTitle className="text-foreground text-sm font-semibold">Informationen</CardTitle>
                                 </CardHeader>
@@ -237,18 +241,6 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                                             label={scheduleLabel}
                                             value={scheduleSummary}
                                         />
-                                        {event.showsTimeComponent && event.endDate ? (
-                                            <DetailItem
-                                                icon={<CalendarDays className="size-4" />}
-                                                label="Voraussichtliches Ende"
-                                                value={
-                                                    <AutoDateRange
-                                                        start={event.endDate}
-                                                        end={event.endDate}
-                                                    />
-                                                }
-                                            />
-                                        ) : null}
                                         <DetailItem
                                             icon={<MapPin className="size-4" />}
                                             label="Anschrift"
@@ -310,23 +302,17 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                             </Card>
 
                             {hasOrganizerDetails ? (
-                                <Card className="border-border bg-card gap-4 rounded-xl shadow-none">
+                                <Card className="border-border bg-card gap-0 rounded-xl py-0 shadow-none">
                                     <CardHeader className="px-6 pt-6 pb-2">
                                         <CardTitle className="text-foreground text-sm font-semibold">Veranstalter</CardTitle>
-                                    </CardHeader>{' '}
+                                    </CardHeader>
                                     <CardContent className="space-y-6 px-6 pt-2 pb-6">
                                         <div className="flex items-center gap-4">
-                                            {event.organisationLogoPath ? (
-                                                <img
-                                                    src={event.organisationLogoPath}
-                                                    alt={event.organisationName ?? 'Organisation'}
-                                                    className="size-12 rounded-xl border border-zinc-200 bg-white object-cover shadow-sm dark:border-white/10"
-                                                />
-                                            ) : (
-                                                <div className="flex size-12 items-center justify-center rounded-xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-white/5">
-                                                    <UserRound className="size-5 text-zinc-400" />
-                                                </div>
-                                            )}
+                                            <OrganisationLogo
+                                                name={event.organisationName ?? 'Organisation'}
+                                                logoPath={event.organisationLogoPath}
+                                                className="size-12 rounded-xl text-lg"
+                                            />
 
                                             <div className="min-w-0 flex-1">
                                                 <p className="text-foreground truncate font-semibold">{event.organisationName ?? 'Organisation'}</p>

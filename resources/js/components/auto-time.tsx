@@ -14,7 +14,7 @@ export const AutoDateTime: React.FC<DateFormatterProps> = ({ dateString, options
     const formattedDate = formatDateTime(dateString, options);
 
     if (formattedDate == null) {
-        return <span role="alert">Ungueltiges Datum</span>;
+        return <span role="alert">Ungültiges Datum</span>;
     }
 
     return <time dateTime={dateString}>{formattedDate}</time>;

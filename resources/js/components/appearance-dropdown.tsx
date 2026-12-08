@@ -35,7 +35,7 @@ export function AppearanceDropdown({ className }: { className?: string }) {
                     ) : (
                         <Laptop className="size-4 opacity-80 group-hover:opacity-100" />
                     )}
-                    <span className="sr-only">Darstellung auswaehlen</span>
+                    <span className="sr-only">Darstellung auswählen</span>
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent

@@ -80,14 +80,14 @@ const EditEventVenue = ({
 
     return (
         <div>
-            <Head title="Venue bearbeiten" />
+            <Head title={`Ort · ${event.name} bearbeiten`} />
             <DefaultContainer className="space-y-8 py-8">
-                <Card className="rounded-3xl border-zinc-200 dark:border-white/10">
+                <Card>
                     <CardHeader>
-                        <CardTitle>Ort fuer die Veranstaltung</CardTitle>
+                        <CardTitle>Ort für die Veranstaltung</CardTitle>
                         <CardDescription>
-                            Waehle den passenden Ort fuer {event.name} aus. Wenn etwas fehlt, kannst du direkt von hier einen neuen Ort anlegen oder
-                            den ausgewaehlten Ort pflegen.
+                            Wähle den passenden Ort für {event.name} aus. Wenn etwas fehlt, kannst du direkt von hier einen neuen Ort anlegen oder den
+                            ausgewählten Ort pflegen.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
@@ -102,7 +102,7 @@ const EditEventVenue = ({
                         </Field>
 
                         <Field>
-                            <Label id={venueSelectLabelId}>Ort auswaehlen</Label>
+                            <Label id={venueSelectLabelId}>Ort auswählen</Label>
                             <Select
                                 value={form.data.place_id ?? undefined}
                                 onValueChange={(value) => form.setData('place_id', value === 'none' ? null : value)}
@@ -111,7 +111,7 @@ const EditEventVenue = ({
                                     aria-labelledby={venueSelectLabelId}
                                     className="h-11 rounded-xl border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-950"
                                 >
-                                    <SelectValue placeholder="Ort auswaehlen" />
+                                    <SelectValue placeholder="Ort auswählen" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="none">Kein Ort</SelectItem>
@@ -159,7 +159,7 @@ const EditEventVenue = ({
                                 >
                                     <Link href={selectedLocationEditUrl}>
                                         <Pencil className="size-4" />
-                                        Ausgewaehlten Ort bearbeiten
+                                        Ausgewählten Ort bearbeiten
                                     </Link>
                                 </Button>
                             ) : null}
@@ -168,7 +168,7 @@ const EditEventVenue = ({
                 </Card>
 
                 {activeLocation ? (
-                    <Card className="overflow-hidden rounded-3xl border-zinc-200 dark:border-white/10">
+                    <Card className="gap-0 overflow-hidden py-0">
                         <div className="grid gap-0 lg:grid-cols-[minmax(0,420px)_1fr]">
                             <div className="relative min-h-64 bg-zinc-100 dark:bg-white/5">
                                 {activeLocation.media_collections.header?.[0] ? (

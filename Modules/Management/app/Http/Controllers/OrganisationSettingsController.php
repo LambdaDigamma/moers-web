@@ -28,6 +28,7 @@ class OrganisationSettingsController extends Controller
                 'street' => $organisation->street,
                 'postcode' => $organisation->postcode,
                 'city' => $organisation->city,
+                'logo_url' => $organisation->logo_path,
             ],
         ]);
     }
@@ -35,6 +36,14 @@ class OrganisationSettingsController extends Controller
     public function update(UpdateOrganisationSettingsRequest $request, Organisation $organisation): RedirectResponse
     {
         $organisation->update($request->organisationAttributes());
+
+        if ($request->boolean('remove_logo')) {
+            $organisation->clearMediaCollection(Organisation::LOGO_COLLECTION);
+        }
+
+        if ($request->hasFile('logo')) {
+            $organisation->addMedia($request->file('logo'))->toMediaCollection(Organisation::LOGO_COLLECTION);
+        }
 
         Inertia::flash('success', 'Die Einstellungen wurden gespeichert.');
 

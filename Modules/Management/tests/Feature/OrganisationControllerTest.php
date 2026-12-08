@@ -2,7 +2,9 @@
 
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Events\Models\Event;
 use Modules\Management\Models\Organisation;
+use Modules\News\Models\Post;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -31,6 +33,27 @@ it('shows public organisation pages without authentication', function () {
 
     get(route('organisations.show', $organisation))
         ->assertSuccessful();
+});
+
+it('shows an organisation\'s contact, next events and latest posts on its overview', function () {
+    $organisation = Organisation::factory()->create(['email' => 'info@kultur.example', 'city' => 'Moers']);
+    $next = Event::factory()->for($organisation)->published()->create(['name' => 'Konzert', 'start_date' => now()->addDays(2), 'end_date' => null]);
+    Event::factory()->for($organisation)->published()->create(['start_date' => now()->subWeek(), 'end_date' => now()->subWeek()->addHours(2)]);
+    Event::factory()->for($organisation)->notPublished()->create(['start_date' => now()->addDay()]);
+    Event::factory()->published()->create(['start_date' => now()->addDay()]);
+    $post = Post::factory()->for($organisation)->published()->create(['title' => 'Neues Programm']);
+    Post::factory()->for($organisation)->notPublished()->create();
+
+    get(route('organisations.show', $organisation))
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('organisations/show-organisation')
+            ->where('contact.email', 'info@kultur.example')
+            ->where('contact.city', 'Moers')
+            ->has('upcomingEvents', 1)
+            ->where('upcomingEvents.0.id', $next->id)
+            ->has('latestPosts', 1)
+            ->where('latestPosts.0.id', $post->id));
 });
 
 it('lets only platform admins create organisations', function () {

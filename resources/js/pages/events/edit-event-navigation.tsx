@@ -6,7 +6,6 @@ import Event = Modules.Events.Data.Event;
 
 export const EditEventNavigation = ({ className, ...props }: React.ComponentPropsWithoutRef<'nav'>) => {
     const event = usePage().props.event as Event;
-    // Placeholder navigation, adjust as needed
     return (
         <Navbar
             {...props}
@@ -17,13 +16,13 @@ export const EditEventNavigation = ({ className, ...props }: React.ComponentProp
                     href={route('events.edit', [event.id])}
                     current={route().current('events.edit', [event.id])}
                 >
-                    General
+                    Allgemein
                 </NavbarItem>
                 <NavbarItem
                     href={route('events.venue.edit', [event.id])}
                     current={route().current('events.venue.edit', [event.id])}
                 >
-                    Venue
+                    Ort
                 </NavbarItem>
             </NavbarSection>
         </Navbar>

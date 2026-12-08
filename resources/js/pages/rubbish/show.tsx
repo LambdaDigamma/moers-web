@@ -16,6 +16,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePrimaryRubbishStreet } from '@/hooks/use-primary-rubbish-street';
 import AppLayout from '@/layouts/app-layout';
+import { dayKey } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
 import { CalendarPlus, ChevronLeft, ChevronRight, Download, FileText, Leaf, Recycle, Star, Trash2 } from 'lucide-react';
@@ -99,15 +100,13 @@ function formatLongDate(date: string): string {
         day: '2-digit',
         month: 'long',
         year: 'numeric',
-    }).format(new Date(date));
+        timeZone: 'UTC',
+    }).format(new Date(`${date}T00:00:00Z`));
 }
 
-function formatListDate(date: string): string {
-    return new Intl.DateTimeFormat('de-DE', {
-        weekday: 'short',
-        day: '2-digit',
-        month: '2-digit',
-    }).format(new Date(date));
+/** The short weekday of a calendar day such as `2026-12-08`, as `Di`. */
+function formatWeekday(date: string): string {
+    return new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`)).replace('.', '');
 }
 
 function formatMonthLabel(monthKey: string): string {
@@ -138,7 +137,7 @@ function dateKey(date: Date): string {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-const todayKey = dateKey(new Date());
+const todayKey = dayKey(new Date());
 
 function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
     const { primaryStreet, isLoaded, setPrimaryStreet, clearPrimaryStreet } = usePrimaryRubbishStreet();
@@ -176,7 +175,7 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
                     title={street.name}
                     description={street.street_addition || 'Abfallkalender und Terminübersicht'}
                     actions={
-                        <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                             {isLoaded ? (
                                 <Button
                                     type="button"
@@ -193,9 +192,9 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
                                                   })
                                     }
                                     aria-pressed={isPrimaryStreet}
-                                    className="h-9 px-4"
+                                    className="h-9 px-3 sm:px-4"
                                 >
-                                    <Star className={cn('mr-2 size-4', isPrimaryStreet && 'fill-current')} />
+                                    <Star className={cn('size-4', isPrimaryStreet && 'fill-current')} />
                                     {isPrimaryStreet ? 'Gespeichert' : 'Meine Straße'}
                                 </Button>
                             ) : null}
@@ -207,7 +206,7 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
                                     asChild
                                     variant="outline"
                                     size="sm"
-                                    className="h-9 px-4"
+                                    className="h-9 px-3 sm:px-4"
                                 >
                                     <a
                                         href={downloads.pdf_download_url}
@@ -215,7 +214,7 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
                                         rel="noreferrer"
                                         download
                                     >
-                                        <Download className="mr-2 size-4" />
+                                        <Download className="size-4" />
                                         PDF
                                     </a>
                                 </Button>
@@ -225,9 +224,9 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
                                         <Button
                                             variant="outline"
                                             size="sm"
-                                            className="h-9 px-4"
+                                            className="h-9 px-3 sm:px-4"
                                         >
-                                            <CalendarPlus className="mr-2 size-4" />
+                                            <CalendarPlus className="size-4" />
                                             Abonnieren
                                         </Button>
                                     </DropdownMenuTrigger>
@@ -349,10 +348,10 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
                                                 >
                                                     <div className="border-border flex flex-col items-center border-r pr-4">
                                                         <div className="text-xs font-semibold text-zinc-400 uppercase">
-                                                            {formatListDate(group.date).split(' ')[0]}
+                                                            {formatWeekday(group.date)}
                                                         </div>
                                                         <div className="text-xl font-semibold text-zinc-950 tabular-nums dark:text-white">
-                                                            {formatListDate(group.date).split(' ')[1].split('.')[0]}
+                                                            {group.date.slice(8, 10)}
                                                         </div>
                                                     </div>
                                                     <div className="flex flex-wrap gap-2">
@@ -375,7 +374,7 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
                                 </div>
 
                                 {/* Desktop: Calendar View */}
-                                <Card className="overflow-hidden py-0 shadow-none lg:col-span-7">
+                                <Card className="gap-0 overflow-hidden py-0 shadow-none lg:sticky lg:top-6 lg:col-span-7 lg:self-start">
                                     <CardHeader className="border-border border-b px-6 py-4">
                                         <CardTitle className="text-base font-semibold">Kalenderansicht</CardTitle>
                                     </CardHeader>

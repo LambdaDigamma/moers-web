@@ -14,7 +14,8 @@ export type ParkingAreaSummary = {
 
 const lowAvailabilityThreshold = 0.1;
 
-const freeSpacesOf = (area: ParkingAreaSummary) => (area.capacity === null ? null : Math.max(0, area.capacity - (area.occupied ?? 0)));
+const freeSpacesOf = (area: ParkingAreaSummary) =>
+    area.capacity === null || area.occupied === null ? null : Math.max(0, area.capacity - area.occupied);
 
 const isAlmostFull = (area: ParkingAreaSummary) => {
     const freeSpaces = freeSpacesOf(area);

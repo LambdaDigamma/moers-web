@@ -86,7 +86,7 @@ class ParkingController extends Controller
                 'updated_at' => $parkingArea->updated_at?->toIso8601String(),
             ],
             'pastOccupancy' => $pastOccupancy,
-            'imageUrl' => $imageUrl,
+            'imageUrl' => $imageUrl ?: null,
             'lat' => $lat,
             'lng' => $lng,
             'googleMapsUrl' => $lat && $lng ? "https://www.google.com/maps/dir/?api=1&destination=$lat,$lng" : null,

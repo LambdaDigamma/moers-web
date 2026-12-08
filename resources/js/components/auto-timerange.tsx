@@ -12,7 +12,7 @@ export const AutoDateRange: React.FC<DateRangeProps> = ({ start, end, showTime =
     const formattedRange = formatEventDateRange(start, end, { showTime, isMultiDay });
 
     if (!start || formattedRange == null) {
-        return <span role="alert">Ungueltiger Zeitraum</span>;
+        return <span role="alert">Ungültiger Zeitraum</span>;
     }
 
     return (

@@ -73,7 +73,7 @@ export function NativeDialog({ open, title, onClose, footer, children }: NativeD
                 </h2>
                 <button
                     type="button"
-                    aria-label="Dialog schliessen"
+                    aria-label="Dialog schließen"
                     className="rounded-full p-2 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white"
                     onClick={onClose}
                 >

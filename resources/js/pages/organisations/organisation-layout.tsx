@@ -1,12 +1,13 @@
 import { DefaultContainer } from '@/components/default-container';
 import { DetailHeader } from '@/components/detail-header';
+import { OrganisationLogo } from '@/components/organisation-logo';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import AppLayout from '@/layouts/app-layout';
 import { OrganisationNavigation } from '@/pages/organisations/organisation-navigation';
 import { type OrganisationAccessSharedData } from '@/types/organisation-access';
 import { usePage } from '@inertiajs/react';
-import { CircleCheck, UserRound } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 /**
@@ -24,24 +25,18 @@ export default function OrganisationLayout({ children }: { children: ReactNode }
             <DetailHeader
                 content={
                     <div className="flex items-start gap-4 sm:items-center sm:gap-6">
-                        <div className="border-border bg-muted size-14 shrink-0 overflow-hidden rounded-lg border sm:size-20">
-                            {organisation.logoPath ? (
-                                <img
-                                    src={organisation.logoPath}
-                                    alt={organisation.name}
-                                    className="h-full w-full object-cover"
-                                />
-                            ) : (
-                                <div className="flex h-full w-full items-center justify-center">
-                                    <UserRound className="size-10 text-zinc-300 dark:text-zinc-700" />
-                                </div>
-                            )}
-                        </div>
+                        <OrganisationLogo
+                            name={organisation.name}
+                            logoPath={organisation.logoPath}
+                            className="size-14 rounded-xl text-xl sm:size-20 sm:text-3xl"
+                        />
                         <div className="flex min-w-0 flex-col gap-2">
-                            <h1 className="font-display tracking-heading text-foreground text-2xl leading-tight font-semibold sm:text-4xl">
+                            <h1 className="font-display tracking-heading text-foreground text-2xl leading-tight font-semibold text-balance sm:text-4xl">
                                 {organisation.name}
                             </h1>
-                            {organisation.description && <p className="text-muted-foreground line-clamp-2 max-w-2xl">{organisation.description}</p>}
+                            {organisation.description && !route().current('organisations.show') && (
+                                <p className="text-muted-foreground line-clamp-2 max-w-2xl">{organisation.description}</p>
+                            )}
                         </div>
                     </div>
                 }

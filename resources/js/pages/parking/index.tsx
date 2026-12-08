@@ -36,7 +36,7 @@ const ParkingIndex = ({ parkingAreas }: { parkingAreas: ParkingArea[] }) => (
             ) : (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     {parkingAreas.map((area) => {
-                        const freeSpaces = area.capacity === null ? null : Math.max(0, area.capacity - (area.occupied ?? 0));
+                        const freeSpaces = area.capacity === null || area.occupied === null ? null : Math.max(0, area.capacity - area.occupied);
                         const occupancy = area.capacity ? Math.min(100, ((area.occupied ?? 0) / area.capacity) * 100) : 0;
                         const isOpen = area.state === 'open';
                         const almostFull = isOpen && occupancy > 90;

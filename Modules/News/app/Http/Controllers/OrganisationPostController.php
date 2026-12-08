@@ -42,7 +42,8 @@ class OrganisationPostController extends Controller
             ->ownedBy($organisation)
             ->with(['feeds', 'media'])
             ->when($isMember, fn ($query) => $query->withNotPublished()->withArchived())
-            ->chronological()
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
             ->paginate(9)
             ->through(fn (Post $post) => $this->postListItem($post->setRelation('organisation', $organisation), $viewer))
             ->withQueryString();

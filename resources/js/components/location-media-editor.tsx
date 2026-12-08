@@ -136,7 +136,7 @@ export function LocationMediaEditor({ items, onChange, error }: LocationMediaEdi
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">Header-Bilder</h2>
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400">Das erste Bild dient in den Apps als Hero-Bild fuer den Ort.</p>
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">Das erste Bild dient in den Apps als Hero-Bild für den Ort.</p>
                 </div>
 
                 <label className="inline-flex cursor-pointer items-center">
@@ -149,7 +149,7 @@ export function LocationMediaEditor({ items, onChange, error }: LocationMediaEdi
                     />
                     <span className="bg-primary text-primary-foreground hover:bg-primary/90 peer-focus-visible:border-ring peer-focus-visible:ring-ring/50 inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium shadow-xs transition peer-focus-visible:ring-[3px] peer-focus-visible:outline-none">
                         <ImagePlus className="size-4" />
-                        Bilder hinzufuegen
+                        Bilder hinzufügen
                     </span>
                 </label>
             </div>

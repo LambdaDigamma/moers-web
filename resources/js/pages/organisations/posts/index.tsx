@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { dateTimeFormat } from '@/lib/date';
 import { OrganisationTabPage } from '@/pages/organisations/organisation-layout';
 import { type OrganisationAccessSharedData } from '@/types/organisation-access';
 import { Head, Link, usePage } from '@inertiajs/react';
@@ -32,10 +33,7 @@ function formatDateTime(value: string | null) {
         return value;
     }
 
-    return new Intl.DateTimeFormat('de-DE', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(date);
+    return dateTimeFormat({ dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
 function PostStatus({ post }: { post: PostListItem }) {

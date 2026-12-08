@@ -22,7 +22,7 @@ import { format, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ExternalLink, Info, MapPin, Navigation, TrendingUp } from 'lucide-react';
-import { ReactNode, useMemo } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
 import { Line } from 'react-chartjs-2';
 import ParkingArea = Modules.Parking.Data.ParkingArea;
 
@@ -44,6 +44,9 @@ interface Props {
 }
 
 const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat, lng }: Props) => {
+    const [mapFailed, setMapFailed] = useState(false);
+    const mapImageUrl = imageUrl && !mapFailed ? imageUrl : null;
+
     const freeSites = useMemo(() => {
         if (parkingArea.capacity === null || parkingArea.occupied === null) return null;
         return Math.max(0, parkingArea.capacity - parkingArea.occupied);
@@ -188,7 +191,7 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                                 animate={{ opacity: 1, scale: 1 }}
                                 transition={{ delay: 0.3 }}
                             >
-                                <Card className="border-border bg-card overflow-hidden py-0 shadow-none">
+                                <Card className="border-border bg-card gap-0 overflow-hidden py-0 shadow-none">
                                     <CardHeader className="border-border border-b py-4">
                                         <div className="flex items-center justify-between">
                                             <CardTitle className="text-base font-semibold">Verfügbarkeit</CardTitle>
@@ -296,7 +299,7 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: 0.4 }}
                             >
-                                <Card className="border-border bg-card py-0 shadow-none">
+                                <Card className="border-border bg-card gap-0 py-0 shadow-none">
                                     <CardHeader className="border-border border-b py-4">
                                         <div className="flex items-center justify-between">
                                             <div className="space-y-0.5">
@@ -324,83 +327,75 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                                 </Card>
                             </motion.div>
 
-                            <motion.div
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.6 }}
-                            >
-                                <Card className="border-border bg-card overflow-hidden py-0 shadow-none">
-                                    <CardHeader className="border-border border-b py-4">
-                                        <CardTitle className="text-base font-semibold">Standort</CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="p-0">
-                                        <div className="group relative">
-                                            <div className="aspect-video w-full overflow-hidden md:aspect-[21/9]">
-                                                {imageUrl ? (
+                            {lat != null && lng != null ? (
+                                <motion.div
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: 0.6 }}
+                                >
+                                    <Card className="border-border bg-card gap-0 overflow-hidden py-0 shadow-none">
+                                        <CardHeader className="border-border border-b py-4">
+                                            <CardTitle className="text-base font-semibold">Standort</CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="p-0">
+                                            {mapImageUrl ? (
+                                                <div className="bg-muted aspect-video w-full overflow-hidden md:aspect-[21/9]">
                                                     <img
-                                                        src={imageUrl}
-                                                        alt={`Standort von ${parkingArea.name}`}
-                                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                                        src={mapImageUrl}
+                                                        alt={`Karte mit dem Standort von ${parkingArea.name}`}
+                                                        onError={() => setMapFailed(true)}
+                                                        className="h-full w-full object-cover"
                                                     />
-                                                ) : (
-                                                    <div className="bg-muted flex h-full w-full items-center justify-center">
-                                                        <MapPin className="size-10 text-zinc-200" />
+                                                </div>
+                                            ) : null}
+                                            <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                                                <div className="flex min-w-0 items-center gap-3">
+                                                    <div className="bg-muted text-foreground flex size-10 shrink-0 items-center justify-center rounded-lg">
+                                                        <MapPin className="size-5" />
                                                     </div>
-                                                )}
-                                            </div>
-
-                                            {/* Info Overlay Card - Re-designed to be more subtle */}
-                                            <div className="absolute inset-x-3 bottom-3 md:inset-x-auto md:right-3 md:bottom-3 md:w-72">
-                                                <div className="border-border bg-card rounded-xl border p-4 shadow-sm">
-                                                    <div className="mb-3 flex items-center gap-3">
-                                                        <div className="bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-                                                            <MapPin className="size-4" />
-                                                        </div>
-                                                        <div className="min-w-0">
-                                                            <div className="text-foreground truncate text-sm font-semibold">{parkingArea.name}</div>
-                                                            <div className="text-[10px] font-medium text-zinc-500">47441 Moers, Deutschland</div>
-                                                        </div>
+                                                    <div className="min-w-0">
+                                                        <div className="text-foreground truncate text-sm font-semibold">{parkingArea.name}</div>
+                                                        <div className="text-muted-foreground text-xs">Moers</div>
                                                     </div>
-
-                                                    <div className="flex gap-2">
-                                                        {googleMapsUrl && (
-                                                            <Button
-                                                                asChild
-                                                                size="sm"
-                                                                className="flex-1"
-                                                            >
-                                                                <a
-                                                                    href={googleMapsUrl}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                >
-                                                                    <Navigation className="mr-1 size-3" />
-                                                                    Route
-                                                                </a>
-                                                            </Button>
-                                                        )}
+                                                </div>
+                                                <div className="flex gap-2">
+                                                    {googleMapsUrl && (
                                                         <Button
-                                                            variant="outline"
-                                                            size="icon"
-                                                            aria-label="Standort in Google Maps öffnen"
-                                                            className="size-8 shrink-0"
                                                             asChild
+                                                            size="sm"
+                                                            className="flex-1 sm:flex-none"
                                                         >
                                                             <a
-                                                                href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
+                                                                href={googleMapsUrl}
                                                                 target="_blank"
                                                                 rel="noopener noreferrer"
                                                             >
-                                                                <ExternalLink className="size-3.5" />
+                                                                <Navigation className="size-4" />
+                                                                Route planen
                                                             </a>
                                                         </Button>
-                                                    </div>
+                                                    )}
+                                                    <Button
+                                                        asChild
+                                                        size="sm"
+                                                        variant="outline"
+                                                        className="flex-1 sm:flex-none"
+                                                    >
+                                                        <a
+                                                            href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                        >
+                                                            <ExternalLink className="size-4" />
+                                                            Auf Karte öffnen
+                                                        </a>
+                                                    </Button>
                                                 </div>
                                             </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            </motion.div>
+                                        </CardContent>
+                                    </Card>
+                                </motion.div>
+                            ) : null}
                         </div>
                     </div>
                 </DefaultContainer>

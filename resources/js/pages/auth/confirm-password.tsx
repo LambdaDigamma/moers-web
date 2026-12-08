@@ -24,20 +24,19 @@ export default function ConfirmPassword() {
 
     return (
         <AuthLayout
-            title="Confirm your password"
-            description="This is a secure area of the application. Please confirm your password before continuing."
+            title="Passwort bestätigen"
+            description="Dieser Bereich ist besonders geschützt. Bitte gib zur Sicherheit dein Passwort ein."
         >
-            <Head title="Confirm password" />
+            <Head title="Passwort bestätigen" />
 
             <form onSubmit={submit}>
                 <div className="space-y-6">
                     <div className="grid gap-2">
-                        <Label htmlFor="password">Password</Label>
+                        <Label htmlFor="password">Passwort</Label>
                         <Input
                             id="password"
                             type="password"
                             name="password"
-                            placeholder="Password"
                             autoComplete="current-password"
                             value={data.password}
                             autoFocus
@@ -53,7 +52,7 @@ export default function ConfirmPassword() {
                             disabled={processing}
                         >
                             {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                            Confirm password
+                            Weiter
                         </Button>
                     </div>
                 </div>

@@ -1,8 +1,12 @@
 <?php
 
+use App\Models\Page;
+use App\Models\PageBlock;
 use App\Models\User;
 use Database\Factories\UserFactory;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
@@ -50,6 +54,60 @@ it('shows a public news detail page for published posts', function () {
             ->component('news/show')
             ->where('post.title', 'Neuer Wochenmarkt')
             ->where('post.summary', 'Der Wochenmarkt findet ab sofort mittwochs statt.'));
+});
+
+it('shows a post\'s header picture, source and body on its detail page', function () {
+    Storage::fake('media');
+    $page = Page::factory()->published()->create();
+    PageBlock::factory()->published()->create([
+        'page_id' => $page->id,
+        'type' => 'tiptap-text',
+        'data' => ['de' => ['text' => ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Der Markt zieht auf den Neumarkt.']]],
+            ['type' => 'blockquote', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Wir freuen uns!']]]]],
+        ]]]],
+    ]);
+    $post = Post::factory()->published()->create(['title' => 'Neuer Wochenmarkt', 'summary' => 'Kurz gesagt.', 'page_id' => $page->id]);
+    $post->addMedia(UploadedFile::fake()->image('markt.jpg'))->toMediaCollection(Post::HEADER_COLLECTION);
+    Feed::factory()->create(['name' => 'Aus der Stadt'])->posts()->attach($post, ['order' => 0]);
+
+    get("/news/{$post->id}")
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('post.lead', 'Kurz gesagt.')
+            ->where('post.source_name', 'Aus der Stadt')
+            ->where('post.header_image.url', fn (string $url) => str_contains($url, 'markt'))
+            ->where('post.blocks.0.type', 'text')
+            ->where('post.blocks.0.text.content.0.content.0.text', 'Der Markt zieht auf den Neumarkt.')
+            ->where('post.blocks.1', ['type' => 'quote', 'text' => 'Wir freuen uns!', 'source' => null]));
+});
+
+it('leaves out the lead when the body starts with the summary', function () {
+    $page = Page::factory()->published()->create();
+    PageBlock::factory()->published()->create([
+        'page_id' => $page->id,
+        'type' => 'tiptap-text',
+        'data' => ['de' => ['text' => ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Kurz gesagt.']]],
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Und ausführlich.']]],
+        ]]]],
+    ]);
+    $post = Post::factory()->published()->create(['summary' => 'Kurz gesagt.', 'page_id' => $page->id]);
+
+    get("/news/{$post->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('post.lead', null)
+            ->has('post.blocks.0.text.content', 2));
+});
+
+it('shows the summary as the body of a post without content', function () {
+    $post = Post::factory()->published()->create(['summary' => 'Nur eine Zusammenfassung.']);
+
+    get("/news/{$post->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('post.lead', null)
+            ->where('post.header_image', null)
+            ->where('post.blocks.0.text.content.0.content.0.text', 'Nur eine Zusammenfassung.'));
 });
 
 it('does not expose unpublished news publicly', function () {

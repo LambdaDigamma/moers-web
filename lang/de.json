@@ -1,0 +1,18 @@
+{
+    "A reset link will be sent if the account exists.": "Wenn es ein Konto mit dieser E-Mail-Adresse gibt, schicken wir dir einen Link zum Zurücksetzen.",
+    "Unknown": "Unbekannt",
+    "Today": "Heute",
+    "Tomorrow": "Morgen",
+    "Verify Email Address": "E-Mail-Adresse bestätigen",
+    "Please click the button below to verify your email address.": "Bitte bestätige deine E-Mail-Adresse mit dem Button unten.",
+    "If you did not create an account, no further action is required.": "Wenn du kein Konto angelegt hast, musst du nichts weiter tun.",
+    "Reset Password Notification": "Passwort zurücksetzen",
+    "You are receiving this email because we received a password reset request for your account.": "Du erhältst diese E-Mail, weil für dein Konto das Zurücksetzen des Passworts angefordert wurde.",
+    "Reset Password": "Passwort zurücksetzen",
+    "This password reset link will expire in :count minutes.": "Dieser Link ist :count Minuten gültig.",
+    "If you did not request a password reset, no further action is required.": "Wenn du das nicht angefordert hast, musst du nichts weiter tun.",
+    "Whoops!": "Hoppla!",
+    "Hello!": "Hallo!",
+    "Regards,": "Viele Grüße,",
+    "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "Falls der Button „:actionText“ nicht funktioniert, kopiere diese Adresse in deinen Browser:"
+}

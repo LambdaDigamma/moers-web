@@ -434,7 +434,7 @@ export default function EditPost({ post, availableFeeds, initialContent, can }: 
                             <h1 className="text-foreground text-2xl font-semibold tracking-tight md:text-3xl">
                                 {post ? (post.title ?? 'Beitrag bearbeiten') : 'Beitrag erstellen'}
                             </h1>
-                            <div className="flex flex-wrap gap-2">{statusBadges(post)}</div>
+                            <div className="flex flex-wrap gap-2 lg:hidden">{statusBadges(post)}</div>
                         </div>
                     </div>
 

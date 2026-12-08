@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Management\Enums\OrganisationRole;
 use Modules\Management\Models\Organisation;
@@ -8,6 +10,7 @@ use Modules\Management\Models\Organisation;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\from;
 use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 use function Pest\Laravel\put;
 
 beforeEach(function () {
@@ -107,6 +110,31 @@ it('validates the settings with german messages', function (array $overrides, st
     'invalid website' => [['website_url' => 'ftp://example.com'], 'website_url', 'Bitte gib eine gültige Website-URL mit http oder https an.'],
     'long postcode' => [['postcode' => str_repeat('1', 21)], 'postcode', 'Die Postleitzahl darf höchstens 20 Zeichen lang sein.'],
 ]);
+
+it('replaces and removes the organisation logo', function () {
+    Storage::fake('media');
+    actingAs($this->owner);
+
+    post(route('organisations.settings.update', $this->organisation), [...validSettings(), '_method' => 'put', 'logo' => UploadedFile::fake()->image('alt.png')]);
+    post(route('organisations.settings.update', $this->organisation), [...validSettings(), '_method' => 'put', 'logo' => UploadedFile::fake()->image('neu.png')])
+        ->assertSessionHasNoErrors();
+
+    expect($this->organisation->fresh()->getMedia(Organisation::LOGO_COLLECTION)->pluck('file_name')->all())->toBe(['neu.png']);
+
+    get(route('organisations.settings.edit', $this->organisation))
+        ->assertInertia(fn (Assert $page) => $page->where('settings.logo_url', fn (string $url) => str_ends_with($url, 'neu.png')));
+
+    put(route('organisations.settings.update', $this->organisation), validSettings(['remove_logo' => true]));
+
+    expect($this->organisation->fresh()->logo_path)->toBeNull();
+});
+
+it('accepts only pictures as the logo', function () {
+    actingAs($this->owner);
+
+    post(route('organisations.settings.update', $this->organisation), [...validSettings(), '_method' => 'put', 'logo' => UploadedFile::fake()->create('logo.pdf', 10, 'application/pdf')])
+        ->assertSessionHasErrors(['logo' => 'Das Logo muss ein Bild sein.']);
+});
 
 it('sends the old organisation edit page to the settings tab', function () {
     actingAs($this->owner);

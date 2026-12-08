@@ -12,11 +12,12 @@ const popularLinks = (featuredParkingArea: HomeParkingArea | undefined): { label
     { label: 'Moers Festival', href: route('events.index', { search: 'Moers Festival' }) },
     { label: 'Wochenmarkt', href: route('events.index', { search: 'Wochenmarkt' }) },
     featuredParkingArea
-        ? { label: `Parkhaus ${featuredParkingArea.name}`, href: route('parking-areas.show', [featuredParkingArea.slug]) }
+        ? { label: featuredParkingArea.name, href: route('parking-areas.show', [featuredParkingArea.slug]) }
         : { label: 'Parkhäuser', href: route('parking-areas.index') },
 ];
 
-const featuredParkingAreaOf = (parkingAreas: HomeParkingArea[]) => parkingAreas.find((area) => area.state === 'open' && area.capacity !== null);
+const featuredParkingAreaOf = (parkingAreas: HomeParkingArea[]) =>
+    parkingAreas.find((area) => area.state === 'open' && area.capacity !== null && area.occupied !== null);
 
 function WasteStatCard() {
     const { primaryStreet, isLoaded } = usePrimaryRubbishStreet();
@@ -54,7 +55,7 @@ function WasteStatCard() {
 function ParkingStatCard({ parkingAreas }: { parkingAreas: HomeParkingArea[] }) {
     const featuredArea = featuredParkingAreaOf(parkingAreas);
 
-    if (!featuredArea || featuredArea.capacity === null) {
+    if (!featuredArea || featuredArea.capacity === null || featuredArea.occupied === null) {
         return (
             <HeroStatCard
                 icon={CircleParking}
@@ -66,13 +67,13 @@ function ParkingStatCard({ parkingAreas }: { parkingAreas: HomeParkingArea[] }) 
         );
     }
 
-    const freeSpaces = Math.max(0, featuredArea.capacity - (featuredArea.occupied ?? 0));
+    const freeSpaces = Math.max(0, featuredArea.capacity - featuredArea.occupied);
     const updatedAt = featuredArea.updated_at ? ` · aktualisiert ${formatTime(featuredArea.updated_at)}` : '';
 
     return (
         <HeroStatCard
             icon={CircleParking}
-            label={`Parkhaus ${featuredArea.name} · Live`}
+            label={`${featuredArea.name} · Live`}
             value={`${freeSpaces} frei`}
             caption={`von ${featuredArea.capacity} Plätzen${updatedAt}`}
             href={route('parking-areas.show', [featuredArea.slug])}

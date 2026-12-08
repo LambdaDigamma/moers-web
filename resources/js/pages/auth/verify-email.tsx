@@ -18,14 +18,14 @@ export default function VerifyEmail({ status }: { status?: string }) {
 
     return (
         <AuthLayout
-            title="Verify email"
-            description="Please verify your email address by clicking on the link we just emailed to you."
+            title="E-Mail-Adresse bestätigen"
+            description="Wir haben dir einen Link geschickt. Klicke darauf, um deine E-Mail-Adresse zu bestätigen."
         >
-            <Head title="Email verification" />
+            <Head title="E-Mail-Adresse bestätigen" />
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    A new verification link has been sent to the email address you provided during registration.
+                <div className="mb-6 rounded-lg bg-green-50 px-4 py-3 text-sm font-medium text-green-700 dark:bg-green-950 dark:text-green-300">
+                    Wir haben dir einen neuen Bestätigungslink geschickt.
                 </div>
             )}
 
@@ -38,7 +38,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                     variant="secondary"
                 >
                     {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                    Resend verification email
+                    Link erneut senden
                 </Button>
 
                 <TextLink
@@ -46,7 +46,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                     method="post"
                     className="mx-auto block text-sm"
                 >
-                    Log out
+                    Abmelden
                 </TextLink>
             </form>
         </AuthLayout>

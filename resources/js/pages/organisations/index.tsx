@@ -1,6 +1,7 @@
 import { DefaultContainer } from '@/components/default-container';
 import { DefaultPagination } from '@/components/default-pagination';
 import { IsolatedSearchField } from '@/components/isolated-search-field';
+import { OrganisationLogo } from '@/components/organisation-logo';
 import { PageHeader } from '@/components/page-header';
 import { SeoHead } from '@/components/seo-head';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import AppLayout from '@/layouts/app-layout';
 import { type MemberOrganisation } from '@/types/organisation-access';
 import { Link, router } from '@inertiajs/react';
-import { ArrowUpRight, Plus, Search, UserRound } from 'lucide-react';
+import { ArrowUpRight, Plus, Search } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
 import { useDebounce } from 'use-debounce';
 import Organisation = Modules.Management.Data.Organisation;
@@ -89,9 +90,16 @@ const OrganisationsIndex = ({ organisations, filters, memberOrganisations, canCr
                                         className="group focus-visible:outline-ring rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4"
                                     >
                                         <Card className="group-hover:bg-muted h-full shadow-none transition-colors">
-                                            <CardHeader>
-                                                <CardTitle className="group-hover:underline">{organisation.name}</CardTitle>
-                                                <CardDescription>{organisation.roleLabel}</CardDescription>
+                                            <CardHeader className="flex-row items-center gap-4">
+                                                <OrganisationLogo
+                                                    name={organisation.name}
+                                                    logoPath={organisation.logoPath}
+                                                    className="size-11 text-base"
+                                                />
+                                                <div className="flex min-w-0 flex-col gap-1.5">
+                                                    <CardTitle className="truncate leading-snug group-hover:underline">{organisation.name}</CardTitle>
+                                                    <CardDescription>{organisation.roleLabel}</CardDescription>
+                                                </div>
                                             </CardHeader>
                                         </Card>
                                     </Link>
@@ -119,18 +127,11 @@ const OrganisationsIndex = ({ organisations, filters, memberOrganisations, canCr
                                                     {org.description || 'Diese Organisation hat noch keine Beschreibung hinterlegt.'}
                                                 </CardDescription>
                                             </div>
-                                            <div className="border-border bg-muted flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border sm:size-20">
-                                                {org.logoPath ? (
-                                                    <img
-                                                        src={org.logoPath}
-                                                        alt=""
-                                                        loading="lazy"
-                                                        className="size-full object-cover"
-                                                    />
-                                                ) : (
-                                                    <UserRound className="text-muted-foreground size-8" />
-                                                )}
-                                            </div>
+                                            <OrganisationLogo
+                                                name={org.name}
+                                                logoPath={org.logoPath}
+                                                className="size-16 text-2xl sm:size-20 sm:text-3xl"
+                                            />
                                         </CardHeader>
                                         <CardFooter className="mt-auto gap-1 text-sm font-semibold">
                                             Profil entdecken

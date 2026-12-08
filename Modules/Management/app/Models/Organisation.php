@@ -41,6 +41,8 @@ class Organisation extends Model implements HasMedia
         'external_url',
     ];
 
+    public const LOGO_COLLECTION = 'logo';
+
     protected $appends = ['header_path', 'logo_path'];
 
     /**
@@ -152,7 +154,12 @@ class Organisation extends Model implements HasMedia
 
     protected function logoPath(): Attribute
     {
-        return Attribute::get(fn () => $this->getFirstMedia('logo')?->getUrl());
+        return Attribute::get(fn () => $this->getFirstMedia(self::LOGO_COLLECTION)?->getUrl());
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection(self::LOGO_COLLECTION)->singleFile();
     }
 
     // MARK: - Scopes -

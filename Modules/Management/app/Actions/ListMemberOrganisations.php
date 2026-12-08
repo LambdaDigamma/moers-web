@@ -12,7 +12,7 @@ use Modules\Management\Models\Organisation;
 class ListMemberOrganisations
 {
     /**
-     * @return Collection<int, array{id: int, name: string, slug: string, role: string, roleLabel: string}>
+     * @return Collection<int, array{id: int, name: string, slug: string, logoPath: string|null, role: string, roleLabel: string}>
      */
     public function handle(User $user): Collection
     {
@@ -20,12 +20,14 @@ class ListMemberOrganisations
 
         return Organisation::query()
             ->whereKey($memberships->keys())
+            ->with('media')
             ->orderBy('name')
             ->get(['id', 'name', 'slug'])
             ->map(fn (Organisation $organisation): array => [
                 'id' => $organisation->id,
                 'name' => $organisation->name,
                 'slug' => $organisation->slug,
+                'logoPath' => $organisation->logo_path,
                 'role' => $memberships->get($organisation->id)->role->value,
                 'roleLabel' => $memberships->get($organisation->id)->role->label(),
             ])

@@ -10,7 +10,7 @@ import SettingsLayout from '@/layouts/settings/layout';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Appearance settings',
+        title: 'Darstellung',
         href: '/settings/appearance',
     },
 ];
@@ -18,14 +18,14 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function Appearance() {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Appearance settings" />
+            <Head title="Darstellung" />
 
             <DefaultContainer>
                 <SettingsLayout>
                     <div className="space-y-6">
                         <HeadingSmall
-                            title="Appearance settings"
-                            description="Update your account's appearance settings"
+                            title="Darstellung"
+                            description="Wähle, ob Mein Moers hell, dunkel oder wie dein Gerät erscheint."
                         />
                         <AppearanceTabs />
                     </div>

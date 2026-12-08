@@ -642,6 +642,19 @@ test('the posts tab shows members the drafts and archived posts too', function (
         ->assertInertia(fn (Assert $page) => $page->has('posts.data', 3)->where('canCreate', true)->where('posts.data.0.can_edit', true));
 });
 
+test('the posts tab lists drafts first, then the newest posts', function () {
+    $older = Post::factory()->for($this->organisation)->published()->create(['published_at' => now()->subWeeks(2)]);
+    $draft = Post::factory()->for($this->organisation)->notPublished()->create();
+    $newer = Post::factory()->for($this->organisation)->published()->create(['published_at' => now()->subDay()]);
+
+    actingAs($this->editor);
+    get(route('organisations.posts.index', $this->organisation))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('posts.data.0.id', $draft->id)
+            ->where('posts.data.1.id', $newer->id)
+            ->where('posts.data.2.id', $older->id));
+});
+
 test('the posts tab shows a member without a verified email only the published posts', function () {
     $published = Post::factory()->for($this->organisation)->published()->create();
     Post::factory()->for($this->organisation)->notPublished()->create();

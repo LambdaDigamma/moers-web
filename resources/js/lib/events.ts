@@ -1,4 +1,4 @@
-import { formatDateTime } from '@/lib/date';
+import { dayKey, formatDateTime, formatMonthYear } from '@/lib/date';
 import Event = Modules.Events.Data.Event;
 
 export function formatCollectionLabel(collection: string | null | undefined): string | null {
@@ -59,9 +59,7 @@ export function getEventMonthGroupKey(event: Event): string {
         return 'undated';
     }
 
-    const date = new Date(event.startDate);
-
-    return `${date.getFullYear()}-${date.getMonth() + 1}`;
+    return dayKey(event.startDate).slice(0, 7);
 }
 
 export function getEventMonthGroupLabel(event: Event): string {
@@ -69,10 +67,7 @@ export function getEventMonthGroupLabel(event: Event): string {
         return 'Ohne Termin';
     }
 
-    return new Intl.DateTimeFormat(undefined, {
-        month: 'long',
-        year: 'numeric',
-    }).format(new Date(event.startDate));
+    return formatMonthYear(event.startDate);
 }
 
 export function getEventDateBadge(event: Event): { weekday: string; day: string; month: string } | null {

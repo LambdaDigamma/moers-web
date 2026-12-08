@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Response;
+use Modules\Festival\Content\ContentBlocks;
+use Modules\Festival\Http\Resources\ImageResource;
 use Modules\News\Models\Feed;
 use Modules\News\Models\Post;
 
@@ -50,6 +52,12 @@ class PostController extends Controller
             abort(404);
         }
 
+        $anypost->load(['feeds', 'media', ...ContentBlocks::PAGE_RELATIONS]);
+        $blocks = ContentBlocks::forPost($anypost);
+        $summary = trim((string) $anypost->summary);
+        $hasOwnBody = $blocks !== ContentBlocks::forPost((clone $anypost)->setRelation('page', null));
+        $bodyRepeatsSummary = trim((string) data_get($blocks, '0.text.content.0.content.0.text')) === $summary;
+
         return inertia('news/show', [
             'post' => [
                 'id' => $anypost->id,
@@ -57,9 +65,26 @@ class PostController extends Controller
                 'summary' => $anypost->summary,
                 'published_at' => $anypost->published_at?->toIso8601String(),
                 'external_href' => $anypost->external_href,
+                'lead' => $hasOwnBody && ! $bodyRepeatsSummary && $summary !== '' ? $summary : null,
+                'source_name' => $anypost->feeds->map(fn (Feed $feed) => $feed->name)->filter()->first() ?? $anypost->organisation?->name,
+                ...$this->asJson([
+                    'header_image' => ImageResource::fromMedia($anypost->getFirstMedia(Post::HEADER_COLLECTION)),
+                    'blocks' => $blocks,
+                ]),
                 'edit_url' => $editUrl,
             ],
         ]);
+    }
+
+    /**
+     * The values as the apps' API serves them. Inertia would wrap each image resource in `data`.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function asJson(array $values): array
+    {
+        return json_decode(json_encode($values, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
     }
 
     private function verifiedViewer(Request $request): ?User

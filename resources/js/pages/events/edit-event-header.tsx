@@ -1,6 +1,8 @@
 import { DetailHeader } from '@/components/detail-header';
+import { Button } from '@/components/ui/button';
 import { EditEventNavigation } from '@/pages/events/edit-event-navigation';
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import { ExternalLink } from 'lucide-react';
 import Event = Modules.Events.Data.Event;
 
 const EditEventHeader = () => {
@@ -9,16 +11,26 @@ const EditEventHeader = () => {
     return (
         <DetailHeader
             content={
-                <>
-                    <div>
-                        {event.name}
-                        {/*<h1 className="font-medium">{organisation.name}</h1>*/}
-                        {/*<Text>{organisation.description}</Text>*/}
-                    </div>
-                </>
+                <div className="space-y-1">
+                    <p className="text-muted-foreground text-sm">Veranstaltung bearbeiten</p>
+                    <h1 className="text-foreground truncate text-2xl font-semibold tracking-tight">{event.name}</h1>
+                </div>
             }
-            navigation={<EditEventNavigation></EditEventNavigation>}
-        ></DetailHeader>
+            actions={
+                event.publishedAt ? (
+                    <Button
+                        asChild
+                        variant="outline"
+                    >
+                        <Link href={route('events.show', [event.id])}>
+                            <ExternalLink className="size-4" />
+                            Ansehen
+                        </Link>
+                    </Button>
+                ) : null
+            }
+            navigation={<EditEventNavigation />}
+        />
     );
 };
 

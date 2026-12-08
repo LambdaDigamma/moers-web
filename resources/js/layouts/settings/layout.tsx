@@ -3,40 +3,35 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { type PropsWithChildren } from 'react';
 
 const sidebarNavItems: NavItem[] = [
     {
-        title: 'Profile',
+        title: 'Profil',
         url: '/settings/profile',
         icon: null,
     },
     {
-        title: 'Password',
+        title: 'Passwort',
         url: '/settings/password',
         icon: null,
     },
     {
-        title: 'Appearance',
+        title: 'Darstellung',
         url: '/settings/appearance',
         icon: null,
     },
 ];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
-    // When server-side rendering, we only render the layout on the client...
-    if (typeof window === 'undefined') {
-        return null;
-    }
-
-    const currentPath = window.location.pathname;
+    const currentPath = usePage().url.split('?')[0];
 
     return (
-        <div className="py-6">
+        <div className="flex flex-col gap-8 py-8">
             <Heading
-                title="Settings"
-                description="Manage your profile and account settings"
+                title="Einstellungen"
+                description="Verwalte dein Profil und dein Konto."
             />
 
             <div className="flex flex-col space-y-8 lg:flex-row lg:space-y-0 lg:space-x-12">
@@ -55,6 +50,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 <Link
                                     href={item.url}
                                     prefetch
+                                    aria-current={currentPath === item.url ? 'page' : undefined}
                                 >
                                     {item.title}
                                 </Link>

@@ -15,7 +15,7 @@ import SettingsLayout from '@/layouts/settings/layout';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Profile settings',
+        title: 'Profil',
         href: '/settings/profile',
     },
 ];
@@ -43,14 +43,14 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Profile settings" />
+            <Head title="Profil" />
 
             <DefaultContainer>
                 <SettingsLayout>
                     <div className="space-y-6">
                         <HeadingSmall
-                            title="Profile information"
-                            description="Update your name and email address"
+                            title="Profil"
+                            description="Dein Name und deine E-Mail-Adresse."
                         />
 
                         <form
@@ -67,7 +67,6 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                                     onChange={(e) => setData('name', e.target.value)}
                                     required
                                     autoComplete="name"
-                                    placeholder="Full name"
                                 />
 
                                 <InputError
@@ -77,7 +76,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">E-Mail-Adresse</Label>
 
                                 <Input
                                     id="email"
@@ -87,7 +86,6 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                                     onChange={(e) => setData('email', e.target.value)}
                                     required
                                     autoComplete="username"
-                                    placeholder="Email address"
                                 />
 
                                 <InputError
@@ -99,27 +97,27 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                             {mustVerifyEmail && auth.user.email_verified_at === null && (
                                 <div>
                                     <p className="text-muted-foreground -mt-4 text-sm">
-                                        Your email address is unverified.{' '}
+                                        Deine E-Mail-Adresse ist noch nicht bestätigt.{' '}
                                         <Link
                                             href={route('verification.send')}
                                             method="post"
                                             as="button"
                                             className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
                                         >
-                                            Click here to resend the verification email.
+                                            Bestätigungslink erneut senden
                                         </Link>
                                     </p>
 
                                     {status === 'verification-link-sent' && (
                                         <div className="mt-2 text-sm font-medium text-green-600">
-                                            A new verification link has been sent to your email address.
+                                            Wir haben dir einen neuen Bestätigungslink geschickt.
                                         </div>
                                     )}
                                 </div>
                             )}
 
                             <div className="flex items-center gap-4">
-                                <Button disabled={processing}>Save</Button>
+                                <Button disabled={processing}>Speichern</Button>
 
                                 <Transition
                                     show={recentlySuccessful}
@@ -128,7 +126,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                                     leave="transition ease-in-out"
                                     leaveTo="opacity-0"
                                 >
-                                    <p className="text-sm text-neutral-600">Saved</p>
+                                    <p className="text-muted-foreground text-sm">Gespeichert.</p>
                                 </Transition>
                             </div>
                         </form>
