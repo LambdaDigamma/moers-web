@@ -1,12 +1,21 @@
 import { BlueprintSections } from '@/components/content/blueprint-sections';
 import { ContentEditorContext, hasErrorsBelow, type PickerItem } from '@/components/content/editor-context';
 import { Field } from '@/components/content/field';
-import { DeletePageCard, RevisionsCard, SitesCard } from '@/components/content/page-sidebar';
+import { RevisionsCard, SitesCard } from '@/components/content/page-sidebar';
 import { pageStatusLabels, pageStatusOf, StatusDot } from '@/components/content/page-status';
-import { type PublishAction, PublishPanel } from '@/components/content/publish-panel';
+import { PendingChangesBar } from '@/components/content/pending-changes-bar';
+import { actionLabels, type PublishAction, PublishPanel } from '@/components/content/publish-panel';
 import { type HistoryItem, RevisionHistory } from '@/components/content/revision-history';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuShortcut,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useDirtyGuard } from '@/hooks/use-dirty-guard';
@@ -18,7 +27,23 @@ import { type OrganisationAccessSharedData } from '@/types/organisation-access';
 import { type FormDataConvertible } from '@inertiajs/core';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { confirm, visitModal } from '@inertiaui/modal-react';
-import { ArrowLeft, CircleAlert, Link2, LoaderCircle, Lock, RefreshCw, Save, Send, Unlink2 } from 'lucide-react';
+import {
+    ArrowLeft,
+    ChevronDown,
+    CircleAlert,
+    Ellipsis,
+    EyeOff,
+    History,
+    Link2,
+    LoaderCircle,
+    Lock,
+    RefreshCw,
+    Save,
+    Send,
+    Trash2,
+    Undo2,
+    Unlink2,
+} from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 interface EditPageProps {
@@ -35,6 +60,11 @@ const SIDEBAR_TAB = 'sidebar';
 
 /** Below this width of the editor the sidebar becomes the last tab. */
 const SIDEBAR_MIN_WIDTH = 920;
+
+/** Tabs as a row of labels over a line, the active one underlined, as in Statamic's publish form. */
+const UNDERLINE_TABS = 'h-auto w-full justify-start gap-6 rounded-none border-b bg-transparent p-0';
+const UNDERLINE_TAB =
+    'text-muted-foreground hover:text-foreground data-[state=active]:border-foreground data-[state=active]:text-foreground -mb-px h-auto flex-none rounded-none border-0 border-b-2 border-transparent px-0.5 pt-1 pb-2.5 data-[state=active]:bg-transparent data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent';
 
 const GENERAL_ERRORS = ['stale_entry', 'page', 'version', 'message', 'values'];
 
@@ -258,8 +288,42 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
         setPanelOpen(true);
     };
 
-    const destroy = () => {
-        router.delete(route('organisations.pages.destroy', { organisation, page: pageId }), { data: { version: entry.version }, ...visitOptions });
+    /** Back to what the server sent, without asking: the bar that offers it shows what is lost. */
+    const reset = () => {
+        setValues(entry.values);
+        setOverridden(entry.overriddenFields);
+    };
+
+    const discard = async () => {
+        if (
+            await confirm({
+                title: 'Änderungen verwerfen?',
+                description: 'Die gespeicherten, unveröffentlichten Änderungen gehen verloren. Die veröffentlichte Seite bleibt.',
+                confirmText: 'Verwerfen',
+                cancelText: 'Abbrechen',
+                variant: 'destructive',
+            })
+        ) {
+            post('discard', entry.version);
+        }
+    };
+
+    const destroy = async () => {
+        if (
+            await confirm({
+                title: `„${title}“ löschen?`,
+                description:
+                    'Die Seite verschwindet in allen Sprachen aus den Apps und aus dieser Liste. Das geht nur, solange kein Bildschirm der Apps und keine andere Seite auf sie verweist.',
+                confirmText: 'Löschen',
+                cancelText: 'Abbrechen',
+                variant: 'destructive',
+            })
+        ) {
+            router.delete(route('organisations.pages.destroy', { organisation, page: pageId }), {
+                data: { version: entry.version },
+                ...visitOptions,
+            });
+        }
     };
 
     const fieldErrors = useMemo(() => Object.fromEntries(Object.entries(errors).filter(([key]) => !GENERAL_ERRORS.includes(key))), [errors]);
@@ -346,6 +410,12 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
         ...(abilities.save ? (['revision'] as const) : []),
     ];
 
+    const showHistory = () => void visitModal('#page-history');
+    const canDiscard = entry.hasWorkingCopy && abilities.save;
+    const canDelete = abilities.delete && !isLocalization;
+    const primaryAction = publishActions.includes('publish') ? 'publish' : undefined;
+    const secondaryActions = publishActions.filter((action) => action !== primaryAction && action !== publishActions[0]);
+
     const sidebar = (
         <div className="flex flex-col gap-4">
             <SitesCard
@@ -356,10 +426,7 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
             <RevisionsCard
                 entry={entry}
                 dirty={dirty}
-                processing={processing}
-                onShowHistory={() => void visitModal('#page-history')}
-                onCreateRevision={() => openPanel('revision')}
-                onDiscard={() => post('discard', entry.version)}
+                onShowHistory={showHistory}
             />
             {sidebarTab && (
                 <BlueprintSections
@@ -367,13 +434,6 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                     values={values}
                     renderField={renderField}
                     compact
-                />
-            )}
-            {abilities.delete && !isLocalization && (
-                <DeletePageCard
-                    title={title}
-                    processing={processing}
-                    onDelete={destroy}
                 />
             )}
         </div>
@@ -390,54 +450,132 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                 className="flex flex-col gap-6"
             >
                 <div className="flex flex-col gap-3">
-                    <Link
-                        href={route('organisations.pages.index', { organisation })}
-                        className="text-muted-foreground hover:text-foreground flex w-fit items-center gap-1 text-sm"
-                    >
-                        <ArrowLeft className="size-4" />
-                        Alle Seiten
-                    </Link>
-
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="grid gap-1">
-                            <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-muted-foreground -ml-2 size-8 shrink-0"
+                                    asChild
+                                >
+                                    <Link
+                                        href={route('organisations.pages.index', { organisation })}
+                                        aria-label="Alle Seiten"
+                                    >
+                                        <ArrowLeft className="size-4" />
+                                    </Link>
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Alle Seiten</TooltipContent>
+                        </Tooltip>
+                        <div className="grid min-w-0 flex-1 gap-0.5">
+                            <h2 className="flex min-w-0 items-center gap-2.5 text-2xl font-semibold tracking-tight">
                                 <StatusDot status={status} />
-                                {title}
+                                <span className="truncate">{title}</span>
                             </h2>
                             <p className="text-muted-foreground text-sm">
                                 {pageStatusLabels[status]} · {entry.sites.find((other) => other.handle === entry.site)?.name}
                                 {screens.length > 0 && ` · Verwendet für: ${screens.join(', ')}`}
                             </p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            {dirty && (
-                                <span className="text-sm text-amber-700 dark:text-amber-500">
-                                    {changedFields.length === 1 ? '1 ungespeicherte Änderung' : `${changedFields.length} ungespeicherte Änderungen`}
-                                </span>
-                            )}
-                            {abilities.save && (
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button
-                                            variant="outline"
-                                            disabled={processing}
-                                            onClick={save}
-                                        >
-                                            {processing ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
-                                            Speichern
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>⌘S oder Strg+S</TooltipContent>
-                                </Tooltip>
-                            )}
-                            {publishActions.length > 0 && (
-                                <Button
-                                    disabled={processing}
-                                    onClick={() => openPanel(publishActions.includes('publish') ? 'publish' : publishActions[0])}
+                        <div className="flex shrink-0 items-center gap-2">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="text-muted-foreground"
+                                        aria-label="Weitere Aktionen"
+                                    >
+                                        <Ellipsis className="size-5" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align="end"
+                                    className="w-56"
                                 >
-                                    <Send className="size-4" />
-                                    Veröffentlichen…
-                                </Button>
+                                    {abilities.save && (
+                                        <DropdownMenuItem
+                                            disabled={processing || !dirty}
+                                            onSelect={save}
+                                        >
+                                            <Save />
+                                            Speichern
+                                            <DropdownMenuShortcut>⌘S</DropdownMenuShortcut>
+                                        </DropdownMenuItem>
+                                    )}
+                                    <DropdownMenuItem onSelect={showHistory}>
+                                        <History />
+                                        Verlauf anzeigen
+                                    </DropdownMenuItem>
+                                    {canDiscard && (
+                                        <DropdownMenuItem
+                                            disabled={processing}
+                                            onSelect={() => void discard()}
+                                        >
+                                            <Undo2 />
+                                            Änderungen verwerfen
+                                        </DropdownMenuItem>
+                                    )}
+                                    {canDelete && (
+                                        <>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem
+                                                variant="destructive"
+                                                disabled={processing}
+                                                onSelect={() => void destroy()}
+                                            >
+                                                <Trash2 />
+                                                Seite löschen
+                                            </DropdownMenuItem>
+                                        </>
+                                    )}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            {publishActions.length > 0 && (
+                                <div className="flex">
+                                    <Button
+                                        disabled={processing}
+                                        className={cn(secondaryActions.length > 0 && 'rounded-r-none')}
+                                        onClick={() => openPanel(primaryAction ?? publishActions[0])}
+                                    >
+                                        {processing ? <LoaderCircle className="size-4 animate-spin" /> : <Send className="size-4" />}
+                                        {primaryAction
+                                            ? dirty
+                                                ? 'Speichern & veröffentlichen…'
+                                                : 'Veröffentlichen…'
+                                            : `${actionLabels[publishActions[0]]}…`}
+                                    </Button>
+                                    {secondaryActions.length > 0 && (
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button
+                                                    size="icon"
+                                                    disabled={processing}
+                                                    className="border-primary-foreground/20 rounded-l-none border-l"
+                                                    aria-label="Weitere Arten zu veröffentlichen"
+                                                >
+                                                    <ChevronDown className="size-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent
+                                                align="end"
+                                                className="w-56"
+                                            >
+                                                {secondaryActions.map((action) => (
+                                                    <DropdownMenuItem
+                                                        key={action}
+                                                        onSelect={() => openPanel(action)}
+                                                    >
+                                                        {action === 'revision' ? <Save /> : <EyeOff />}
+                                                        {actionLabels[action]}…
+                                                    </DropdownMenuItem>
+                                                ))}
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    )}
+                                </div>
                             )}
                         </div>
                     </div>
@@ -491,12 +629,12 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                         className="min-w-0 gap-4"
                     >
                         {tabHandles.length > 1 && (
-                            <TabsList>
+                            <TabsList className={UNDERLINE_TABS}>
                                 {mainTabs.map((tab) => (
                                     <TabsTrigger
                                         key={tab.handle}
                                         value={tab.handle}
-                                        className={cn(tabHasErrors(tab) && 'text-destructive data-[state=active]:text-destructive')}
+                                        className={cn(UNDERLINE_TAB, tabHasErrors(tab) && 'text-destructive data-[state=active]:text-destructive')}
                                     >
                                         {tab.display}
                                         {tabHasErrors(tab) && <CircleAlert className="size-3.5" />}
@@ -506,6 +644,7 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                                     <TabsTrigger
                                         value={SIDEBAR_TAB}
                                         className={cn(
+                                            UNDERLINE_TAB,
                                             sidebarTab && tabHasErrors(sidebarTab) && 'text-destructive data-[state=active]:text-destructive',
                                         )}
                                     >
@@ -523,7 +662,7 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                             >
                                 {tab.instructions && <p className="text-muted-foreground text-sm">{tab.instructions}</p>}
                                 <BlueprintSections
-                                    sections={tab.sections}
+                                    sections={tab.sections.map((section) => ({ ...section, display: section.display ?? tab.display }))}
                                     values={values}
                                     renderField={renderField}
                                 />
@@ -546,6 +685,13 @@ function PageEditor({ entry, history, options, screens }: EditPageProps) {
                 alsoWithdrawnIn={publishedLocalizations.map((other) => other.name)}
                 processing={processing}
                 onSubmit={submitPanel}
+            />
+            <PendingChangesBar
+                changeCount={changedFields.length}
+                processing={processing}
+                canSave={abilities.save}
+                onReset={reset}
+                onSave={save}
             />
             <RevisionHistory
                 history={history}

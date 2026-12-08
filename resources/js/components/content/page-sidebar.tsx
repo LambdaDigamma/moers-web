@@ -1,20 +1,22 @@
+import { EditorSection } from '@/components/content/blueprint-sections';
 import { pageStatusLabels, pageStatusOf, StatusDot } from '@/components/content/page-status';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
-import { confirm } from '@inertiaui/modal-react';
-import { History, Save, Trash2, Undo2 } from 'lucide-react';
+import { History } from 'lucide-react';
 
 /** The sites of the page, each with its status; the one being edited is marked. */
 export function SitesCard({ entry, organisation, pageId }: { entry: Modules.Content.Data.EntryEditorData; organisation: string; pageId: string }) {
     return (
-        <Card className="gap-3 py-4">
-            <CardHeader className="px-4">
-                <CardTitle className="text-sm">Bearbeiten in</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-1 px-2">
+        <EditorSection
+            title="Sprachen"
+            compact
+        >
+            <nav
+                aria-label="Sprachen"
+                className="-m-2 grid gap-0.5"
+            >
                 {entry.sites.map((site) => {
                     const current = site.handle === entry.site;
                     const status = pageStatusOf(site.published, site.hasWorkingCopy);
@@ -37,132 +39,56 @@ export function SitesCard({ entry, organisation, pageId }: { entry: Modules.Cont
                         </Link>
                     );
                 })}
-            </CardContent>
-        </Card>
+            </nav>
+        </EditorSection>
     );
 }
 
-/**
- * Where the edited site stands between the live page, the saved working copy and what is typed,
- * with the history and the actions on the working copy.
- */
+/** Where the edited site stands between the live page, the saved working copy and what is typed. */
 export function RevisionsCard({
     entry,
     dirty,
-    processing,
     onShowHistory,
-    onCreateRevision,
-    onDiscard,
 }: {
     entry: Modules.Content.Data.EntryEditorData;
     dirty: boolean;
-    processing: boolean;
     onShowHistory: () => void;
-    onCreateRevision: () => void;
-    onDiscard: () => void;
 }) {
-    const { abilities } = entry;
+    const status = pageStatusOf(entry.published, entry.hasWorkingCopy);
     const lines = [
-        entry.published ? 'Diese Sprache ist veröffentlicht.' : 'Diese Sprache ist nicht veröffentlicht.',
+        entry.published ? 'Diese Sprache ist in den Apps zu sehen.' : 'Diese Sprache ist nicht in den Apps zu sehen.',
         entry.published && entry.hasWorkingCopy && 'Gespeicherte Änderungen warten auf das Veröffentlichen.',
         dirty && 'Es gibt ungespeicherte Änderungen.',
     ].filter((line): line is string => typeof line === 'string');
 
-    const discard = async () => {
-        if (
-            await confirm({
-                title: 'Änderungen verwerfen?',
-                description: 'Die gespeicherten, unveröffentlichten Änderungen gehen verloren. Die veröffentlichte Seite bleibt.',
-                confirmText: 'Verwerfen',
-                cancelText: 'Abbrechen',
-                variant: 'destructive',
-            })
-        ) {
-            onDiscard();
-        }
-    };
-
     return (
-        <Card className="gap-3 py-4">
-            <CardHeader className="px-4">
-                <CardTitle className="text-sm">Fassungen</CardTitle>
-                <CardDescription className="grid gap-1">
+        <EditorSection
+            title="Status"
+            compact
+            actions={
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground -my-1 -mr-2 h-7 px-2"
+                    onClick={onShowHistory}
+                >
+                    <History className="size-3.5" />
+                    Verlauf
+                </Button>
+            }
+        >
+            <div className="grid gap-2">
+                <p className="flex items-center gap-2 text-sm font-medium">
+                    <StatusDot status={status} />
+                    {pageStatusLabels[status]}
+                </p>
+                <div className="text-muted-foreground grid gap-1 text-sm">
                     {lines.map((line) => (
                         <span key={line}>{line}</span>
                     ))}
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-2 px-4">
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={onShowHistory}
-                >
-                    <History className="size-4" />
-                    Verlauf anzeigen
-                </Button>
-                {abilities.save && (
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={processing}
-                        onClick={onCreateRevision}
-                    >
-                        <Save className="size-4" />
-                        Fassung sichern
-                    </Button>
-                )}
-                {entry.hasWorkingCopy && abilities.save && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={processing}
-                        onClick={discard}
-                    >
-                        <Undo2 className="size-4" />
-                        Änderungen verwerfen
-                    </Button>
-                )}
-            </CardContent>
-        </Card>
-    );
-}
-
-export function DeletePageCard({ title, processing, onDelete }: { title: string; processing: boolean; onDelete: () => void }) {
-    const destroy = async () => {
-        if (
-            await confirm({
-                title: `„${title}“ löschen?`,
-                description: 'Die Seite verschwindet in allen Sprachen aus den Apps und aus dieser Liste.',
-                confirmText: 'Löschen',
-                cancelText: 'Abbrechen',
-                variant: 'destructive',
-            })
-        ) {
-            onDelete();
-        }
-    };
-
-    return (
-        <Card className="gap-3 py-4">
-            <CardHeader className="px-4">
-                <CardTitle className="text-sm">Seite löschen</CardTitle>
-                <CardDescription>Geht nur, solange kein Bildschirm der Apps und keine andere Seite auf sie verweist.</CardDescription>
-            </CardHeader>
-            <CardContent className="px-4">
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="text-destructive w-full"
-                    disabled={processing}
-                    onClick={destroy}
-                >
-                    <Trash2 className="size-4" />
-                    Löschen
-                </Button>
-            </CardContent>
-        </Card>
+                </div>
+            </div>
+        </EditorSection>
     );
 }

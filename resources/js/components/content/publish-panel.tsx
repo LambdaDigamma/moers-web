@@ -9,7 +9,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 export type PublishAction = 'publish' | 'unpublish' | 'revision';
 
-const actionLabels: Record<PublishAction, string> = {
+export const actionLabels: Record<PublishAction, string> = {
     publish: 'Veröffentlichen',
     unpublish: 'Zurückziehen',
     revision: 'Fassung sichern',

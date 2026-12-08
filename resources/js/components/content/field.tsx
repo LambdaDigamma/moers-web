@@ -61,8 +61,8 @@ function maxLength(field: Modules.Content.Data.FieldData): number | undefined {
     return typeof limit === 'number' ? limit : undefined;
 }
 
-/** The control of one field, chosen by its fieldtype. */
-function Control({ field, value, onChange, path, meta, disabled }: FieldProps): ReactNode {
+/** The control of one field, chosen by its fieldtype. A replicator draws the `header` itself, next to its actions. */
+function Control({ field, value, onChange, path, meta, disabled, header }: FieldProps & { header: ReactNode }): ReactNode {
     const id = `field-${path}`;
     const { errors } = useContentEditor();
     const invalid = Boolean(errors[path]);
@@ -151,6 +151,7 @@ function Control({ field, value, onChange, path, meta, disabled }: FieldProps): 
         case 'replicator':
             return (
                 <ReplicatorField
+                    header={header}
                     field={field}
                     value={value}
                     onChange={onChange}
@@ -217,20 +218,25 @@ export function Field(props: FieldProps) {
         </>
     );
 
+    const header = (field.type !== 'toggle' || labelAddon) && (
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {field.type !== 'toggle' && <Label htmlFor={`field-${path}`}>{label}</Label>}
+            {labelAddon}
+        </div>
+    );
+
     return (
         <div
             className="grid grid-cols-1 gap-2"
             data-field-path={path}
             data-field-error={errors[path] ? true : undefined}
         >
-            {(field.type !== 'toggle' || labelAddon) && (
-                <div className="flex flex-wrap items-center gap-2">
-                    {field.type !== 'toggle' && <Label htmlFor={`field-${path}`}>{label}</Label>}
-                    {labelAddon}
-                </div>
-            )}
+            {field.type !== 'replicator' && header}
             {field.instructions && field.type !== 'replicator' && <p className="text-muted-foreground -mt-1 text-xs">{field.instructions}</p>}
-            <Control {...props} />
+            <Control
+                {...props}
+                header={header}
+            />
             <InputError message={errors[path]} />
         </div>
     );
