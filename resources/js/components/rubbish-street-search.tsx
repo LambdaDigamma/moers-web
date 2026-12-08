@@ -191,7 +191,7 @@ export function RubbishStreetSearch({
                                                 }}
                                                 placeholder="Straße suchen"
                                                 aria-label="Straße suchen"
-                                                className="text-foreground block w-full rounded-lg border-0 bg-transparent py-3 pr-12 pl-11 text-base outline-hidden"
+                                                className="text-foreground block w-full truncate rounded-lg border-0 bg-transparent py-3 pr-12 pl-11 text-base outline-hidden"
                                             />
                                             {query !== '' ? (
                                                 <button
@@ -214,10 +214,10 @@ export function RubbishStreetSearch({
                                             type="submit"
                                             size="sm"
                                             variant="outline"
-                                            className="h-12 px-4"
+                                            className="h-12 px-3.5 sm:px-4"
                                         >
                                             {isLoading ? <LoaderCircle className="size-4 animate-spin" /> : <Search className="size-4" />}
-                                            Finden
+                                            <span className="sr-only sm:not-sr-only">Finden</span>
                                         </Button>
                                     </div>
                                 </form>
