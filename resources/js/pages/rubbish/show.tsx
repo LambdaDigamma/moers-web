@@ -16,7 +16,6 @@ import { usePrimaryRubbishStreet } from '@/hooks/use-primary-rubbish-street';
 import AppLayout from '@/layouts/app-layout';
 import { dayDifference, dayKey } from '@/lib/date';
 import { cn } from '@/lib/utils';
-import { Link } from '@inertiajs/react';
 import { CalendarPlus, ChevronLeft, ChevronRight, Download, Star, Trash2 } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
 
@@ -163,15 +162,7 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
             <div className="bg-background min-h-screen">
                 <PageHeader
                     size="compact"
-                    badge={
-                        <Link
-                            href={route('rubbish.index')}
-                            className="hover:text-accent-900 dark:hover:text-accent-300 flex items-center gap-1.5 transition-colors"
-                        >
-                            <ChevronLeft className="size-3.5" />
-                            Abfallkalender Übersicht
-                        </Link>
-                    }
+                    backLink={{ href: route('rubbish.index'), label: 'Abfallkalender' }}
                     title={street.name}
                     description={street.street_addition || 'Abfallkalender und Terminübersicht'}
                     actions={

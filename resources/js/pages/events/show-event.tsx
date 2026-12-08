@@ -1,4 +1,5 @@
 import { AutoDateRange } from '@/components/auto-timerange';
+import { BackLink } from '@/components/back-link';
 import { DefaultContainer } from '@/components/default-container';
 import { OrganisationLogo } from '@/components/organisation-logo';
 import { SeoHead } from '@/components/seo-head';
@@ -64,33 +65,27 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                 {/* Header Section */}
                 <header className="border-border bg-background border-b py-12 md:py-16">
                     <DefaultContainer>
-                        <div className="mb-8 flex">
-                            <Button
-                                asChild
-                                variant="ghost"
-                                size="sm"
-                                className="-ml-3 h-8 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
-                            >
-                                <Link href={backUrl}>
-                                    <ChevronLeft className="mr-1 size-4" />
-                                    Zurück zur Übersicht
-                                </Link>
-                            </Button>
-                        </div>
+                        <BackLink
+                            href={backUrl}
+                            label="Alle Veranstaltungen"
+                            className="mb-5 flex"
+                        />
 
                         <div className="grid gap-12 lg:grid-cols-[1fr_400px]">
                             <div className="flex flex-col justify-center space-y-6">
-                                <div className="flex flex-wrap gap-2">
-                                    {primaryLabel ? <Badge variant="secondary">{primaryLabel}</Badge> : null}
-                                    {collectionLabel && collectionLabel !== primaryLabel ? (
-                                        <Badge
-                                            variant="secondary"
-                                            className="bg-secondary text-secondary-foreground"
-                                        >
-                                            {collectionLabel}
-                                        </Badge>
-                                    ) : null}
-                                </div>
+                                {(primaryLabel || collectionLabel) && (
+                                    <div className="flex flex-wrap gap-2">
+                                        {primaryLabel ? <Badge variant="secondary">{primaryLabel}</Badge> : null}
+                                        {collectionLabel && collectionLabel !== primaryLabel ? (
+                                            <Badge
+                                                variant="secondary"
+                                                className="bg-secondary text-secondary-foreground"
+                                            >
+                                                {collectionLabel}
+                                            </Badge>
+                                        ) : null}
+                                    </div>
+                                )}
 
                                 <div className="space-y-4">
                                     {event.parentEvent && (

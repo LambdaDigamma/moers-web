@@ -1,7 +1,7 @@
 import AppLogoIcon from '@/components/app-logo-icon';
+import { BackLink } from '@/components/back-link';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
 import { type PropsWithChildren } from 'react';
 
 export default function AuthCardLayout({ children, title, description }: PropsWithChildren<{ name?: string; title?: string; description?: string }>) {
@@ -30,6 +30,10 @@ export default function AuthCardLayout({ children, title, description }: PropsWi
                 </header>
                 <main className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6 md:py-16">
                     <div className="flex w-full max-w-md flex-col gap-6">
+                        <BackLink
+                            href={route('home')}
+                            label="Zur Startseite"
+                        />
                         <Card className="gap-7 shadow-none">
                             <CardHeader className="gap-3 px-6 pt-2 sm:px-8">
                                 <span className="text-eyebrow text-accent-700 dark:text-accent-400">Mein Konto</span>
@@ -38,13 +42,6 @@ export default function AuthCardLayout({ children, title, description }: PropsWi
                             </CardHeader>
                             <CardContent className="px-6 pb-2 sm:px-8">{children}</CardContent>
                         </Card>
-                        <Link
-                            href={route('home')}
-                            className="text-muted-foreground hover:text-foreground focus-visible:outline-ring inline-flex items-center gap-2 self-start rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-4"
-                        >
-                            <ArrowLeft className="size-4" />
-                            Zurück zur Startseite
-                        </Link>
                     </div>
                 </main>
             </div>

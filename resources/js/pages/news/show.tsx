@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { dateTimeFormat } from '@/lib/date';
 import { Link } from '@inertiajs/react';
-import { ArrowUpRight, ChevronLeft, Pencil } from 'lucide-react';
+import { ArrowUpRight, Pencil } from 'lucide-react';
 import { ReactNode } from 'react';
 
 type PostProps = {
@@ -50,29 +50,19 @@ function NewsShow({ post }: PostProps) {
             />
 
             <PageHeader
+                backLink={{ href: route('news.index'), label: 'Alle Nachrichten' }}
                 badge="Nachrichten"
                 title={post.title}
                 description={[formatDate(post.published_at), post.source_name].filter(Boolean).join(' · ') || 'Aktuell'}
                 actions={
-                    <>
-                        {post.edit_url && (
-                            <Button asChild>
-                                <Link href={post.edit_url}>
-                                    <Pencil data-icon="inline-start" />
-                                    Bearbeiten
-                                </Link>
-                            </Button>
-                        )}
-                        <Button
-                            asChild
-                            variant="outline"
-                        >
-                            <Link href={route('news.index')}>
-                                <ChevronLeft data-icon="inline-start" />
-                                Alle Nachrichten
+                    post.edit_url && (
+                        <Button asChild>
+                            <Link href={post.edit_url}>
+                                <Pencil data-icon="inline-start" />
+                                Bearbeiten
                             </Link>
                         </Button>
-                    </>
+                    )
                 }
             />
             <DefaultContainer className="py-12 md:py-16">

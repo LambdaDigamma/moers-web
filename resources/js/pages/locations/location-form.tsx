@@ -1,3 +1,4 @@
+import { BackLink } from '@/components/back-link';
 import { DefaultContainer } from '@/components/default-container';
 import { EditableMediaItem, LocationMediaEditor, editableMediaItemFromServer } from '@/components/location-media-editor';
 import { Button } from '@/components/ui/button';
@@ -126,6 +127,11 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
             <DefaultContainer className="space-y-8 py-8">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-2">
+                        <BackLink
+                            href={backUrl}
+                            label={returnToEvent ? 'Zurück zur Veranstaltung' : 'Zurück'}
+                            className="mb-4 flex"
+                        />
                         <div className="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
                             <MapPin className="size-3.5" />
                             Orte
@@ -140,25 +146,16 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
                         </p>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
+                    {mode === 'edit' ? (
                         <Button
-                            asChild
-                            variant="outline"
+                            type="button"
+                            variant="destructive"
+                            onClick={destroyLocation}
                         >
-                            <Link href={backUrl}>Zurück</Link>
+                            <Trash2 className="size-4" />
+                            Löschen
                         </Button>
-
-                        {mode === 'edit' ? (
-                            <Button
-                                type="button"
-                                variant="destructive"
-                                onClick={destroyLocation}
-                            >
-                                <Trash2 className="size-4" />
-                                Löschen
-                            </Button>
-                        ) : null}
-                    </div>
+                    ) : null}
                 </div>
 
                 <form

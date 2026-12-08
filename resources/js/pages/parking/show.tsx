@@ -5,7 +5,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
-import { Link } from '@inertiajs/react';
 import {
     CategoryScale,
     Chart as ChartJS,
@@ -21,7 +20,7 @@ import {
 import { format, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ExternalLink, Info, MapPin, Navigation, TrendingUp } from 'lucide-react';
+import { ExternalLink, Info, MapPin, Navigation, TrendingUp } from 'lucide-react';
 import { ReactNode, useMemo, useState } from 'react';
 import { Line } from 'react-chartjs-2';
 import ParkingArea = Modules.Parking.Data.ParkingArea;
@@ -153,33 +152,23 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
 
             <div className="bg-background min-h-screen">
                 <PageHeader
+                    backLink={{ href: route('parking-areas.index'), label: 'Alle Parkhäuser' }}
                     badge="Parkhäuser live"
                     title={parkingArea.name}
                     description={`Moers Innenstadt · ${parkingArea.state === 'open' ? 'Geöffnet' : 'Geschlossen'}`}
                     actions={
-                        <>
-                            <Button
-                                asChild
-                                variant="outline"
-                            >
-                                <Link href={route('parking-areas.index')}>
-                                    <ArrowLeft data-icon="inline-start" />
-                                    Alle Parkhäuser
-                                </Link>
+                        googleMapsUrl && (
+                            <Button asChild>
+                                <a
+                                    href={googleMapsUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <Navigation data-icon="inline-start" />
+                                    Route planen
+                                </a>
                             </Button>
-                            {googleMapsUrl && (
-                                <Button asChild>
-                                    <a
-                                        href={googleMapsUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        <Navigation data-icon="inline-start" />
-                                        Route planen
-                                    </a>
-                                </Button>
-                            )}
-                        </>
+                        )
                     }
                 />
                 <DefaultContainer className="py-10">
