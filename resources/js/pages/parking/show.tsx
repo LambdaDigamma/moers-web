@@ -4,6 +4,7 @@ import { SeoHead } from '@/components/seo-head';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useIsDarkTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import {
@@ -27,6 +28,10 @@ import { Line } from 'react-chartjs-2';
 import ParkingArea = Modules.Parking.Data.ParkingArea;
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Filler);
+
+/** The value of a colour token of the current theme, for the canvas chart, which cannot use CSS classes. */
+const themeColor = (token: string, fallback: string) =>
+    (typeof document === 'undefined' ? '' : getComputedStyle(document.documentElement).getPropertyValue(token).trim()) || fallback;
 
 interface OccupancyData {
     occupancy_rate: number | string;
@@ -57,6 +62,20 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
         return Math.min(100, Math.round((parkingArea.occupied / parkingArea.capacity) * 100));
     }, [parkingArea]);
 
+    const isDark = useIsDarkTheme();
+    const chartColors = useMemo(
+        () => ({
+            line: themeColor('--muted-foreground', '#5a5d63'),
+            text: themeColor('--muted-foreground', '#5a5d63'),
+            grid: themeColor('--border', '#e4e4e1'),
+            surface: themeColor('--popover', '#ffffff'),
+            surfaceText: themeColor('--popover-foreground', '#17191c'),
+        }),
+        // The tokens are read from <html> and change with its theme class, which the linter cannot see.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [isDark],
+    );
+
     const chartData = useMemo<ChartData<'line'>>(() => {
         const labels = pastOccupancy.map((d) => `${String(d.hour).padStart(2, '0')}:00`);
         const data = pastOccupancy.map((d) => Number(d.occupancy_rate) * 100);
@@ -68,27 +87,27 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                     label: 'Belegung',
                     data,
                     fill: true,
-                    borderColor: 'rgb(116, 119, 125)',
+                    borderColor: chartColors.line,
                     borderWidth: 2,
                     backgroundColor: (context) => {
                         const chart = context.chart;
                         const { ctx, chartArea } = chart;
                         if (!chartArea) return undefined;
                         const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-                        gradient.addColorStop(0, 'rgba(116, 119, 125, 0.12)');
-                        gradient.addColorStop(1, 'rgba(116, 119, 125, 0)');
+                        gradient.addColorStop(0, `${chartColors.line}26`);
+                        gradient.addColorStop(1, `${chartColors.line}00`);
                         return gradient;
                     },
                     tension: 0.3,
                     pointRadius: 0,
                     pointHoverRadius: 4,
-                    pointHoverBackgroundColor: 'rgb(116, 119, 125)',
-                    pointHoverBorderColor: '#fff',
+                    pointHoverBackgroundColor: chartColors.line,
+                    pointHoverBorderColor: chartColors.surface,
                     pointHoverBorderWidth: 2,
                 },
             ],
         };
-    }, [pastOccupancy]);
+    }, [pastOccupancy, chartColors]);
 
     const chartOptions: ChartOptions<'line'> = {
         responsive: true,
@@ -102,10 +121,10 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                 display: false,
             },
             tooltip: {
-                backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                titleColor: '#18181b',
-                bodyColor: '#18181b',
-                borderColor: '#e4e4e7',
+                backgroundColor: chartColors.surface,
+                titleColor: chartColors.surfaceText,
+                bodyColor: chartColors.surfaceText,
+                borderColor: chartColors.grid,
                 borderWidth: 1,
                 padding: 10,
                 boxPadding: 4,
@@ -122,17 +141,17 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                 ticks: {
                     callback: (value) => `${value}%`,
                     stepSize: 25,
-                    font: { size: 10 },
-                    color: '#71717a',
+                    font: { size: 11 },
+                    color: chartColors.text,
                 },
                 grid: {
-                    color: 'rgba(0, 0, 0, 0.04)',
+                    color: chartColors.grid,
                 },
             },
             x: {
                 ticks: {
-                    font: { size: 10 },
-                    color: '#71717a',
+                    font: { size: 11 },
+                    color: chartColors.text,
                     maxRotation: 0,
                     autoSkip: true,
                     maxTicksLimit: 8,

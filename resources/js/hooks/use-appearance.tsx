@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 export type Appearance = 'light' | 'dark' | 'system';
 
@@ -45,6 +45,22 @@ export function initializeTheme() {
 
     // Add the event listener for system theme changes...
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
+}
+
+const subscribeToTheme = (onChange: () => void) => {
+    const observer = new MutationObserver(onChange);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+    return () => observer.disconnect();
+};
+
+/** Whether the dark theme is applied right now, for code that cannot use `dark:` classes, such as canvas charts. */
+export function useIsDarkTheme() {
+    return useSyncExternalStore(
+        subscribeToTheme,
+        () => document.documentElement.classList.contains('dark'),
+        () => false,
+    );
 }
 
 export function useAppearance() {
