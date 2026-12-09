@@ -1,26 +1,31 @@
+import appStoreBadge from '@/../images/badges/app-store-de.svg';
+import googlePlayBadge from '@/../images/badges/google-play-de.png';
 import { cn } from '@/lib/utils';
 
+/** The official German store badges, served from this site so that loading the page sends nothing to Apple or Google. */
+const badges = {
+    ios: { src: appStoreBadge, alt: 'Laden im App Store' },
+    android: { src: googlePlayBadge, alt: 'Jetzt bei Google Play' },
+};
+
 export function MobileAppBadge({ href, platform, className }: { href: string; platform: 'ios' | 'android'; className?: string }) {
+    const badge = badges[platform];
+
     return (
         <a
             href={href}
             target="_blank"
             rel="noreferrer"
-            className={cn('inline-flex h-[52px] items-center transition hover:opacity-80 active:scale-95', className)}
-        >
-            {platform === 'ios' ? (
-                <img
-                    src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/white/de-de?size=250x83"
-                    alt="Laden im App Store"
-                    className="h-[52px] w-auto"
-                />
-            ) : (
-                <img
-                    src="https://play.google.com/intl/en_us/badges/static/images/badges/de_badge_web_generic.png"
-                    alt="Jetzt bei Google Play"
-                    className="-mx-[11px] h-[76px] w-auto max-w-none"
-                />
+            className={cn(
+                'focus-visible:outline-ring inline-flex rounded-[9px] transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95',
+                className,
             )}
+        >
+            <img
+                src={badge.src}
+                alt={badge.alt}
+                className="h-11 w-auto sm:h-12"
+            />
         </a>
     );
 }
