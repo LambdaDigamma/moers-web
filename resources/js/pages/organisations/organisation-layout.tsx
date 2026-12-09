@@ -24,18 +24,18 @@ export default function OrganisationLayout({ children }: { children: ReactNode }
         <div>
             <DetailHeader
                 content={
-                    <div className="flex items-start gap-4 sm:items-center sm:gap-6">
+                    <div className="flex items-start gap-4 sm:items-center sm:gap-5">
                         <OrganisationLogo
                             name={organisation.name}
                             logoPath={organisation.logoPath}
-                            className="size-14 rounded-xl text-xl sm:size-20 sm:text-3xl"
+                            className="size-14 rounded-xl text-xl sm:size-16 sm:text-2xl"
                         />
-                        <div className="flex min-w-0 flex-col gap-2">
-                            <h1 className="font-display tracking-heading text-foreground text-2xl leading-tight font-semibold text-balance sm:text-4xl">
+                        <div className="flex min-w-0 flex-col gap-1.5">
+                            <h1 className="font-display tracking-heading text-foreground text-2xl leading-tight font-semibold text-balance sm:text-3xl">
                                 {organisation.name}
                             </h1>
                             {organisation.description && !route().current('organisations.show') && (
-                                <p className="text-muted-foreground line-clamp-2 max-w-2xl">{organisation.description}</p>
+                                <p className="text-muted-foreground line-clamp-2 max-w-2xl text-sm leading-6">{organisation.description}</p>
                             )}
                         </div>
                     </div>

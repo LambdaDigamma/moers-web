@@ -72,7 +72,7 @@ export function HomeEventsSection({
 }) {
     return (
         <section className="bg-background">
-            <DefaultContainer className="flex flex-col gap-8 pt-20 pb-20 md:pt-24 md:pb-[88px]">
+            <DefaultContainer className="flex flex-col gap-8 py-14 md:py-20">
                 <SectionHeader
                     eyebrow="Diese Woche"
                     title="Was ist los in Moers?"

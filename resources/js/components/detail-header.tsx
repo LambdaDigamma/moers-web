@@ -6,7 +6,7 @@ const DetailHeader = ({ content, navigation, actions }: { content?: ReactNode; n
         <div className="border-border bg-background border-b">
             <div>
                 <DefaultContainer>
-                    <div className="flex flex-col justify-between gap-6 pt-10 pb-6 sm:flex-row sm:items-center">
+                    <div className="flex flex-col justify-between gap-5 pt-8 pb-5 sm:flex-row sm:items-center">
                         <div className="min-w-0">{content}</div>
                         {actions && <div className="inline-flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
                     </div>

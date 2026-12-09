@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { confirm } from '@inertiaui/modal-react';
-import { LoaderCircle, MapPin, Trash2 } from 'lucide-react';
+import { LoaderCircle, Trash2 } from 'lucide-react';
 import { FormEvent } from 'react';
 
 type ReturnToEvent = {
@@ -124,22 +124,19 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
         <AppLayout>
             <Head title={mode === 'create' ? 'Ort erstellen' : `Ort bearbeiten: ${location?.name ?? ''}`} />
 
-            <DefaultContainer className="space-y-8 py-8">
+            <DefaultContainer className="space-y-6 py-8">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="space-y-2">
+                    <div className="space-y-1">
                         <BackLink
                             href={backUrl}
                             label={returnToEvent ? 'Zurück zur Veranstaltung' : 'Zurück'}
                             className="mb-4 flex"
                         />
-                        <div className="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
-                            <MapPin className="size-3.5" />
-                            Orte
-                        </div>
-                        <h1 className="text-3xl font-semibold text-zinc-950 dark:text-white">
+                        {mode === 'edit' ? <p className="text-muted-foreground text-sm">Ort bearbeiten</p> : null}
+                        <h1 className="font-display tracking-heading text-foreground text-2xl font-semibold">
                             {mode === 'create' ? 'Ort erstellen' : location?.name}
                         </h1>
-                        <p className="max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
+                        <p className="text-muted-foreground max-w-2xl text-sm">
                             {returnToEvent
                                 ? `Du bearbeitest einen Ort für die Veranstaltung "${returnToEvent.name}".`
                                 : 'Pflege Stammdaten und Header-Bilder für einen Ort.'}
@@ -159,7 +156,7 @@ export function LocationForm({ mode, backUrl, returnToEvent, location }: Locatio
                 </div>
 
                 <form
-                    className="space-y-8"
+                    className="space-y-6"
                     onSubmit={submit}
                 >
                     <Card>

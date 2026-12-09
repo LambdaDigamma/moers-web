@@ -13,7 +13,7 @@ const EditEventHeader = () => {
             content={
                 <div className="space-y-1">
                     <p className="text-muted-foreground text-sm">Veranstaltung bearbeiten</p>
-                    <h1 className="text-foreground truncate text-2xl font-semibold tracking-tight">{event.name}</h1>
+                    <h1 className="font-display tracking-heading text-foreground truncate text-2xl font-semibold">{event.name}</h1>
                 </div>
             }
             actions={

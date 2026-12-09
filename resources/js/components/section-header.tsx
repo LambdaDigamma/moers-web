@@ -15,11 +15,9 @@ type SectionHeaderProps = {
 export function SectionHeader({ eyebrow, title, action, className }: SectionHeaderProps) {
     return (
         <div className={cn('flex flex-col justify-between gap-4 sm:flex-row sm:items-end', className)}>
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2">
                 <span className="text-eyebrow text-accent-700 dark:text-accent-400">{eyebrow}</span>
-                <h2 className="font-display tracking-display text-foreground text-4xl leading-tight font-semibold md:text-[44px] md:leading-12">
-                    {title}
-                </h2>
+                <h2 className="font-display tracking-display text-foreground text-3xl leading-tight font-semibold md:text-4xl">{title}</h2>
             </div>
             {action && (
                 <Link

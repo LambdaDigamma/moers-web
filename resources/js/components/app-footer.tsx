@@ -40,7 +40,7 @@ const getFooterColumns = (): { title: string; links: FooterLink[] }[] => [
 export function AppFooter() {
     return (
         <footer className="border-border bg-background border-t">
-            <DefaultContainer className="flex flex-col gap-10 pt-14 pb-10">
+            <DefaultContainer className="flex flex-col gap-8 pt-10 pb-8">
                 <div className="flex flex-col justify-between gap-10 md:flex-row">
                     <div className="flex max-w-xs flex-col gap-3.5">
                         <div className="flex items-center gap-2.5">

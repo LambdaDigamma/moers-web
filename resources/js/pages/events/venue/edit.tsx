@@ -81,7 +81,7 @@ const EditEventVenue = ({
     return (
         <div>
             <Head title={`Ort · ${event.name} bearbeiten`} />
-            <DefaultContainer className="space-y-8 py-8">
+            <DefaultContainer className="space-y-6 py-8">
                 <Card>
                     <CardHeader>
                         <CardTitle>Ort für die Veranstaltung</CardTitle>
@@ -109,7 +109,7 @@ const EditEventVenue = ({
                             >
                                 <SelectTrigger
                                     aria-labelledby={venueSelectLabelId}
-                                    className="h-11 rounded-xl border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-950"
+                                    className="w-full"
                                 >
                                     <SelectValue placeholder="Ort auswählen" />
                                 </SelectTrigger>
@@ -170,7 +170,7 @@ const EditEventVenue = ({
                 {activeLocation ? (
                     <Card className="gap-0 overflow-hidden py-0">
                         <div className="grid gap-0 lg:grid-cols-[minmax(0,420px)_1fr]">
-                            <div className="relative min-h-64 bg-zinc-100 dark:bg-white/5">
+                            <div className="bg-muted relative min-h-56">
                                 {activeLocation.media_collections.header?.[0] ? (
                                     <img
                                         src={activeLocation.media_collections.header[0].full_url}
@@ -178,37 +178,37 @@ const EditEventVenue = ({
                                         className="h-full w-full object-cover"
                                     />
                                 ) : (
-                                    <div className="flex h-full items-center justify-center text-sm text-zinc-500 dark:text-zinc-400">
+                                    <div className="text-muted-foreground flex h-full items-center justify-center text-sm">
                                         Kein Header-Bild hinterlegt
                                     </div>
                                 )}
                             </div>
 
-                            <CardContent className="space-y-4 p-6">
-                                <div className="space-y-2">
-                                    <div className="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
+                            <CardContent className="space-y-5 p-6">
+                                <div className="space-y-1">
+                                    <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
                                         <MapPin className="size-3.5" />
-                                        Ort
-                                    </div>
-                                    <h2 className="text-2xl font-semibold text-zinc-950 dark:text-white">{activeLocation.name}</h2>
-                                    <p className="text-sm text-zinc-500 dark:text-zinc-400">{activeLocation.address || 'Keine Adresse hinterlegt'}</p>
+                                        Ausgewählter Ort
+                                    </p>
+                                    <h2 className="font-display tracking-heading text-foreground text-xl font-semibold">{activeLocation.name}</h2>
+                                    <p className="text-muted-foreground text-sm">{activeLocation.address || 'Keine Adresse hinterlegt'}</p>
                                 </div>
 
-                                <dl className="grid gap-4 text-sm text-zinc-600 sm:grid-cols-2 dark:text-zinc-300">
+                                <dl className="text-muted-foreground grid gap-4 text-sm sm:grid-cols-2">
                                     <div>
-                                        <dt className="font-medium text-zinc-950 dark:text-white">Bilder</dt>
+                                        <dt className="text-foreground font-medium">Bilder</dt>
                                         <dd>{activeLocation.media_collections.header?.length ?? 0} hinterlegt</dd>
                                     </div>
                                     <div>
-                                        <dt className="font-medium text-zinc-950 dark:text-white">Website</dt>
+                                        <dt className="text-foreground font-medium">Website</dt>
                                         <dd>{activeLocation.url || 'Keine Website'}</dd>
                                     </div>
                                     <div>
-                                        <dt className="font-medium text-zinc-950 dark:text-white">Telefon</dt>
+                                        <dt className="text-foreground font-medium">Telefon</dt>
                                         <dd>{activeLocation.phone || 'Keine Telefonnummer'}</dd>
                                     </div>
                                     <div>
-                                        <dt className="font-medium text-zinc-950 dark:text-white">Tags</dt>
+                                        <dt className="text-foreground font-medium">Tags</dt>
                                         <dd>{activeLocation.tags || 'Keine Tags'}</dd>
                                     </div>
                                 </dl>

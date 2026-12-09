@@ -24,7 +24,7 @@ function NewsIndex({ posts }: { posts: Paginator<HomeNewsPost> }) {
                 title="Aktuelles aus Moers"
                 description="Nachrichten aus der Stadt und der Region. Alle Meldungen mit Quelle, Datum und einem direkten Link zum Beitrag."
             />
-            <DefaultContainer className="flex flex-col gap-12 py-12 md:py-16">
+            <DefaultContainer className="flex flex-col gap-10 py-8 md:py-10">
                 {!leadPost ? (
                     <Empty>
                         <EmptyHeader>
@@ -39,7 +39,7 @@ function NewsIndex({ posts }: { posts: Paginator<HomeNewsPost> }) {
                     <>
                         <section
                             aria-label="Aktuelle Nachrichten"
-                            className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]"
+                            className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:gap-10"
                         >
                             <NewsPreview
                                 post={leadPost}
@@ -49,7 +49,7 @@ function NewsIndex({ posts }: { posts: Paginator<HomeNewsPost> }) {
                                 {topPosts.map((post) => (
                                     <li
                                         key={post.id}
-                                        className="py-6 first:pt-0 last:pb-0"
+                                        className="py-5 first:pt-0 last:pb-0"
                                     >
                                         <NewsPreview
                                             post={post}
@@ -62,7 +62,7 @@ function NewsIndex({ posts }: { posts: Paginator<HomeNewsPost> }) {
                         {morePosts.length > 0 && (
                             <section
                                 aria-label="Weitere Nachrichten"
-                                className="border-border grid gap-x-8 gap-y-12 border-t pt-12 sm:grid-cols-2 lg:grid-cols-3"
+                                className="border-border grid gap-x-8 gap-y-10 border-t pt-10 sm:grid-cols-2 lg:grid-cols-3"
                             >
                                 {morePosts.map((post) => (
                                     <NewsPreview

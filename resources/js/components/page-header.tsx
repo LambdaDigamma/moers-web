@@ -11,7 +11,7 @@ interface PageHeaderProps {
     actions?: ReactNode;
     children?: ReactNode;
     className?: string;
-    /** `compact` for pages whose content matters more than their title, such as a single street's calendar. */
+    /** `compact` for detail pages whose content matters more than their title, such as a single street's calendar. */
     size?: 'default' | 'compact';
 }
 
@@ -21,25 +21,21 @@ export function PageHeader({ title, description, badge, backLink, actions, child
     return (
         <div className={cn('relative', className)}>
             <header className="border-border bg-background border-b">
-                <DefaultContainer className={cn('flex flex-col', isCompact ? 'gap-6 py-8 md:py-10' : 'gap-8 py-12 md:py-16')}>
+                <DefaultContainer className={cn('flex flex-col gap-6', isCompact ? 'py-8 md:py-10' : 'py-10 md:py-12')}>
                     <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-                        <div className={cn('flex max-w-3xl min-w-0 flex-col', isCompact ? 'gap-4' : 'gap-5')}>
+                        <div className="flex max-w-3xl min-w-0 flex-col gap-4">
                             {backLink && <BackLink {...backLink} />}
-                            <div className={cn('flex flex-col', isCompact ? 'gap-2' : 'gap-3')}>
+                            <div className="flex flex-col gap-2.5">
                                 {badge && <div className="text-eyebrow text-accent-700 dark:text-accent-400">{badge}</div>}
                                 <h1
                                     className={cn(
-                                        'font-display tracking-display text-foreground leading-tight font-semibold',
-                                        isCompact ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl lg:text-[56px]',
+                                        'font-display tracking-display text-foreground leading-[1.1] font-semibold text-balance',
+                                        isCompact ? 'text-3xl sm:text-4xl' : 'text-4xl lg:text-[44px]',
                                     )}
                                 >
                                     {title}
                                 </h1>
-                                {description && (
-                                    <p className={cn('text-muted-foreground max-w-2xl leading-7', isCompact ? 'text-base' : 'text-base sm:text-lg')}>
-                                        {description}
-                                    </p>
-                                )}
+                                {description && <p className="text-muted-foreground max-w-2xl text-base leading-7">{description}</p>}
                             </div>
                         </div>
                         {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}

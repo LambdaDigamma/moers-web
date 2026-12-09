@@ -7,7 +7,7 @@ export function HomeNewsSection({ posts }: { posts: HomeNewsPost[] }) {
     const [leadPost, ...morePosts] = posts;
     return (
         <section className="border-border bg-muted border-y">
-            <DefaultContainer className="flex flex-col gap-10 pt-20 pb-20 md:pt-[88px] md:pb-24">
+            <DefaultContainer className="flex flex-col gap-8 py-14 md:py-20">
                 <SectionHeader
                     eyebrow="Nachrichten"
                     title="Aktuelles aus Moers"
@@ -26,7 +26,7 @@ export function HomeNewsSection({ posts }: { posts: HomeNewsPost[] }) {
                             {morePosts.map((post) => (
                                 <li
                                     key={post.id}
-                                    className="py-6 first:pt-0 last:pb-0"
+                                    className="py-5 first:pt-0 last:pb-0"
                                 >
                                     <NewsPreview
                                         headingLevel={3}

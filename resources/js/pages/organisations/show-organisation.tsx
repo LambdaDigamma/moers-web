@@ -30,7 +30,7 @@ function Section({ title, moreHref, moreLabel, children }: { title: string; more
     return (
         <section className="flex flex-col gap-4">
             <div className="flex items-baseline justify-between gap-4">
-                <h2 className="font-display tracking-title text-foreground text-xl font-semibold">{title}</h2>
+                <h2 className="font-display tracking-heading text-foreground text-xl font-semibold">{title}</h2>
                 {moreHref && (
                     <Link
                         href={moreHref}
@@ -69,8 +69,8 @@ const ShowOrganisation = ({ organisation, contact, upcomingEvents, latestPosts }
                 description={description || `${organisation.name} stellt sich vor und informiert über Angebote in Moers.`}
                 imageUrl={organisation.logoPath}
             />
-            <DefaultContainer className="grid gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-12">
-                <div className="flex min-w-0 flex-col gap-12">
+            <DefaultContainer className="grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
+                <div className="flex min-w-0 flex-col gap-8">
                     <Section title="Über uns">
                         <p className="text-muted-foreground max-w-3xl leading-7 whitespace-pre-line">
                             {description || `${organisation.name} hat noch keine Beschreibung hinterlegt.`}
@@ -123,7 +123,7 @@ const ShowOrganisation = ({ organisation, contact, upcomingEvents, latestPosts }
                 </div>
 
                 <aside className="flex flex-col gap-6 lg:pt-1">
-                    <section className="border-border bg-card flex flex-col gap-4 rounded-xl border p-6">
+                    <section className="border-border bg-card flex flex-col gap-4 rounded-xl border p-5">
                         <h2 className="text-foreground text-sm font-semibold">Kontakt</h2>
                         {hasContact ? (
                             <ul className="flex flex-col gap-3">

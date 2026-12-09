@@ -11,7 +11,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatCollectionLabel, getEventAddressLabel, getEventLocationLabel, getEventMapsUrl, getEventPrimaryLabel } from '@/lib/events';
 import { EventRow } from '@/pages/events/event-row';
 import { Link } from '@inertiajs/react';
-import { ArrowUpRight, CalendarDays, ChevronLeft, Globe, MapPin, Ticket } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, CalendarPlus, ChevronLeft, Mail, MapPin, Phone } from 'lucide-react';
 import { ReactNode } from 'react';
 import Event = Modules.Events.Data.Event;
 
@@ -38,6 +38,7 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
         event.organizerEmail ||
         event.organizerWebsite,
     );
+    const hasOrganizerContact = Boolean(organizerAddress || event.organizerPhone || event.organizerEmail);
     const hasVisibleDate = event.showsDateComponent && event.startDate;
     const scheduleSummary = hasVisibleDate ? (
         <AutoDateRange
@@ -63,7 +64,7 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
 
             <div className="bg-background min-h-screen">
                 {/* Header Section */}
-                <header className="border-border bg-background border-b py-12 md:py-16">
+                <header className="border-border bg-background border-b py-10 md:py-12">
                     <DefaultContainer>
                         <BackLink
                             href={backUrl}
@@ -71,42 +72,37 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                             className="mb-5 flex"
                         />
 
-                        <div className="grid gap-12 lg:grid-cols-[1fr_400px]">
-                            <div className="flex flex-col justify-center space-y-6">
+                        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
+                            <div className="flex flex-col justify-center gap-5">
                                 {(primaryLabel || collectionLabel) && (
                                     <div className="flex flex-wrap gap-2">
                                         {primaryLabel ? <Badge variant="secondary">{primaryLabel}</Badge> : null}
                                         {collectionLabel && collectionLabel !== primaryLabel ? (
-                                            <Badge
-                                                variant="secondary"
-                                                className="bg-secondary text-secondary-foreground"
-                                            >
-                                                {collectionLabel}
-                                            </Badge>
+                                            <Badge variant="outline">{collectionLabel}</Badge>
                                         ) : null}
                                     </div>
                                 )}
 
-                                <div className="space-y-4">
+                                <div className="flex flex-col gap-2.5">
                                     {event.parentEvent && (
                                         <Link
                                             href={route('events.show', [event.parentEvent.id])}
-                                            className="text-accent-600 hover:text-accent-500 inline-flex items-center gap-1 text-sm font-semibold"
+                                            className="text-accent-700 dark:text-accent-400 inline-flex w-fit items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
                                         >
-                                            <ChevronLeft className="size-3" />
+                                            <ChevronLeft className="size-3.5" />
                                             Teil von: {event.parentEvent.name}
                                         </Link>
                                     )}
-                                    <h1 className="font-display tracking-display text-4xl leading-tight font-semibold sm:text-5xl lg:text-[56px]">
+                                    <h1 className="font-display tracking-display text-4xl leading-[1.1] font-semibold text-balance lg:text-[44px]">
                                         {event.name}
                                     </h1>
-                                    {event.subtitle ? <p className="text-muted-foreground text-lg leading-7 sm:text-xl">{event.subtitle}</p> : null}
+                                    {event.subtitle ? <p className="text-muted-foreground text-lg leading-7">{event.subtitle}</p> : null}
                                 </div>
 
                                 {/* Sneak Peek Info */}
-                                <div className="flex flex-wrap items-center gap-x-8 gap-y-4 pt-2">
+                                <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
                                     <div className="flex items-center gap-2.5">
-                                        <div className="flex size-10 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-zinc-200 dark:bg-white/5 dark:ring-white/10">
+                                        <div className="border-border bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg border">
                                             <CalendarDays className="text-muted-foreground size-5" />
                                         </div>
                                         <div>
@@ -116,7 +112,7 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                                     </div>
 
                                     <div className="flex items-center gap-2.5">
-                                        <div className="flex size-10 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-zinc-200 dark:bg-white/5 dark:ring-white/10">
+                                        <div className="border-border bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg border">
                                             <MapPin className="text-muted-foreground size-5" />
                                         </div>
                                         <div>
@@ -129,14 +125,14 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                                 </div>
 
                                 {event.cancelledAt ? (
-                                    <div className="inline-flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 ring-1 ring-red-200 dark:bg-red-500/10 dark:text-red-400 dark:ring-red-500/20">
+                                    <div className="border-destructive/30 bg-destructive/10 text-destructive-foreground inline-flex w-fit items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold">
                                         Absage: Diese Veranstaltung fällt leider aus.
                                     </div>
                                 ) : null}
                             </div>
 
                             {event.headerImageUrl ? (
-                                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-zinc-200 shadow-none dark:bg-white/5">
+                                <div className="bg-muted relative aspect-[4/3] w-full overflow-hidden rounded-xl">
                                     <img
                                         src={event.headerImageUrl}
                                         alt={event.name}
@@ -148,35 +144,33 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                     </DefaultContainer>
                 </header>
 
-                <DefaultContainer className="py-16">
-                    <div className="grid gap-12 lg:grid-cols-[1fr_360px]">
+                <DefaultContainer className="py-8 md:py-10">
+                    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
                         {/* Main Content */}
-                        <div className="space-y-12">
+                        <div className="flex min-w-0 flex-col gap-8">
                             {leadText ? (
                                 <div>
-                                    <p className="text-foreground text-xl leading-8">{leadText}</p>
+                                    <p className="text-foreground max-w-3xl text-lg leading-8">{leadText}</p>
                                 </div>
                             ) : null}
 
-                            <section className="space-y-6">
+                            <section className="flex flex-col gap-3">
                                 <Heading
                                     level={2}
-                                    className="text-foreground text-2xl font-semibold"
+                                    className="text-xl"
                                 >
                                     Über die Veranstaltung
                                 </Heading>
-                                <div className="prose prose-zinc dark:prose-invert max-w-none">
-                                    <p className="text-muted-foreground text-lg leading-8 whitespace-pre-line">
-                                        {description ?? 'Zu dieser Veranstaltung liegt derzeit noch keine ausführliche Beschreibung vor.'}
-                                    </p>
-                                </div>
+                                <p className="text-muted-foreground max-w-3xl leading-7 whitespace-pre-line">
+                                    {description ?? 'Zu dieser Veranstaltung liegt derzeit noch keine ausführliche Beschreibung vor.'}
+                                </p>
                             </section>
 
                             {event.artists.length > 0 ? (
-                                <section className="space-y-6 border-t border-zinc-100 pt-6 dark:border-white/5">
+                                <section className="border-border flex flex-col gap-3 border-t pt-8">
                                     <Heading
                                         level={2}
-                                        className="text-foreground text-xl font-semibold"
+                                        className="text-xl"
                                     >
                                         Mitwirkende
                                     </Heading>
@@ -185,7 +179,7 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                                             <Badge
                                                 key={artist}
                                                 variant="outline"
-                                                className="rounded-lg border-zinc-200 px-3 py-1 text-sm dark:border-white/10"
+                                                className="px-2.5 py-1 text-sm"
                                             >
                                                 {artist}
                                             </Badge>
@@ -195,22 +189,17 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                             ) : null}
 
                             {event.subEvents && event.subEvents.length > 0 && (
-                                <section className="space-y-6 border-t border-zinc-100 pt-12 dark:border-white/5">
-                                    <div className="flex items-center justify-between">
+                                <section className="border-border flex flex-col gap-3 border-t pt-8">
+                                    <div className="flex items-center justify-between gap-4">
                                         <Heading
                                             level={2}
-                                            className="text-foreground text-2xl font-semibold"
+                                            className="text-xl"
                                         >
-                                            Programm / Einzeltermine
+                                            Programm
                                         </Heading>
-                                        <Badge
-                                            variant="secondary"
-                                            className="rounded-full"
-                                        >
-                                            {event.subEvents.length} Termine
-                                        </Badge>
+                                        <span className="text-muted-foreground text-sm">{event.subEvents.length} Termine</span>
                                     </div>
-                                    <div className="grid gap-4">
+                                    <div className="divide-border border-border bg-card divide-y overflow-hidden rounded-xl border">
                                         {event.subEvents.map((subEvent) => (
                                             <EventRow
                                                 key={subEvent.id}
@@ -224,13 +213,13 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                         </div>
 
                         {/* Sidebar */}
-                        <aside className="space-y-8">
-                            <Card className="border-border bg-card gap-0 rounded-xl py-0 shadow-none">
-                                <CardHeader className="px-6 pt-6 pb-2">
+                        <aside className="flex flex-col gap-4">
+                            <Card className="gap-0 py-0">
+                                <CardHeader className="px-5 pt-5 pb-2">
                                     <CardTitle className="text-foreground text-sm font-semibold">Informationen</CardTitle>
                                 </CardHeader>
-                                <CardContent className="space-y-6 px-6 pt-2 pb-6">
-                                    <div className="space-y-5">
+                                <CardContent className="space-y-5 px-5 pt-2 pb-5">
+                                    <div className="space-y-4">
                                         <DetailItem
                                             icon={<CalendarDays className="size-4" />}
                                             label={scheduleLabel}
@@ -239,21 +228,21 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                                         <DetailItem
                                             icon={<MapPin className="size-4" />}
                                             label="Anschrift"
-                                            value={addressLabel ?? locationLabel ?? (event.isOnline ? 'Online-Veranstaltung' : 'n/v')}
+                                            value={addressLabel ?? locationLabel ?? (event.isOnline ? 'Online-Veranstaltung' : 'Noch nicht bekannt')}
                                         />
                                     </div>
 
-                                    <div className="flex flex-col gap-2 pt-2">
+                                    <div className="flex flex-col gap-2">
                                         {event.calendarUrl ? (
                                             <Button
                                                 asChild
-                                                className="w-full justify-start rounded-xl"
+                                                className="w-full justify-start"
                                             >
                                                 <a
                                                     href={event.calendarUrl}
                                                     download={`${event.name}.ics`}
                                                 >
-                                                    <Ticket className="mr-2 size-4" />
+                                                    <CalendarPlus data-icon="inline-start" />
                                                     Termin speichern
                                                 </a>
                                             </Button>
@@ -263,14 +252,14 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                                             <Button
                                                 asChild
                                                 variant="outline"
-                                                className="w-full justify-start rounded-xl border-zinc-200 bg-white text-zinc-950 hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-900 dark:text-white"
+                                                className="w-full justify-start"
                                             >
                                                 <a
                                                     href={mapsUrl}
                                                     target="_blank"
                                                     rel="noreferrer"
                                                 >
-                                                    <MapPin className="mr-2 size-4" />
+                                                    <MapPin data-icon="inline-start" />
                                                     Anfahrt planen
                                                 </a>
                                             </Button>
@@ -280,14 +269,14 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                                             <Button
                                                 asChild
                                                 variant="outline"
-                                                className="w-full justify-start rounded-xl border-zinc-200 bg-white text-zinc-950 hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-900 dark:text-white"
+                                                className="w-full justify-start"
                                             >
                                                 <a
                                                     href={event.url}
                                                     target="_blank"
                                                     rel="noreferrer"
                                                 >
-                                                    <ArrowUpRight className="mr-2 size-4" />
+                                                    <ArrowUpRight data-icon="inline-start" />
                                                     Website besuchen
                                                 </a>
                                             </Button>
@@ -297,69 +286,73 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                             </Card>
 
                             {hasOrganizerDetails ? (
-                                <Card className="border-border bg-card gap-0 rounded-xl py-0 shadow-none">
-                                    <CardHeader className="px-6 pt-6 pb-2">
+                                <Card className="gap-0 py-0">
+                                    <CardHeader className="px-5 pt-5 pb-2">
                                         <CardTitle className="text-foreground text-sm font-semibold">Veranstalter</CardTitle>
                                     </CardHeader>
-                                    <CardContent className="space-y-6 px-6 pt-2 pb-6">
-                                        <div className="flex items-center gap-4">
+                                    <CardContent className="space-y-5 px-5 pt-2 pb-5">
+                                        <div className="flex items-center gap-3">
                                             <OrganisationLogo
                                                 name={event.organisationName ?? 'Organisation'}
                                                 logoPath={event.organisationLogoPath}
-                                                className="size-12 rounded-xl text-lg"
+                                                className="size-11 text-base"
                                             />
 
                                             <div className="min-w-0 flex-1">
-                                                <p className="text-foreground truncate font-semibold">{event.organisationName ?? 'Organisation'}</p>
+                                                <p className="text-foreground truncate text-sm font-semibold">
+                                                    {event.organisationName ?? 'Organisation'}
+                                                </p>
                                                 {event.organisationSlug ? (
                                                     <Link
                                                         href={route('organisations.show', [event.organisationSlug])}
-                                                        className="text-accent-600 hover:text-accent-500 mt-0.5 inline-flex items-center text-xs font-semibold"
+                                                        className="text-muted-foreground hover:text-foreground mt-0.5 inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline"
                                                     >
                                                         Profil anzeigen
-                                                        <ArrowUpRight className="ml-1 size-3" />
+                                                        <ArrowUpRight className="size-3.5" />
                                                     </Link>
                                                 ) : null}
                                             </div>
                                         </div>
 
-                                        <div className="space-y-4 border-t border-zinc-200 pt-6 dark:border-white/10">
-                                            {organizerAddress ? (
-                                                <DetailItem
-                                                    icon={<MapPin className="size-4 text-zinc-400" />}
-                                                    label="Anschrift"
-                                                    value={organizerAddress}
-                                                />
-                                            ) : null}
-                                            {event.organizerPhone ? (
-                                                <DetailItem
-                                                    icon={<Globe className="size-4 text-zinc-400" />}
-                                                    label="Telefon"
-                                                    value={
-                                                        <a
-                                                            href={`tel:${event.organizerPhone}`}
-                                                            className="hover:text-accent-600"
-                                                        >
-                                                            {event.organizerPhone}
-                                                        </a>
-                                                    }
-                                                />
-                                            ) : null}
-                                            {event.organizerEmail ? (
-                                                <DetailItem
-                                                    icon={<Globe className="size-4 text-zinc-400" />}
-                                                    label="E-Mail"
-                                                    value={
-                                                        <a
-                                                            href={`mailto:${event.organizerEmail}`}
-                                                            className="hover:text-accent-600"
-                                                        >
-                                                            {event.organizerEmail}
-                                                        </a>
-                                                    }
-                                                />
-                                            ) : null}
-                                        </div>
+                                        {hasOrganizerContact ? (
+                                            <div className="border-border space-y-4 border-t pt-5">
+                                                {organizerAddress ? (
+                                                    <DetailItem
+                                                        icon={<MapPin className="size-4" />}
+                                                        label="Anschrift"
+                                                        value={organizerAddress}
+                                                    />
+                                                ) : null}
+                                                {event.organizerPhone ? (
+                                                    <DetailItem
+                                                        icon={<Phone className="size-4" />}
+                                                        label="Telefon"
+                                                        value={
+                                                            <a
+                                                                href={`tel:${event.organizerPhone}`}
+                                                                className="underline-offset-4 hover:underline"
+                                                            >
+                                                                {event.organizerPhone}
+                                                            </a>
+                                                        }
+                                                    />
+                                                ) : null}
+                                                {event.organizerEmail ? (
+                                                    <DetailItem
+                                                        icon={<Mail className="size-4" />}
+                                                        label="E-Mail"
+                                                        value={
+                                                            <a
+                                                                href={`mailto:${event.organizerEmail}`}
+                                                                className="underline-offset-4 hover:underline"
+                                                            >
+                                                                {event.organizerEmail}
+                                                            </a>
+                                                        }
+                                                    />
+                                                ) : null}
+                                            </div>
+                                        ) : null}
                                     </CardContent>
                                 </Card>
                             ) : null}

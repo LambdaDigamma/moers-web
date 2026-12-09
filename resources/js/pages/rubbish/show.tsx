@@ -406,7 +406,7 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
                                                         className={cn(
                                                             'flex size-6 items-center justify-center rounded-full text-xs tabular-nums',
                                                             isCurrentMonth ? 'text-foreground font-medium' : 'text-muted-foreground/60',
-                                                            isToday && 'bg-accent-500 font-semibold text-zinc-950',
+                                                            isToday && 'bg-accent-500 text-graphit-950 font-semibold',
                                                         )}
                                                     >
                                                         {day.getDate()}

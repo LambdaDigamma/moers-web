@@ -35,8 +35,8 @@ export function LegalPage({ canonicalUrl, children, description, sections, title
                         <time dateTime="2026-09-06">Stand: 6. September 2026</time>
                     </p>
                 </PageHeader>
-                <DefaultContainer className="py-12 md:py-16">
-                    <div className="grid items-start gap-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
+                <DefaultContainer className="py-8 md:py-10">
+                    <div className="grid items-start gap-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
                         <nav
                             aria-label="Inhaltsverzeichnis"
                             className="border-border bg-card rounded-xl border p-5 lg:sticky lg:top-6"
@@ -47,7 +47,7 @@ export function LegalPage({ canonicalUrl, children, description, sections, title
                                     <li key={section.id}>
                                         <a
                                             href={`#${section.id}`}
-                                            className="hover:text-accent-700 focus-visible:outline-accent-600 dark:hover:text-accent-400 block rounded-sm text-zinc-600 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 dark:text-zinc-400"
+                                            className="text-muted-foreground hover:text-foreground focus-visible:outline-ring block rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
                                         >
                                             {index + 1}. {section.label}
                                         </a>
@@ -56,7 +56,7 @@ export function LegalPage({ canonicalUrl, children, description, sections, title
                             </ol>
                         </nav>
 
-                        <article className="text-muted-foreground max-w-3xl min-w-0 space-y-10 text-base leading-7">{children}</article>
+                        <article className="text-muted-foreground max-w-3xl min-w-0 space-y-8 text-base leading-7">{children}</article>
                     </div>
                 </DefaultContainer>
             </div>
@@ -79,7 +79,7 @@ export function LegalSection({ children, id, title }: LegalSectionProps) {
         >
             <h2
                 id={`${id}-title`}
-                className="font-display tracking-heading text-foreground mb-4 text-2xl font-semibold"
+                className="font-display tracking-heading text-foreground mb-3 text-xl font-semibold"
             >
                 {title}
             </h2>

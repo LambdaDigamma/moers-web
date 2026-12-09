@@ -86,7 +86,7 @@ export function HomeHero({ stats, parkingAreas }: { stats: HomeStats; parkingAre
 
     return (
         <section className="bg-hero-glow text-hero-foreground relative overflow-hidden pt-[72px]">
-            <DefaultContainer className="flex flex-col items-center gap-7 pt-20 pb-14 text-center md:pt-28">
+            <DefaultContainer className="flex flex-col items-center gap-6 pt-16 pb-12 text-center md:pt-20">
                 <div className="border-hero-border inline-flex items-center gap-2.5 rounded-full border bg-white/4 py-1.5 pr-3.5 pl-3">
                     <span className="bg-accent-500 size-1.5 rounded-full" />
                     <span className="text-hero-muted text-[13px] leading-4 font-medium">
@@ -94,7 +94,7 @@ export function HomeHero({ stats, parkingAreas }: { stats: HomeStats; parkingAre
                     </span>
                 </div>
 
-                <h1 className="font-display tracking-display max-w-[900px] text-5xl leading-[1.05] font-semibold sm:text-6xl md:text-[84px] md:leading-[88px]">
+                <h1 className="font-display tracking-display max-w-[900px] text-5xl leading-[1.05] font-semibold sm:text-6xl md:text-7xl">
                     Was ist heute los <br className="hidden md:inline" />
                     in Moers?
                 </h1>
@@ -151,7 +151,7 @@ export function HomeHero({ stats, parkingAreas }: { stats: HomeStats; parkingAre
                 </nav>
             </DefaultContainer>
 
-            <DefaultContainer className="grid grid-cols-1 gap-4 pt-10 pb-16 md:grid-cols-3 md:pb-20">
+            <DefaultContainer className="grid grid-cols-1 gap-4 pt-8 pb-12 md:grid-cols-3 md:pb-16">
                 <WasteStatCard />
                 <ParkingStatCard parkingAreas={parkingAreas} />
                 <HeroStatCard

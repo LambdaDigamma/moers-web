@@ -1,4 +1,5 @@
 import { DefaultContainer } from '@/components/default-container';
+import Heading from '@/components/heading';
 import { SeoHead } from '@/components/seo-head';
 import { Button } from '@/components/ui/button-catalyst';
 import { default as AppLayout } from '@/layouts/app-layout';
@@ -23,11 +24,12 @@ export const IndexEvents = ({
                 title={`Veranstaltungen von ${organisation.name}`}
                 description={`Kommende Veranstaltungen von ${organisation.name} in Moers und Umgebung.`}
             />
-            <DefaultContainer className="py-12 md:py-16">
-                <div className="border-border flex w-full flex-wrap items-end justify-between gap-4 border-b pb-6">
-                    <div>
-                        <h2 className="font-display tracking-heading text-2xl font-semibold">Veranstaltungen</h2>
-                    </div>
+            <DefaultContainer className="flex flex-col gap-6 py-8">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <Heading
+                        title="Veranstaltungen"
+                        description={`Die Termine von ${organisation.name}.`}
+                    />
                     {canCreateEvents && (
                         <div className="flex gap-4">
                             <Button>Neue erstellen</Button>
@@ -35,7 +37,7 @@ export const IndexEvents = ({
                     )}
                 </div>
 
-                <div className="mt-8">
+                <div>
                     <div className="divide-border border-border bg-card divide-y overflow-hidden rounded-xl border">
                         {events.data.length > 0 ? (
                             events.data.map((event) => (

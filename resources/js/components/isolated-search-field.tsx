@@ -14,7 +14,7 @@ export function IsolatedSearchField({ containerClassName, className, ...props }:
             <Input
                 {...props}
                 type="text"
-                className={cn('h-12 [&_input]:h-full', className)}
+                className={cn('h-10 [&_input]:h-full', className)}
             />
         </InputGroup>
     );

@@ -5,12 +5,12 @@ import { OrganisationLogo } from '@/components/organisation-logo';
 import { PageHeader } from '@/components/page-header';
 import { SeoHead } from '@/components/seo-head';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import AppLayout from '@/layouts/app-layout';
 import { type MemberOrganisation } from '@/types/organisation-access';
 import { Link, router } from '@inertiajs/react';
-import { ArrowUpRight, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
 import { useDebounce } from 'use-debounce';
 import Organisation = Modules.Management.Data.Organisation;
@@ -45,16 +45,12 @@ const OrganisationsIndex = ({ organisations, filters, memberOrganisations, canCr
                 <PageHeader
                     badge="Community-Netzwerk"
                     title="Partner & Organisationen"
-                    description="Entdecken Sie die Vielfalt der Moerser Vereins- und Organisationslandschaft. Vom Sportverein bis zur Kulturinitiative – hier finden Sie alle Akteure auf einen Blick."
+                    description="Entdecke Vereine, Initiativen und Organisationen in Moers – vom Sportverein bis zur Kulturinitiative."
                     actions={
                         canCreate && (
-                            <Button
-                                asChild
-                                size="lg"
-                                className="rounded-lg px-6"
-                            >
+                            <Button asChild>
                                 <Link href={route('organisations.create')}>
-                                    <Plus className="mr-2 size-5" />
+                                    <Plus data-icon="inline-start" />
                                     Organisation hinzufügen
                                 </Link>
                             </Button>
@@ -70,7 +66,7 @@ const OrganisationsIndex = ({ organisations, filters, memberOrganisations, canCr
                     />
                 </PageHeader>
 
-                <DefaultContainer className="flex flex-col gap-12 py-12">
+                <DefaultContainer className="flex flex-col gap-8 py-8 md:py-10">
                     {memberOrganisations.length > 0 && (
                         <section
                             aria-labelledby="member-organisations"
@@ -89,14 +85,14 @@ const OrganisationsIndex = ({ organisations, filters, memberOrganisations, canCr
                                         href={route('organisations.show', [organisation.slug])}
                                         className="group focus-visible:outline-ring rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4"
                                     >
-                                        <Card className="group-hover:bg-muted h-full shadow-none transition-colors">
-                                            <CardHeader className="flex-row items-center gap-4">
+                                        <Card className="group-hover:bg-muted h-full py-4 transition-colors">
+                                            <CardHeader className="flex-row items-center gap-3 px-4">
                                                 <OrganisationLogo
                                                     name={organisation.name}
                                                     logoPath={organisation.logoPath}
-                                                    className="size-11 text-base"
+                                                    className="size-10 text-sm"
                                                 />
-                                                <div className="flex min-w-0 flex-col gap-1.5">
+                                                <div className="flex min-w-0 flex-col gap-1">
                                                     <CardTitle className="truncate leading-snug group-hover:underline">{organisation.name}</CardTitle>
                                                     <CardDescription>{organisation.roleLabel}</CardDescription>
                                                 </div>
@@ -108,39 +104,46 @@ const OrganisationsIndex = ({ organisations, filters, memberOrganisations, canCr
                         </section>
                     )}
                     {organisations.data.length > 0 ? (
-                        <div className="grid gap-6 md:grid-cols-2">
-                            {organisations.data.map((org) => (
-                                <Link
-                                    key={org.id}
-                                    href={route('organisations.show', [org.slug])}
-                                    className="group focus-visible:outline-ring rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4"
-                                >
-                                    <Card className="group-hover:bg-muted h-full gap-5 shadow-none transition-colors">
-                                        <CardHeader className="flex-row items-start justify-between gap-6">
-                                            <div className="flex min-w-0 flex-1 flex-col gap-2">
-                                                <CardTitle>
-                                                    <h2 className="font-display tracking-title line-clamp-2 text-xl leading-snug group-hover:underline">
-                                                        {org.name}
-                                                    </h2>
-                                                </CardTitle>
-                                                <CardDescription className="line-clamp-3 leading-6">
-                                                    {org.description || 'Diese Organisation hat noch keine Beschreibung hinterlegt.'}
-                                                </CardDescription>
-                                            </div>
-                                            <OrganisationLogo
-                                                name={org.name}
-                                                logoPath={org.logoPath}
-                                                className="size-16 text-2xl sm:size-20 sm:text-3xl"
-                                            />
-                                        </CardHeader>
-                                        <CardFooter className="mt-auto gap-1 text-sm font-semibold">
-                                            Profil entdecken
-                                            <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                                        </CardFooter>
-                                    </Card>
-                                </Link>
-                            ))}
-                        </div>
+                        <section
+                            aria-labelledby="all-organisations"
+                            className="flex flex-col gap-4"
+                        >
+                            <h2
+                                id="all-organisations"
+                                className={memberOrganisations.length > 0 ? 'font-display tracking-heading text-xl font-semibold' : 'sr-only'}
+                            >
+                                Alle Organisationen
+                            </h2>
+                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                {organisations.data.map((org) => (
+                                    <Link
+                                        key={org.id}
+                                        href={route('organisations.show', [org.slug])}
+                                        className="group focus-visible:outline-ring rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4"
+                                    >
+                                        <Card className="group-hover:bg-muted h-full py-5 transition-colors">
+                                            <CardHeader className="flex-row items-start gap-4 px-5">
+                                                <OrganisationLogo
+                                                    name={org.name}
+                                                    logoPath={org.logoPath}
+                                                    className="size-11 text-base"
+                                                />
+                                                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                                                    <CardTitle>
+                                                        <h3 className="font-display tracking-title line-clamp-2 text-lg leading-snug group-hover:underline">
+                                                            {org.name}
+                                                        </h3>
+                                                    </CardTitle>
+                                                    <CardDescription className="line-clamp-2 leading-6">
+                                                        {org.description || 'Noch keine Beschreibung hinterlegt.'}
+                                                    </CardDescription>
+                                                </div>
+                                            </CardHeader>
+                                        </Card>
+                                    </Link>
+                                ))}
+                            </div>
+                        </section>
                     ) : (
                         <Empty>
                             <EmptyHeader>
@@ -149,7 +152,7 @@ const OrganisationsIndex = ({ organisations, filters, memberOrganisations, canCr
                                 </EmptyMedia>
                                 <EmptyTitle>Keine Organisationen gefunden</EmptyTitle>
                                 <EmptyDescription>
-                                    {search ? `Ihre Suche nach "${search}" ergab keine Treffer.` : 'Es wurden noch keine Organisationen angelegt.'}
+                                    {search ? `Deine Suche nach "${search}" ergab keine Treffer.` : 'Es wurden noch keine Organisationen angelegt.'}
                                 </EmptyDescription>
                             </EmptyHeader>
                             {search && (

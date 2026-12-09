@@ -22,7 +22,7 @@ function PhonePreview() {
     return (
         <div
             aria-hidden="true"
-            className="border-hero-border bg-graphit-950 hidden h-[400px] w-[300px] shrink-0 flex-col self-end rounded-t-[44px] border border-b-0 px-3 pt-3 shadow-[0_-20px_60px_rgb(0_0_0/0.35)] lg:flex"
+            className="border-hero-border bg-graphit-950 hidden h-[360px] w-[300px] shrink-0 flex-col self-end rounded-t-[44px] border border-b-0 px-3 pt-3 shadow-[0_-20px_60px_rgb(0_0_0/0.35)] lg:flex"
         >
             <div className="bg-muted flex flex-1 flex-col gap-3 rounded-t-[34px] px-4 pt-11">
                 <div className="flex items-center gap-2">
@@ -52,10 +52,10 @@ function PhonePreview() {
 export function HomeAppSection({ mobileApps }: { mobileApps: MobileAppLinks }) {
     return (
         <section className="bg-background">
-            <DefaultContainer className="grid grid-cols-1 gap-14 pt-24 pb-24 md:pt-28 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-24">
+            <DefaultContainer className="grid grid-cols-1 gap-12 py-14 md:py-20 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-20">
                 <div className="flex flex-col gap-5">
                     <span className="text-eyebrow text-accent-700 dark:text-accent-400">Die App</span>
-                    <h2 className="font-display tracking-display text-4xl leading-[1.08] font-semibold md:text-5xl md:leading-[52px]">
+                    <h2 className="font-display tracking-display text-3xl leading-tight font-semibold md:text-4xl">
                         Deine Stadt.
                         <br />
                         Deine App.
@@ -65,29 +65,27 @@ export function HomeAppSection({ mobileApps }: { mobileApps: MobileAppLinks }) {
                     </p>
                 </div>
 
-                <ul className="grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                     {features.map((feature) => (
                         <li
                             key={feature.title}
-                            className="border-border flex flex-col gap-3.5 border-t pt-6"
+                            className="border-border flex flex-col gap-3 border-t pt-5"
                         >
                             <feature.icon
                                 className="text-foreground size-6"
                                 strokeWidth={1.75}
                             />
-                            <h3 className="font-display tracking-title text-xl leading-6 font-semibold">{feature.title}</h3>
+                            <h3 className="font-display tracking-title text-lg leading-6 font-semibold">{feature.title}</h3>
                             <p className="text-muted-foreground text-[15px] leading-6">{feature.description}</p>
                         </li>
                     ))}
                 </ul>
             </DefaultContainer>
 
-            <DefaultContainer className="pb-24">
-                <div className="bg-hero-glow-side text-hero-foreground relative flex items-center justify-between gap-12 overflow-hidden rounded-2xl px-8 pt-14 md:px-[72px] lg:h-[440px] lg:pt-0">
+            <DefaultContainer className="pb-14 md:pb-20">
+                <div className="bg-hero-glow-side text-hero-foreground relative flex items-center justify-between gap-12 overflow-hidden rounded-2xl px-8 pt-14 md:px-[72px] lg:h-[400px] lg:pt-0">
                     <div className="flex max-w-[520px] flex-col gap-5 pb-14 lg:pb-0">
-                        <h2 className="font-display tracking-display text-4xl leading-[1.08] font-semibold md:text-5xl md:leading-[52px]">
-                            Moers in der Hosentasche.
-                        </h2>
+                        <h2 className="font-display tracking-display text-3xl leading-tight font-semibold md:text-4xl">Moers in der Hosentasche.</h2>
                         <p className="text-hero-muted text-[17px] leading-7">
                             Lade dir Mein Moers kostenlos für iPhone und Android – mit Erinnerungen für deine Abfuhrtermine.
                         </p>

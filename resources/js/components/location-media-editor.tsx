@@ -135,8 +135,8 @@ export function LocationMediaEditor({ items, onChange, error }: LocationMediaEdi
         <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">Header-Bilder</h2>
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400">Das erste Bild dient in den Apps als Hero-Bild für den Ort.</p>
+                    <h2 className="text-foreground text-base font-semibold">Header-Bilder</h2>
+                    <p className="text-muted-foreground text-sm">Das erste Bild dient in den Apps als Hero-Bild für den Ort.</p>
                 </div>
 
                 <label className="inline-flex cursor-pointer items-center">
@@ -155,7 +155,7 @@ export function LocationMediaEditor({ items, onChange, error }: LocationMediaEdi
             </div>
 
             {items.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-10 text-center text-sm text-zinc-500 dark:border-white/10 dark:bg-white/5 dark:text-zinc-400">
+                <div className="border-border bg-muted text-muted-foreground rounded-xl border border-dashed px-6 py-8 text-center text-sm">
                     Noch keine Header-Bilder hinterlegt.
                 </div>
             ) : (
@@ -163,16 +163,16 @@ export function LocationMediaEditor({ items, onChange, error }: LocationMediaEdi
                     {items.map((item, index) => (
                         <article
                             key={item.clientId}
-                            className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-900"
+                            className="border-border bg-card overflow-hidden rounded-xl border"
                         >
-                            <div className="relative aspect-[4/3] overflow-hidden bg-zinc-100 dark:bg-white/5">
+                            <div className="bg-muted relative aspect-[4/3] overflow-hidden">
                                 <img
                                     src={item.previewUrl}
                                     alt={item.alt || item.fileName}
                                     className="h-full w-full object-cover"
                                 />
                                 {index === 0 ? (
-                                    <div className="absolute top-3 left-3 inline-flex items-center gap-2 rounded-full bg-zinc-950/80 px-3 py-1 text-xs font-medium text-white">
+                                    <div className="bg-graphit-950/80 absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-white">
                                         <Star className="size-3.5 fill-current" />
                                         Hero
                                     </div>
@@ -181,8 +181,8 @@ export function LocationMediaEditor({ items, onChange, error }: LocationMediaEdi
 
                             <div className="space-y-3 px-4 py-4">
                                 <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium text-zinc-950 dark:text-white">{item.fileName}</p>
-                                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                    <p className="text-foreground truncate text-sm font-medium">{item.fileName}</p>
+                                    <p className="text-muted-foreground text-xs">
                                         {item.alt || item.caption || item.credits ? 'Metadaten vorhanden' : 'Keine Metadaten'}
                                     </p>
                                 </div>
@@ -254,7 +254,7 @@ export function LocationMediaEditor({ items, onChange, error }: LocationMediaEdi
             >
                 {editingMedia ? (
                     <div className="grid gap-6 md:grid-cols-[minmax(0,220px)_1fr]">
-                        <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-white/10 dark:bg-white/5">
+                        <div className="border-border bg-muted overflow-hidden rounded-lg border">
                             <img
                                 src={editingMedia.previewUrl}
                                 alt={editingMedia.alt || editingMedia.fileName}

@@ -65,8 +65,8 @@ function NewsShow({ post }: PostProps) {
                     )
                 }
             />
-            <DefaultContainer className="py-12 md:py-16">
-                <article className="flex max-w-3xl flex-col items-start gap-10">
+            <DefaultContainer className="py-8 md:py-10">
+                <article className="flex max-w-3xl flex-col items-start gap-8">
                     {post.header_image && (
                         <figure className="flex w-full flex-col gap-2">
                             <img

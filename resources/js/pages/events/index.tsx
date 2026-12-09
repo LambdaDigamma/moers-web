@@ -147,11 +147,11 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                     title="Veranstaltungen in Moers"
                     description="Entdecke kommende Termine, sortiert nach Monaten und filterbar nach deinen Interessen."
                 >
-                    <div className="relative z-20 space-y-4">
-                        <section className="border-border bg-card overflow-hidden rounded-xl border">
-                            <div className="p-4 md:p-6">
+                    <div className="relative z-20 space-y-3">
+                        <section>
+                            <div>
                                 <form
-                                    className="flex flex-col gap-4 md:flex-row md:items-center"
+                                    className="flex flex-col gap-3 md:flex-row md:items-center"
                                     onSubmit={(event) => {
                                         event.preventDefault();
                                         applyFilters(values);
@@ -165,14 +165,14 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                                             aria-label="Veranstaltungen suchen"
                                         />
                                     </div>
-                                    <div className="flex items-center gap-3 px-2">
+                                    <div className="flex items-center gap-2">
                                         <Button
                                             type="button"
                                             variant={showFilters ? 'secondary' : 'outline'}
                                             onClick={() => setShowFilters(!showFilters)}
                                             aria-expanded={showFilters}
                                             aria-controls="event-filters"
-                                            className="h-12 px-5"
+                                            className="h-10"
                                         >
                                             <SlidersHorizontal data-icon="inline-start" />
                                             Filter
@@ -180,7 +180,7 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                                         </Button>
                                         <Button
                                             type="submit"
-                                            className="h-12 px-6"
+                                            className="h-10 px-5"
                                         >
                                             Suchen
                                         </Button>
@@ -197,7 +197,7 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                                             id="event-filters"
                                             className="overflow-hidden"
                                         >
-                                            <div className="border-border mt-6 grid gap-6 border-t pt-6 md:grid-cols-2 lg:grid-cols-4">
+                                            <div className="border-border mt-4 grid gap-4 border-t pt-4 md:grid-cols-2 lg:grid-cols-4">
                                                 <div className="space-y-2">
                                                     <Label
                                                         htmlFor="event-period"
@@ -211,7 +211,7 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                                                     >
                                                         <SelectTrigger
                                                             id="event-period"
-                                                            className="h-11"
+                                                            className="h-10 w-full"
                                                         >
                                                             <SelectValue placeholder="Zeitraum wählen" />
                                                         </SelectTrigger>
@@ -243,7 +243,7 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                                                     >
                                                         <SelectTrigger
                                                             id="event-collection"
-                                                            className="h-11"
+                                                            className="h-10 w-full"
                                                         >
                                                             <SelectValue placeholder="Alle Reihen" />
                                                         </SelectTrigger>
@@ -276,7 +276,7 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                                                     >
                                                         <SelectTrigger
                                                             id="event-organisation"
-                                                            className="h-11"
+                                                            className="h-10 w-full"
                                                         >
                                                             <SelectValue placeholder="Alle Veranstalter" />
                                                         </SelectTrigger>
@@ -309,7 +309,7 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                                                     >
                                                         <SelectTrigger
                                                             id="event-location"
-                                                            className="h-11"
+                                                            className="h-10 w-full"
                                                         >
                                                             <SelectValue placeholder="Alle Orte" />
                                                         </SelectTrigger>
@@ -329,15 +329,15 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                                                     </Select>
                                                 </div>
                                             </div>
-                                            <div className="mt-6 flex justify-end">
+                                            <div className="mt-3 flex justify-end">
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={resetFilters}
-                                                    className="text-zinc-500 hover:text-red-600"
+                                                    className="text-muted-foreground"
                                                 >
-                                                    <X className="mr-2 size-4" />
+                                                    <X data-icon="inline-start" />
                                                     Alle Filter zurücksetzen
                                                 </Button>
                                             </div>
@@ -354,9 +354,9 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                                     initial={{ opacity: 0, y: -10 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -10 }}
-                                    className="flex flex-wrap items-center gap-2 px-4"
+                                    className="flex flex-wrap items-center gap-2"
                                 >
-                                    <span className="mr-2 text-xs font-semibold tracking-widest text-zinc-400 uppercase">Aktiv:</span>
+                                    <span className="text-muted-foreground mr-1 text-sm">Aktive Filter:</span>
                                     {activeFilters.map(([key, value]) => (
                                         <Badge
                                             key={key}
@@ -379,7 +379,7 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                     </div>
                 </PageHeader>
 
-                <DefaultContainer className="py-12">
+                <DefaultContainer className="py-8 md:py-10">
                     {events.data.length === 0 ? (
                         <Empty className="border-border bg-muted rounded-xl border">
                             <EmptyHeader>
@@ -420,7 +420,6 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                                             <Button
                                                 type="button"
                                                 variant="outline"
-                                                className="rounded-xl px-10 font-semibold"
                                                 onClick={fetch}
                                             >
                                                 Weitere Veranstaltungen laden
@@ -432,14 +431,14 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                                 return null;
                             }}
                         >
-                            <div className="space-y-12">
+                            <div className="space-y-8">
                                 {groupedEvents.map((group) => (
                                     <section
                                         key={group.key}
-                                        className="space-y-4"
+                                        className="space-y-2"
                                     >
-                                        <div className="sticky top-[4.5rem] z-10 -mx-4 px-4 py-2">
-                                            <h2 className="font-display tracking-heading bg-background py-2 text-2xl font-semibold">{group.label}</h2>
+                                        <div className="sticky top-[4.5rem] z-10 -mx-4 px-4 py-1">
+                                            <h2 className="font-display tracking-heading bg-background py-2 text-xl font-semibold">{group.label}</h2>
                                         </div>
 
                                         <div className="divide-border border-border bg-card divide-y overflow-hidden rounded-xl border">

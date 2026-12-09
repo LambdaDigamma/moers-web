@@ -22,7 +22,7 @@ const ParkingIndex = ({ parkingAreas }: { parkingAreas: ParkingArea[] }) => (
             title="Parken in Moers"
             description="Freie Plätze, Öffnungsstatus und aktuelle Belegung der Parkhäuser in der Innenstadt auf einen Blick."
         />
-        <DefaultContainer className="py-12 md:py-16">
+        <DefaultContainer className="py-8 md:py-10">
             {parkingAreas.length === 0 ? (
                 <Empty>
                     <EmptyHeader>
@@ -34,7 +34,7 @@ const ParkingIndex = ({ parkingAreas }: { parkingAreas: ParkingArea[] }) => (
                     </EmptyHeader>
                 </Empty>
             ) : (
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {parkingAreas.map((area) => {
                         const freeSpaces = area.capacity === null || area.occupied === null ? null : Math.max(0, area.capacity - area.occupied);
                         const occupancy = area.capacity ? Math.min(100, ((area.occupied ?? 0) / area.capacity) * 100) : 0;
@@ -46,11 +46,11 @@ const ParkingIndex = ({ parkingAreas }: { parkingAreas: ParkingArea[] }) => (
                                 href={route('parking-areas.show', [area.slug])}
                                 className="group focus-visible:outline-ring rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4"
                             >
-                                <Card className="group-hover:bg-muted h-full gap-5 shadow-none transition-colors">
-                                    <CardHeader className="gap-2">
+                                <Card className="group-hover:bg-muted h-full gap-4 py-5 transition-colors">
+                                    <CardHeader className="gap-1 px-5">
                                         <div className="flex items-start justify-between gap-3">
                                             <CardTitle>
-                                                <h2 className="font-display tracking-title text-xl leading-snug">{area.name}</h2>
+                                                <h2 className="font-display tracking-title text-lg leading-snug">{area.name}</h2>
                                             </CardTitle>
                                             <Badge variant="outline">
                                                 <span className={cn('size-1.5 rounded-full', isOpen ? 'bg-success' : 'bg-muted-foreground')} />
@@ -59,7 +59,7 @@ const ParkingIndex = ({ parkingAreas }: { parkingAreas: ParkingArea[] }) => (
                                         </div>
                                         <CardDescription>Moers Innenstadt</CardDescription>
                                     </CardHeader>
-                                    <CardContent className="flex flex-col gap-4">
+                                    <CardContent className="flex flex-col gap-3 px-5">
                                         <div className="flex items-baseline gap-2">
                                             <span
                                                 className={cn(
@@ -78,7 +78,7 @@ const ParkingIndex = ({ parkingAreas }: { parkingAreas: ParkingArea[] }) => (
                                             />
                                         </div>
                                     </CardContent>
-                                    <CardFooter className="mt-auto justify-between text-sm font-semibold">
+                                    <CardFooter className="mt-auto justify-between px-5 text-sm font-medium">
                                         Details und Verlauf
                                         <ArrowRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5" />
                                     </CardFooter>

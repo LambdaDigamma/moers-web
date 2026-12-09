@@ -70,21 +70,21 @@ function Privacy() {
                 id="website"
                 title="3. Website und Benutzerkonto"
             >
-                <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">Aufruf der Website</h3>
+                <h3 className="text-foreground text-base font-semibold">Aufruf der Website</h3>
                 <p>
                     Beim Aufruf übermittelt Ihr Browser technisch erforderliche Daten an unseren Server. Dazu gehören regelmäßig IP-Adresse, Datum und
                     Uhrzeit, angeforderte Adresse, übertragene Datenmenge, HTTP-Status, Referrer sowie Browser- und Betriebssystemangaben.
                     Serverprotokolle dienen der Auslieferung, Fehleranalyse und Abwehr von Angriffen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.
                 </p>
 
-                <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">Konto</h3>
+                <h3 className="text-foreground text-base font-semibold">Konto</h3>
                 <p>
                     Wenn Sie ein Konto erstellen, verarbeiten wir Ihren Namen, Ihre E-Mail-Adresse, einen technisch geschützten Passwortwert sowie
                     Angaben zu Anmeldung und Kontoverwaltung. Dies ist zur Durchführung des Nutzungsverhältnisses erforderlich (Art. 6 Abs. 1 lit. b
                     DSGVO). Sie können Ihre Kontodaten im Profil ändern und dort auch die Löschung des Kontos veranlassen.
                 </p>
 
-                <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">Cookies und lokaler Speicher</h3>
+                <h3 className="text-foreground text-base font-semibold">Cookies und lokaler Speicher</h3>
                 <p>
                     Die Website verwendet technisch notwendige Sitzungs- und Sicherheits-Cookies. Sie halten eine Anmeldung aufrecht und schützen
                     Formulare vor missbräuchlichen Anfragen. Die gewählte Darstellung kann im lokalen Speicher des Browsers abgelegt werden. Diese
@@ -183,7 +183,7 @@ function Privacy() {
             >
                 <p>Die iOS-App verwendet Dienste von Google Firebase. Die Android-App verwendet diese Firebase-Dienste derzeit nicht.</p>
 
-                <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">Firebase Analytics</h3>
+                <h3 className="text-foreground text-base font-semibold">Firebase Analytics</h3>
                 <p>
                     Firebase Analytics erfasst pseudonyme Angaben zur App-Nutzung. Dazu können eine Installationskennung, Geräte- und Systemangaben,
                     aufgerufene Bereiche, ausgewählte Inhalte oder Orte, Navigation, gewählte Einstellungen sowie Zeitpunkt und Dauer der Nutzung
@@ -192,7 +192,7 @@ function Privacy() {
                     über die oben genannte Kontaktadresse widersprechen.
                 </p>
 
-                <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">Firebase Crashlytics</h3>
+                <h3 className="text-foreground text-base font-semibold">Firebase Crashlytics</h3>
                 <p>
                     Crashlytics verarbeitet bei einem Absturz oder technischen Fehler Diagnoseangaben. Dazu können Installationskennung, Absturzzeit,
                     App- und Betriebssystemversion, Gerätemodell, Speicherzustand, Funktionsaufrufe und technische Protokolle gehören. Wir nutzen
@@ -200,7 +200,7 @@ function Privacy() {
                     Crashlytics-Ereignisse nach eigenen Angaben in der Regel für 90 Tage.
                 </p>
 
-                <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">Firebase Cloud Messaging</h3>
+                <h3 className="text-foreground text-base font-semibold">Firebase Cloud Messaging</h3>
                 <p>
                     Firebase Cloud Messaging erzeugt für die iOS-App eine Installationskennung und ein Push-Token. Diese Angaben dienen ausschließlich
                     der technischen Zustellung von Mitteilungen, die Sie erlaubt haben. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.

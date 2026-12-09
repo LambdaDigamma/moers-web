@@ -34,7 +34,7 @@ export default function AuthCardLayout({ children, title, description }: PropsWi
                             href={route('home')}
                             label="Zur Startseite"
                         />
-                        <Card className="gap-7 shadow-none">
+                        <Card className="gap-7">
                             <CardHeader className="gap-3 px-6 pt-2 sm:px-8">
                                 <span className="text-eyebrow text-accent-700 dark:text-accent-400">Mein Konto</span>
                                 <h1 className="font-display tracking-heading text-3xl leading-tight font-semibold">{title}</h1>

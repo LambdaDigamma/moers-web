@@ -3,10 +3,9 @@ import { DefaultPagination } from '@/components/default-pagination';
 import { PageHeader } from '@/components/page-header';
 import { RubbishStreetSearch } from '@/components/rubbish-street-search';
 import { SeoHead } from '@/components/seo-head';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { Link } from '@inertiajs/react';
-import { Calendar, ChevronRight, Search, Smartphone, Trash2 } from 'lucide-react';
+import { Calendar, ChevronRight, Smartphone } from 'lucide-react';
 import { ReactNode } from 'react';
 
 type RubbishStreetListItem = {
@@ -32,14 +31,9 @@ function RubbishIndex({ filters, streets }: RubbishIndexProps) {
 
             <div className="bg-background min-h-screen">
                 <PageHeader
-                    badge={
-                        <div className="flex items-center gap-2">
-                            <Trash2 className="size-3.5" />
-                            Entsorgungstermine
-                        </div>
-                    }
+                    badge="Entsorgungstermine"
                     title="Abfallkalender Moers"
-                    description="Finden Sie schnell und einfach die nächsten Abholtermine für Ihre Straße. Geben Sie dazu einfach Ihren Straßennamen in das Suchfeld ein."
+                    description="Finde die nächsten Abholtermine für deine Straße. Gib dazu deinen Straßennamen in das Suchfeld ein."
                 >
                     <div className="max-w-2xl">
                         <RubbishStreetSearch
@@ -50,55 +44,40 @@ function RubbishIndex({ filters, streets }: RubbishIndexProps) {
                     </div>
                 </PageHeader>
 
-                <DefaultContainer className="py-12">
-                    <div className="space-y-12">
+                <DefaultContainer className="py-8 md:py-10">
+                    <div className="space-y-8">
                         <div className="max-w-3xl">
-                            <Card className="bg-muted gap-5 shadow-none">
-                                <CardHeader className="pb-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className="text-foreground flex size-11 items-center justify-center rounded-lg">
-                                            <Search className="size-5" />
-                                        </div>
-                                        <div>
-                                            <CardTitle className="text-foreground text-2xl">Abfallkalender</CardTitle>
-                                            <CardDescription className="text-muted-foreground mt-1 text-sm">
-                                                Finden Sie Ihre Straße für alle Abholtermine.
-                                            </CardDescription>
-                                        </div>
-                                    </div>
-                                </CardHeader>
-                                <CardContent className="grid gap-3 sm:grid-cols-2">
-                                    <div className="border-border rounded-lg border px-4 py-3">
-                                        <div className="text-foreground flex items-center gap-2 text-sm font-medium">
-                                            <Smartphone className="text-accent-600 dark:text-accent-400 size-4" />
-                                            Mobile App & Push
-                                        </div>
-                                        <p className="text-muted-foreground mt-1 text-sm leading-6">
-                                            Nutzen Sie unsere App für automatische Erinnerungen direkt auf Ihr Smartphone.
+                            <ul className="grid gap-3 sm:grid-cols-2">
+                                <li className="border-border bg-muted flex gap-3 rounded-lg border px-4 py-3">
+                                    <Smartphone className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+                                    <div>
+                                        <h2 className="text-foreground text-sm font-semibold">Erinnerungen in der App</h2>
+                                        <p className="text-muted-foreground mt-0.5 text-sm leading-6">
+                                            Die App erinnert dich automatisch an die nächste Abholung.
                                         </p>
                                     </div>
-                                    <div className="border-border rounded-lg border px-4 py-3">
-                                        <div className="text-foreground flex items-center gap-2 text-sm font-medium">
-                                            <Calendar className="text-accent-600 dark:text-accent-400 size-4" />
-                                            Kalender-Abo
-                                        </div>
-                                        <p className="text-muted-foreground mt-1 text-sm leading-6">
-                                            Abonnieren Sie alle Termine als iCal-Kalender für Ihr Outlook, Google oder Apple Kalender.
+                                </li>
+                                <li className="border-border bg-muted flex gap-3 rounded-lg border px-4 py-3">
+                                    <Calendar className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+                                    <div>
+                                        <h2 className="text-foreground text-sm font-semibold">Kalender-Abo</h2>
+                                        <p className="text-muted-foreground mt-0.5 text-sm leading-6">
+                                            Abonniere alle Termine als iCal-Kalender für Outlook, Google oder Apple Kalender.
                                         </p>
                                     </div>
-                                </CardContent>
-                            </Card>
+                                </li>
+                            </ul>
                         </div>
 
-                        <div className="space-y-6">
-                            <h2 className="text-foreground text-2xl font-semibold tracking-tight">Alle Straßen</h2>
+                        <div className="space-y-4">
+                            <h2 className="font-display tracking-heading text-foreground text-xl font-semibold">Alle Straßen</h2>
 
-                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 {streets.data.map((street) => (
                                     <Link
                                         key={street.id}
                                         href={route('rubbish.show', [street.id])}
-                                        className="group border-border bg-card hover:bg-muted focus-visible:outline-ring flex items-center justify-between gap-3 rounded-xl border px-5 py-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
+                                        className="group border-border bg-card hover:bg-muted focus-visible:outline-ring flex items-center justify-between gap-3 rounded-lg border px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
                                     >
                                         <div className="min-w-0">
                                             <div className="text-foreground truncate font-medium">{street.name}</div>
@@ -111,7 +90,7 @@ function RubbishIndex({ filters, streets }: RubbishIndexProps) {
                                 ))}
                             </div>
 
-                            <div className="pt-8">
+                            <div className="pt-4">
                                 <DefaultPagination paginator={streets} />
                             </div>
                         </div>

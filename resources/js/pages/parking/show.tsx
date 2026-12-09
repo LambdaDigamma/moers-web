@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
 import {
     CategoryScale,
     Chart as ChartJS,
@@ -152,6 +153,7 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
 
             <div className="bg-background min-h-screen">
                 <PageHeader
+                    size="compact"
                     backLink={{ href: route('parking-areas.index'), label: 'Alle Parkhäuser' }}
                     badge="Parkhäuser live"
                     title={parkingArea.name}
@@ -171,29 +173,27 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                         )
                     }
                 />
-                <DefaultContainer className="py-10">
-                    <div className="grid gap-6 lg:grid-cols-3">
+                <DefaultContainer className="py-8">
+                    <div className="grid gap-5 lg:grid-cols-3">
                         {/* Main Status Column */}
-                        <div className="space-y-6 lg:col-span-1">
+                        <div className="space-y-5 lg:col-span-1">
                             <motion.div
                                 initial={{ opacity: 0, scale: 0.98 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 transition={{ delay: 0.3 }}
                             >
-                                <Card className="border-border bg-card gap-0 overflow-hidden py-0 shadow-none">
-                                    <CardHeader className="border-border border-b py-4">
+                                <Card className="gap-0 overflow-hidden py-0">
+                                    <CardHeader className="border-border border-b px-5 py-3.5">
                                         <div className="flex items-center justify-between">
-                                            <CardTitle className="text-base font-semibold">Verfügbarkeit</CardTitle>
-                                            <Badge
-                                                variant="outline"
-                                                className="h-5 bg-zinc-50 px-2 text-[10px] font-semibold tracking-wider uppercase dark:bg-zinc-800"
-                                            >
+                                            <CardTitle className="text-sm font-semibold">Verfügbarkeit</CardTitle>
+                                            <Badge variant="outline">
+                                                <span className="bg-success size-1.5 rounded-full" />
                                                 Live
                                             </Badge>
                                         </div>
                                     </CardHeader>
-                                    <CardContent className="p-6">
-                                        <div className="flex flex-col items-center justify-center py-4">
+                                    <CardContent className="p-5">
+                                        <div className="flex flex-col items-center justify-center pt-2">
                                             <div className="relative h-40 w-40">
                                                 <svg
                                                     className="h-full w-full"
@@ -222,29 +222,38 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                                                     />
                                                 </svg>
                                                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                                    <span className="text-foreground text-4xl font-semibold tracking-tighter tabular-nums">
+                                                    <span className="font-display tracking-heading text-foreground text-4xl font-semibold tabular-nums">
                                                         {freeSites ?? '—'}
                                                     </span>
-                                                    <span className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Frei</span>
+                                                    <span className="text-muted-foreground text-xs font-medium">Plätze frei</span>
                                                 </div>
                                             </div>
 
-                                            <div className="mt-8 grid w-full grid-cols-2 gap-3">
-                                                <div className="bg-muted rounded-xl p-3">
-                                                    <div className="text-[10px] font-semibold tracking-wide text-zinc-400 uppercase">Gesamt</div>
-                                                    <div className="text-foreground text-lg font-semibold">{parkingArea.capacity ?? '—'}</div>
+                                            <div className="mt-6 grid w-full grid-cols-2 gap-3">
+                                                <div className="bg-muted dark:bg-background/60 rounded-lg px-3 py-2.5">
+                                                    <div className="text-muted-foreground text-xs font-medium">Gesamt</div>
+                                                    <div className="text-foreground text-lg font-semibold tabular-nums">
+                                                        {parkingArea.capacity ?? '—'}
+                                                    </div>
                                                 </div>
-                                                <div className="bg-muted rounded-xl p-3">
-                                                    <div className="text-[10px] font-semibold tracking-wide text-zinc-400 uppercase">Belegt</div>
-                                                    <div className="text-foreground text-lg font-semibold">{parkingArea.occupied ?? '—'}</div>
+                                                <div className="bg-muted dark:bg-background/60 rounded-lg px-3 py-2.5">
+                                                    <div className="text-muted-foreground text-xs font-medium">Belegt</div>
+                                                    <div className="text-foreground text-lg font-semibold tabular-nums">
+                                                        {parkingArea.occupied ?? '—'}
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <div className="mt-4 space-y-2 border-t border-zinc-50 pt-4 dark:border-white/5">
-                                            <div className="flex items-center justify-between text-xs font-semibold">
-                                                <span className="tracking-wider text-zinc-400 uppercase">Auslastung</span>
-                                                <span className={occupancyPercentage > 90 ? 'text-warning' : 'text-foreground'}>
+                                        <div className="border-border mt-5 space-y-2 border-t pt-4">
+                                            <div className="flex items-center justify-between text-sm">
+                                                <span className="text-muted-foreground">Auslastung</span>
+                                                <span
+                                                    className={cn(
+                                                        'font-semibold tabular-nums',
+                                                        occupancyPercentage > 90 ? 'text-warning' : 'text-foreground',
+                                                    )}
+                                                >
                                                     {occupancyPercentage}%
                                                 </span>
                                             </div>
@@ -257,8 +266,8 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                                                 />
                                             </div>
                                             {parkingArea.updated_at && (
-                                                <p className="mt-4 text-center text-[10px] font-medium tracking-widest text-zinc-400 uppercase">
-                                                    Update: {format(parseISO(parkingArea.updated_at), 'HH:mm', { locale: de })} Uhr
+                                                <p className="text-muted-foreground pt-2 text-xs">
+                                                    Aktualisiert um {format(parseISO(parkingArea.updated_at), 'HH:mm', { locale: de })} Uhr
                                                 </p>
                                             )}
                                         </div>
@@ -273,7 +282,7 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                                 className="border-border bg-muted rounded-xl border p-4"
                             >
                                 <div className="flex gap-3">
-                                    <Info className="text-accent-600 size-4 shrink-0" />
+                                    <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" />
                                     <div className="text-muted-foreground text-xs leading-relaxed">
                                         Die Daten werden automatisch von den Parkhaussystemen übermittelt und alle 5 Minuten aktualisiert.
                                     </div>
@@ -288,18 +297,18 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: 0.4 }}
                             >
-                                <Card className="border-border bg-card gap-0 py-0 shadow-none">
-                                    <CardHeader className="border-border border-b py-4">
+                                <Card className="gap-0 py-0">
+                                    <CardHeader className="border-border border-b px-5 py-3.5">
                                         <div className="flex items-center justify-between">
                                             <div className="space-y-0.5">
-                                                <CardTitle className="text-base font-semibold">Historischer Verlauf</CardTitle>
+                                                <CardTitle className="text-sm font-semibold">Historischer Verlauf</CardTitle>
                                                 <CardDescription className="text-xs">Belegung der letzten 24 Stunden</CardDescription>
                                             </div>
-                                            <TrendingUp className="text-accent-600 size-4" />
+                                            <TrendingUp className="text-muted-foreground size-4" />
                                         </div>
                                     </CardHeader>
-                                    <CardContent className="pt-6">
-                                        <div className="h-[300px] w-full">
+                                    <CardContent className="p-5">
+                                        <div className="h-[260px] w-full">
                                             {pastOccupancy.length > 0 ? (
                                                 <Line
                                                     data={chartData}
@@ -307,8 +316,8 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                                                 />
                                             ) : (
                                                 <div className="border-border flex h-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed">
-                                                    <TrendingUp className="size-6 text-zinc-200" />
-                                                    <div className="text-xs font-medium text-zinc-400">Keine historischen Daten verfügbar</div>
+                                                    <TrendingUp className="text-muted-foreground size-5" />
+                                                    <div className="text-muted-foreground text-sm">Keine historischen Daten verfügbar</div>
                                                 </div>
                                             )}
                                         </div>
@@ -322,9 +331,9 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: 0.6 }}
                                 >
-                                    <Card className="border-border bg-card gap-0 overflow-hidden py-0 shadow-none">
-                                        <CardHeader className="border-border border-b py-4">
-                                            <CardTitle className="text-base font-semibold">Standort</CardTitle>
+                                    <Card className="gap-0 overflow-hidden py-0">
+                                        <CardHeader className="border-border border-b px-5 py-3.5">
+                                            <CardTitle className="text-sm font-semibold">Standort</CardTitle>
                                         </CardHeader>
                                         <CardContent className="p-0">
                                             {mapImageUrl ? (

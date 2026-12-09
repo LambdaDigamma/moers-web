@@ -17,7 +17,7 @@ export function HeroStatCard({ icon: Icon, label, value, caption, href, isLoadin
         <Link
             href={href}
             className={cn(
-                'group border-hero-divider bg-hero-surface focus-visible:outline-ring flex flex-col gap-[18px] rounded-2xl border p-6 transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2',
+                'group border-hero-divider bg-hero-surface focus-visible:outline-ring flex flex-col gap-4 rounded-xl border p-5 transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2',
                 className,
             )}
         >
@@ -33,14 +33,12 @@ export function HeroStatCard({ icon: Icon, label, value, caption, href, isLoadin
             </div>
             {isLoading ? (
                 <div className="flex flex-col gap-1">
-                    <div className="h-12 w-40 animate-pulse rounded-md bg-white/10" />
+                    <div className="h-11 w-40 animate-pulse rounded-md bg-white/10" />
                     <div className="h-[18px] w-52 animate-pulse rounded bg-white/10" />
                 </div>
             ) : (
                 <div className="flex flex-col gap-1">
-                    <span className="font-display tracking-display text-hero-foreground text-[44px] leading-12 font-semibold tabular-nums">
-                        {value}
-                    </span>
+                    <span className="font-display tracking-display text-hero-foreground text-4xl leading-11 font-semibold tabular-nums">{value}</span>
                     <span className="text-hero-subtle text-[15px] leading-[18px]">{caption}</span>
                 </div>
             )}

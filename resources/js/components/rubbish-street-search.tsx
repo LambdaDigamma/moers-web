@@ -202,7 +202,7 @@ export function RubbishStreetSearch({
                                                         setResults([]);
                                                         setIsOpen(true);
                                                     }}
-                                                    className="absolute top-1/2 right-3 z-10 -translate-y-1/2 rounded-full p-1 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-white/5 dark:hover:text-zinc-200"
+                                                    className="text-muted-foreground hover:bg-accent hover:text-foreground absolute top-1/2 right-3 z-10 -translate-y-1/2 rounded-full p-1 transition"
                                                     aria-label="Suche leeren"
                                                 >
                                                     <X className="size-4" />
@@ -273,7 +273,7 @@ export function RubbishStreetSearch({
                                             </ComboboxOptions>
                                         ) : (
                                             <div className="px-4 py-8 text-center">
-                                                <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                                                <div className="bg-muted text-muted-foreground mx-auto flex size-11 items-center justify-center rounded-full">
                                                     <MapPinned className="size-5" />
                                                 </div>
                                                 <div className="text-foreground mt-3 text-sm font-medium">Keine Straße gefunden</div>
