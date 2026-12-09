@@ -1,5 +1,6 @@
 import { DefaultContainer } from '@/components/default-container';
 import { HeroStatCard } from '@/components/hero-stat-card';
+import { type ParkingFeedStatus } from '@/components/parking-data-outdated-overlay';
 import { usePrimaryRubbishStreet } from '@/hooks/use-primary-rubbish-street';
 import { rubbishPickupMeta, useRubbishPickups } from '@/hooks/use-rubbish-pickups';
 import { formatDate, formatRelativeDay, formatTime } from '@/lib/date-format';
@@ -52,8 +53,22 @@ function WasteStatCard() {
     );
 }
 
-function ParkingStatCard({ parkingAreas }: { parkingAreas: HomeParkingArea[] }) {
+function ParkingStatCard({ parkingAreas, parkingFeed }: { parkingAreas: HomeParkingArea[]; parkingFeed: ParkingFeedStatus }) {
     const featuredArea = featuredParkingAreaOf(parkingAreas);
+
+    if (parkingFeed.isOutdated) {
+        const lastReport = formatDate(parkingFeed.updatedAt, { day: 'numeric', month: 'short' });
+
+        return (
+            <HeroStatCard
+                icon={CircleParking}
+                label="Parkhäuser"
+                value="Keine Daten"
+                caption={lastReport ? `Letzte Meldung der Stadt am ${lastReport}` : 'Die Stadt meldet derzeit keine Belegung'}
+                href={route('parking-areas.index')}
+            />
+        );
+    }
 
     if (!featuredArea || featuredArea.capacity === null || featuredArea.occupied === null) {
         return (
@@ -81,7 +96,15 @@ function ParkingStatCard({ parkingAreas }: { parkingAreas: HomeParkingArea[] }) 
     );
 }
 
-export function HomeHero({ stats, parkingAreas }: { stats: HomeStats; parkingAreas: HomeParkingArea[] }) {
+export function HomeHero({
+    stats,
+    parkingAreas,
+    parkingFeed,
+}: {
+    stats: HomeStats;
+    parkingAreas: HomeParkingArea[];
+    parkingFeed: ParkingFeedStatus;
+}) {
     const hasEventsSoon = stats.events_today_and_tomorrow > 0;
 
     return (
@@ -139,7 +162,7 @@ export function HomeHero({ stats, parkingAreas }: { stats: HomeStats; parkingAre
                     className="flex flex-wrap items-center justify-center gap-2 text-sm leading-[18px]"
                 >
                     <span className="text-hero-subtle">Beliebt:</span>
-                    {popularLinks(featuredParkingAreaOf(parkingAreas)).map((link) => (
+                    {popularLinks(parkingFeed.isOutdated ? undefined : featuredParkingAreaOf(parkingAreas)).map((link) => (
                         <Link
                             key={link.label}
                             href={link.href}
@@ -153,7 +176,10 @@ export function HomeHero({ stats, parkingAreas }: { stats: HomeStats; parkingAre
 
             <DefaultContainer className="grid grid-cols-1 gap-4 pt-8 pb-12 md:grid-cols-3 md:pb-16">
                 <WasteStatCard />
-                <ParkingStatCard parkingAreas={parkingAreas} />
+                <ParkingStatCard
+                    parkingAreas={parkingAreas}
+                    parkingFeed={parkingFeed}
+                />
                 <HeroStatCard
                     icon={CalendarRange}
                     label="Veranstaltungen"

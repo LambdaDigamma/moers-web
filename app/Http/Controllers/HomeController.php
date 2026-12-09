@@ -97,6 +97,7 @@ class HomeController extends Controller
             'selectedEventDay' => $eventDay ?? 'all',
             'latestNews' => $latestNews,
             'parkingAreas' => $parkingAreas,
+            'parkingFeed' => fn (): array => ParkingArea::feedStatus(),
             'mobileApps' => [
                 'ios_url' => route('apps.ios'),
                 'android_url' => route('apps.android'),

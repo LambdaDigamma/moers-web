@@ -1,6 +1,7 @@
 import { DateChip } from '@/components/date-chip';
 import { DefaultContainer } from '@/components/default-container';
 import { EventCategoryBadge } from '@/components/event-category-badge';
+import { type ParkingFeedStatus } from '@/components/parking-data-outdated-overlay';
 import { ParkingOverviewCard } from '@/components/parking-overview-card';
 import { PrimaryRubbishStreetCard } from '@/components/primary-rubbish-street-card';
 import { SectionHeader } from '@/components/section-header';
@@ -64,12 +65,14 @@ export function HomeEventsSection({
     dayFilters,
     selectedEventDay,
     parkingAreas,
+    parkingFeed,
     parkingSpaces,
 }: {
     events: HomeEvent[];
     dayFilters: HomeEventDayFilter[];
     selectedEventDay: string;
     parkingAreas: HomeParkingArea[];
+    parkingFeed: ParkingFeedStatus;
     parkingSpaces: number;
 }) {
     return (
@@ -132,6 +135,7 @@ export function HomeEventsSection({
                         <PrimaryRubbishStreetCard />
                         <ParkingOverviewCard
                             areas={parkingAreas}
+                            feed={parkingFeed}
                             totalSpaces={parkingSpaces}
                         />
                     </aside>

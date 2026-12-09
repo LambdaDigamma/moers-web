@@ -24,3 +24,13 @@ test('the parking page leaves out the map picture when it cannot be signed', fun
             ->where('imageUrl', null)
             ->where('lat', 51.4516));
 });
+
+test('the parking page marks the data as outdated when the city has not reported for six hours', function () {
+    $parkingArea = ParkingArea::factory()->create(['updated_at' => now()->subDays(40)]);
+
+    $this->get(route('parking-areas.show', $parkingArea->slug))
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('parking/show')
+            ->where('feed.isOutdated', true));
+});

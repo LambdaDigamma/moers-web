@@ -90,6 +90,18 @@ it('shows the public landing page with overview data', function () {
             ->where('mobileApps.android_url', route('apps.android')));
 });
 
+it('marks the landing page parking data as outdated once the city stops reporting', function () {
+    travelTo(Carbon::parse('2026-12-09 14:00:00'));
+    ParkingArea::factory()->open()->create(['updated_at' => Carbon::parse('2026-10-23 05:10:26')]);
+    ParkingArea::factory()->open()->create(['updated_at' => Carbon::parse('2026-09-30 10:59:43')]);
+
+    get('/')
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('parkingFeed.isOutdated', true)
+            ->where('parkingFeed.updatedAt', Carbon::parse('2026-10-23 05:10:26')->toIso8601String()));
+});
+
 it('filters landing page events before limiting the results', function (string $day, int $expectedCount) {
     travelTo(Carbon::parse('2026-03-08 10:00:00'));
 

@@ -6,6 +6,7 @@ use App\Models\Model;
 use Clickbar\Magellan\Database\Eloquent\HasPostgisColumns;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Modules\Management\Models\Concerns\BelongsToOrganisation;
 use Modules\Parking\Database\Factories\ParkingAreaFactory;
@@ -63,6 +64,8 @@ class ParkingArea extends Model implements HasMedia
 
     const string UNKNOWN = 'unknown';
 
+    const int FEED_OUTDATED_AFTER_HOURS = 6;
+
     protected array $postgisColumns = [
         'location' => [
             'type' => 'geometry',
@@ -89,6 +92,24 @@ class ParkingArea extends Model implements HasMedia
     public function freeSites(): int
     {
         return ($this->capacity ?? 0) - ($this->occupied_sites ?? 0);
+    }
+
+    /**
+     * When the city's Parkleitsystem last reported for any area. The importer copies the system's
+     * own timestamp into `updated_at`, so this stays put while the city's feed is down, and the
+     * occupancy counts as outdated once no area has reported for several hours.
+     *
+     * @return array{updatedAt: string|null, isOutdated: bool}
+     */
+    public static function feedStatus(): array
+    {
+        $latestReport = static::query()->max('updated_at');
+        $updatedAt = $latestReport ? Carbon::parse($latestReport) : null;
+
+        return [
+            'updatedAt' => $updatedAt?->toIso8601String(),
+            'isOutdated' => $updatedAt?->lt(now()->subHours(self::FEED_OUTDATED_AFTER_HOURS)) ?? false,
+        ];
     }
 
     public function scopeOrderByOpeningState($query): Builder

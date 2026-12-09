@@ -2,6 +2,7 @@ import { HomeAppSection } from '@/components/home/home-app-section';
 import { HomeEventsSection } from '@/components/home/home-events-section';
 import { HomeHero } from '@/components/home/home-hero';
 import { HomeNewsSection } from '@/components/home/home-news-section';
+import { type ParkingFeedStatus } from '@/components/parking-data-outdated-overlay';
 import { SeoHead } from '@/components/seo-head';
 import AppLayout from '@/layouts/app-layout';
 import { type HomeEvent, type HomeEventDayFilter, type HomeNewsPost, type HomeParkingArea, type HomeStats, type MobileAppLinks } from '@/types/home';
@@ -14,10 +15,11 @@ type HomeProps = {
     selectedEventDay: string;
     latestNews: HomeNewsPost[];
     parkingAreas: HomeParkingArea[];
+    parkingFeed: ParkingFeedStatus;
     mobileApps: MobileAppLinks;
 };
 
-function Home({ stats, upcomingEvents, eventDayFilters, selectedEventDay, latestNews, parkingAreas, mobileApps }: HomeProps) {
+function Home({ stats, upcomingEvents, eventDayFilters, selectedEventDay, latestNews, parkingAreas, parkingFeed, mobileApps }: HomeProps) {
     return (
         <>
             <SeoHead
@@ -29,12 +31,14 @@ function Home({ stats, upcomingEvents, eventDayFilters, selectedEventDay, latest
                 <HomeHero
                     stats={stats}
                     parkingAreas={parkingAreas}
+                    parkingFeed={parkingFeed}
                 />
                 <HomeEventsSection
                     events={upcomingEvents}
                     dayFilters={eventDayFilters}
                     selectedEventDay={selectedEventDay}
                     parkingAreas={parkingAreas}
+                    parkingFeed={parkingFeed}
                     parkingSpaces={stats.parking_spaces}
                 />
                 <HomeNewsSection posts={latestNews} />

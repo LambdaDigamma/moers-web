@@ -27,6 +27,7 @@ class ParkingController extends Controller
 
         return inertia('parking/index', [
             'parkingAreas' => $parkingAreas,
+            'feed' => ParkingArea::feedStatus(),
         ]);
     }
 
@@ -90,6 +91,7 @@ class ParkingController extends Controller
             'lat' => $lat,
             'lng' => $lng,
             'googleMapsUrl' => $lat && $lng ? "https://www.google.com/maps/dir/?api=1&destination=$lat,$lng" : null,
+            'feed' => ParkingArea::feedStatus(),
         ]);
     }
 }
