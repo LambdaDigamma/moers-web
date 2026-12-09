@@ -1,5 +1,6 @@
 import { DateChip } from '@/components/date-chip';
 import { DefaultContainer } from '@/components/default-container';
+import { EventCategoryBadge } from '@/components/event-category-badge';
 import { ParkingOverviewCard } from '@/components/parking-overview-card';
 import { PrimaryRubbishStreetCard } from '@/components/primary-rubbish-street-card';
 import { SectionHeader } from '@/components/section-header';
@@ -47,9 +48,10 @@ function EventRow({ event }: { event: HomeEvent }) {
                     </span>
                 </div>
                 {event.category && (
-                    <span className="bg-secondary text-graphit-700 dark:text-graphit-200 hidden max-w-40 shrink-0 truncate rounded-full px-2.5 py-1 text-xs leading-4 font-medium sm:inline-block">
-                        {event.category}
-                    </span>
+                    <EventCategoryBadge
+                        label={event.category}
+                        className="hidden max-w-40 truncate sm:inline-block"
+                    />
                 )}
                 <ChevronRight className="text-graphit-400 size-[18px] shrink-0 transition-transform group-hover:translate-x-0.5" />
             </Link>

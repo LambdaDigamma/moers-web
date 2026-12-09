@@ -1,6 +1,6 @@
 import { AutoDateRange } from '@/components/auto-timerange';
 import { DateChip } from '@/components/date-chip';
-import { Badge } from '@/components/ui/badge';
+import { EventCategoryBadge } from '@/components/event-category-badge';
 import { dayDifference } from '@/lib/date-format';
 import { buildEventHref, getEventLocationLabel, getEventPrimaryLabel } from '@/lib/events';
 import { Link } from '@inertiajs/react';
@@ -24,7 +24,7 @@ export const EventRow: React.FC<{ event: Event; currentUrl?: string; showParent?
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-display tracking-title text-lg leading-snug font-semibold group-hover:underline">{event.name}</h3>
-                        {primaryLabel && <Badge variant="secondary">{primaryLabel}</Badge>}
+                        {primaryLabel && <EventCategoryBadge label={primaryLabel} />}
                     </div>
                     {showParent && event.parentEvent && <p className="text-muted-foreground text-xs">Teil von {event.parentEvent.name}</p>}
                     {event.excerpt && <p className="text-muted-foreground line-clamp-2 text-sm leading-6 sm:line-clamp-1">{event.excerpt}</p>}

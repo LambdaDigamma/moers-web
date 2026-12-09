@@ -1,6 +1,8 @@
 import { AutoDateRange } from '@/components/auto-timerange';
 import { BackLink } from '@/components/back-link';
+import { CrestPattern } from '@/components/crest-pattern';
 import { DefaultContainer } from '@/components/default-container';
+import { EventCategoryBadge } from '@/components/event-category-badge';
 import { OrganisationLogo } from '@/components/organisation-logo';
 import { SeoHead } from '@/components/seo-head';
 import { Badge } from '@/components/ui/badge';
@@ -64,8 +66,9 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
 
             <div className="bg-background min-h-screen">
                 {/* Header Section */}
-                <header className="border-border bg-background border-b py-8 md:py-10">
-                    <DefaultContainer>
+                <header className="border-border bg-crest-wash relative border-b py-8 md:py-10">
+                    <CrestPattern />
+                    <DefaultContainer className="relative">
                         <BackLink
                             href={backUrl}
                             label="Alle Veranstaltungen"
@@ -76,7 +79,7 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                             <div className="flex flex-col justify-center gap-5">
                                 {(primaryLabel || collectionLabel) && (
                                     <div className="flex flex-wrap gap-2">
-                                        {primaryLabel ? <Badge variant="secondary">{primaryLabel}</Badge> : null}
+                                        {primaryLabel ? <EventCategoryBadge label={primaryLabel} /> : null}
                                         {collectionLabel && collectionLabel !== primaryLabel ? (
                                             <Badge variant="outline">{collectionLabel}</Badge>
                                         ) : null}

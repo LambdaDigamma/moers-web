@@ -1,4 +1,5 @@
 import { BackLink } from '@/components/back-link';
+import { CrestPattern } from '@/components/crest-pattern';
 import { DefaultContainer } from '@/components/default-container';
 import { cn } from '@/lib/utils';
 import { ReactNode } from 'react';
@@ -20,8 +21,9 @@ export function PageHeader({ title, description, badge, backLink, actions, child
 
     return (
         <div className={cn('relative', className)}>
-            <header className="border-border bg-background border-b">
-                <DefaultContainer className={cn('flex flex-col gap-6', isCompact ? 'py-8 md:py-10' : 'py-10 md:py-12')}>
+            <header className="border-border bg-crest-wash relative border-b">
+                <CrestPattern />
+                <DefaultContainer className={cn('relative flex flex-col gap-6', isCompact ? 'py-8 md:py-10' : 'py-10 md:py-12')}>
                     <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
                         <div className="flex max-w-3xl min-w-0 flex-col gap-4">
                             {backLink && <BackLink {...backLink} />}
