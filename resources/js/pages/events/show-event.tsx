@@ -64,12 +64,12 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
 
             <div className="bg-background min-h-screen">
                 {/* Header Section */}
-                <header className="border-border bg-background border-b py-10 md:py-12">
+                <header className="border-border bg-background border-b py-8 md:py-10">
                     <DefaultContainer>
                         <BackLink
                             href={backUrl}
                             label="Alle Veranstaltungen"
-                            className="mb-5 flex"
+                            className="mb-4 flex"
                         />
 
                         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -93,10 +93,10 @@ const ShowEvent = ({ event, backUrl }: { event: Event; backUrl: string }) => {
                                             Teil von: {event.parentEvent.name}
                                         </Link>
                                     )}
-                                    <h1 className="font-display tracking-display text-4xl leading-[1.1] font-semibold text-balance lg:text-[44px]">
+                                    <h1 className="font-display tracking-display text-3xl leading-[1.1] font-semibold text-balance sm:text-4xl">
                                         {event.name}
                                     </h1>
-                                    {event.subtitle ? <p className="text-muted-foreground text-lg leading-7">{event.subtitle}</p> : null}
+                                    {event.subtitle ? <p className="text-muted-foreground text-base leading-7">{event.subtitle}</p> : null}
                                 </div>
 
                                 {/* Sneak Peek Info */}

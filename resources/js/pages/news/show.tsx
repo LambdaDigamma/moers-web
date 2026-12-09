@@ -50,6 +50,7 @@ function NewsShow({ post }: PostProps) {
             />
 
             <PageHeader
+                size="compact"
                 backLink={{ href: route('news.index'), label: 'Alle Nachrichten' }}
                 badge="Nachrichten"
                 title={post.title}
