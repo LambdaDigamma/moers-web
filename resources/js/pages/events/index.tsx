@@ -437,8 +437,8 @@ const EventsIndex = ({ events, filters, availableFilters }: EventsIndexProps) =>
                                         key={group.key}
                                         className="space-y-2"
                                     >
-                                        <div className="sticky top-[4.5rem] z-10 -mx-4 px-4 py-1">
-                                            <h2 className="font-display tracking-heading bg-background py-2 text-xl font-semibold">{group.label}</h2>
+                                        <div className="bg-background after:from-background sticky top-0 z-10 -mx-4 px-4 py-3 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-2 after:bg-linear-to-b after:to-transparent sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+                                            <h2 className="font-display tracking-heading text-xl font-semibold">{group.label}</h2>
                                         </div>
 
                                         <div className="divide-border border-border bg-card divide-y overflow-hidden rounded-xl border">
