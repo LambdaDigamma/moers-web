@@ -27,13 +27,22 @@ const toneClassNameOf = (label: string): string | undefined => {
     return categoryTones.find(({ keywords }) => keywords.some((keyword) => normalizedLabel.includes(keyword)))?.className;
 };
 
+/** Words the city's event import spells without umlauts, also inside combined categories such as "Event und Aktion, Maerkte". */
+const umlautSpellings = new Map([
+    ['Ausfluege', 'Ausflüge'],
+    ['Maerkte', 'Märkte'],
+    ['Stadtfuehrungen', 'Stadtführungen'],
+]);
+
+const displayLabelOf = (label: string): string => label.replace(/\p{L}+/gu, (word) => umlautSpellings.get(word) ?? word);
+
 export function EventCategoryBadge({ label, className }: { label: string; className?: string }) {
     return (
         <Badge
             variant="secondary"
             className={cn(toneClassNameOf(label), className)}
         >
-            {label}
+            {displayLabelOf(label)}
         </Badge>
     );
 }

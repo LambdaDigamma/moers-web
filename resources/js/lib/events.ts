@@ -13,7 +13,15 @@ export function getEventPrimaryLabel(event: Event): string | null {
     return event.category ?? formatCollectionLabel(event.collection);
 }
 
+/**
+ * The venue and its city, such as `Schlosstheater - Schloss, Moers`. Imported events without a venue name carry their
+ * address as the name, such as `Kastell 9, 47441 Moers`, which already ends with the city.
+ */
 export function getEventLocationLabel(event: Event): string | null {
+    if (event.locationName && event.city && event.locationName.endsWith(event.city)) {
+        return event.locationName;
+    }
+
     const segments = [event.locationName, event.city].filter((segment): segment is string => Boolean(segment));
 
     if (segments.length === 0) {

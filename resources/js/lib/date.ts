@@ -100,6 +100,7 @@ const hourFormat = dateTimeFormat({ hour: 'numeric', hourCycle: 'h23' });
 /**
  * An event's dates, such as `8. Dez. 2026, 16:00–21:00 Uhr`. An event that ends by 6 in the
  * morning after the day it starts counts as one day, as a concert that runs past midnight.
+ * An event that ends when it starts shows only its start.
  */
 export function formatEventDateRange(
     start: string | Date | null | undefined,
@@ -137,7 +138,7 @@ export function formatEventDateRange(
     const timeFormatter = dateTimeFormat({ hour: '2-digit', minute: '2-digit' });
     const dateTime = (date: Date) => `${dateFormatter.format(date)}, ${timeFormatter.format(date)}`;
 
-    if (endDate == null) {
+    if (endDate == null || endDate.getTime() === startDate.getTime()) {
         return `${dateTime(startDate)} Uhr`;
     }
 
