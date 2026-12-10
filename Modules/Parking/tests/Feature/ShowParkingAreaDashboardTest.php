@@ -19,6 +19,7 @@ it('show parking area dashboard', function () {
                 ->where('current_opening_state', 'open')
                 ->etc()
             )
+            ->has('source')
         );
 
 });

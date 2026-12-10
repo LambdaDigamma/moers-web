@@ -3,6 +3,8 @@
 namespace Modules\Parking\Models;
 
 use App\Models\Model;
+use App\Support\DataSource;
+use App\Support\DataSourceContact;
 use Clickbar\Magellan\Database\Eloquent\HasPostgisColumns;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -95,21 +97,26 @@ class ParkingArea extends Model implements HasMedia
     }
 
     /**
-     * When the city's Parkleitsystem last reported for any area. The importer copies the system's
-     * own timestamp into `updated_at`, so this stays put while the city's feed is down, and the
-     * occupancy counts as outdated once no area has reported for several hours.
-     *
-     * @return array{updatedAt: string|null, isOutdated: bool}
+     * The city's Parkleitsystem, which reports the occupancy of every area. The importer copies the
+     * system's own timestamp into `updated_at`, so the latest one stays put while the city's feed is
+     * down, and the occupancy counts as outdated once no area has reported for several hours.
      */
-    public static function feedStatus(): array
+    public static function dataSource(): DataSource
     {
         $latestReport = static::query()->max('updated_at');
-        $updatedAt = $latestReport ? Carbon::parse($latestReport) : null;
 
-        return [
-            'updatedAt' => $updatedAt?->toIso8601String(),
-            'isOutdated' => $updatedAt?->lt(now()->subHours(self::FEED_OUTDATED_AFTER_HOURS)) ?? false,
-        ];
+        return new DataSource(
+            id: 'moers-parkleitsystem',
+            name: 'Parkleitsystem der Stadt Moers',
+            url: 'https://www.moers.de/rathaus-politik/rathaus/dienstleistungen/parkleitsystem',
+            updatedAt: $latestReport ? Carbon::parse($latestReport) : null,
+            outdatedAfterSeconds: self::FEED_OUTDATED_AFTER_HOURS * 3600,
+            contact: new DataSourceContact(
+                name: 'Fachdienst Straßen- und Verkehrsplanung der Stadt Moers',
+                email: 'Verkehrsplanung@Moers.de',
+                phone: '+49 2841 201-942',
+            ),
+        );
     }
 
     public function scopeOrderByOpeningState($query): Builder

@@ -98,8 +98,8 @@ it('marks the landing page parking data as outdated once the city stops reportin
     get('/')
         ->assertSuccessful()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('parkingFeed.isOutdated', true)
-            ->where('parkingFeed.updatedAt', Carbon::parse('2026-10-23 05:10:26')->toIso8601String()));
+            ->where('parkingSource.status', 'outdated')
+            ->where('parkingSource.updated_at', Carbon::parse('2026-10-23 05:10:26')->toIso8601String()));
 });
 
 it('filters landing page events before limiting the results', function (string $day, int $expectedCount) {

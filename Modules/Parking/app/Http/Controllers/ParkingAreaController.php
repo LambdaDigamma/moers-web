@@ -18,7 +18,7 @@ class ParkingAreaController extends Controller
         summary: 'All parking areas, open ones first.',
         tags: ['Parking'],
         responses: [
-            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', required: ['parking_areas'], properties: [new OA\Property(property: 'parking_areas', type: 'array', items: new OA\Items(ref: '#/components/schemas/ParkingArea'))], type: 'object')])),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data', 'source'], properties: [new OA\Property(property: 'data', required: ['parking_areas'], properties: [new OA\Property(property: 'parking_areas', type: 'array', items: new OA\Items(ref: '#/components/schemas/ParkingArea'))], type: 'object'), new OA\Property(property: 'source', ref: '#/components/schemas/DataSource')])),
         ],
     )]
     public function index(): JsonResponse
@@ -33,6 +33,7 @@ class ParkingAreaController extends Controller
             'data' => [
                 'parking_areas' => $parkingAreas,
             ],
+            'source' => ParkingArea::dataSource(),
         ], Response::HTTP_OK);
     }
 
@@ -45,7 +46,7 @@ class ParkingAreaController extends Controller
             new OA\PathParameter(name: 'parkingArea', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', required: ['parking_area', 'past_occupancy'], properties: [new OA\Property(property: 'parking_area', ref: '#/components/schemas/ParkingArea'), new OA\Property(property: 'past_occupancy', description: 'The hourly occupancy of the last 23 hours.', required: ['max_capacity', 'data'], properties: [new OA\Property(property: 'max_capacity', type: 'integer'), new OA\Property(property: 'data', required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/ParkingAreaOccupancy'))], type: 'object')], type: 'object')], type: 'object')])),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data', 'source'], properties: [new OA\Property(property: 'data', required: ['parking_area', 'past_occupancy'], properties: [new OA\Property(property: 'parking_area', ref: '#/components/schemas/ParkingArea'), new OA\Property(property: 'past_occupancy', description: 'The hourly occupancy of the last 23 hours.', required: ['max_capacity', 'data'], properties: [new OA\Property(property: 'max_capacity', type: 'integer'), new OA\Property(property: 'data', required: ['data'], properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/ParkingAreaOccupancy'))], type: 'object')], type: 'object')], type: 'object'), new OA\Property(property: 'source', ref: '#/components/schemas/DataSource')])),
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
@@ -87,6 +88,7 @@ class ParkingAreaController extends Controller
                     'data' => $pastOccupancy,
                 ],
             ],
+            'source' => ParkingArea::dataSource(),
         ], Response::HTTP_OK);
     }
 }

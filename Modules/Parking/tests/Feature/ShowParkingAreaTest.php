@@ -32,5 +32,5 @@ test('the parking page marks the data as outdated when the city has not reported
         ->assertSuccessful()
         ->assertInertia(fn (Assert $page) => $page
             ->component('parking/show')
-            ->where('feed.isOutdated', true));
+            ->where('source.status', 'outdated'));
 });

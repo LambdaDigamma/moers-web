@@ -15,7 +15,7 @@ class ParkingAreaDashboardController extends Controller
         summary: 'The open parking areas.',
         tags: ['Parking'],
         responses: [
-            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data'], properties: [new OA\Property(property: 'data', required: ['parking_areas'], properties: [new OA\Property(property: 'parking_areas', type: 'array', items: new OA\Items(ref: '#/components/schemas/ParkingArea'))], type: 'object')])),
+            new OA\Response(response: 200, description: 'OK', content: new OA\JsonContent(required: ['data', 'source'], properties: [new OA\Property(property: 'data', required: ['parking_areas'], properties: [new OA\Property(property: 'parking_areas', type: 'array', items: new OA\Items(ref: '#/components/schemas/ParkingArea'))], type: 'object'), new OA\Property(property: 'source', ref: '#/components/schemas/DataSource')])),
         ],
     )]
     public function __invoke(): JsonResponse
@@ -28,6 +28,7 @@ class ParkingAreaDashboardController extends Controller
             'data' => [
                 'parking_areas' => $parkingAreas,
             ],
+            'source' => ParkingArea::dataSource(),
         ]);
     }
 }

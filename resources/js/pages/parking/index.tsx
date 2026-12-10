@@ -1,25 +1,26 @@
+import { DataSourceNoticeOverlay } from '@/components/data-source-notice-overlay';
 import { DefaultContainer } from '@/components/default-container';
 import { PageHeader } from '@/components/page-header';
-import { ParkingDataOutdatedOverlay, type ParkingFeedStatus } from '@/components/parking-data-outdated-overlay';
 import { SeoHead } from '@/components/seo-head';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
+import { type DataSource } from '@/types/data-source';
 import { Link } from '@inertiajs/react';
 import { ArrowRight, CircleParking } from 'lucide-react';
 import { ReactNode } from 'react';
 import ParkingArea = Modules.Parking.Data.ParkingArea;
 
-const ParkingIndex = ({ parkingAreas, feed }: { parkingAreas: ParkingArea[]; feed: ParkingFeedStatus }) => (
+const ParkingIndex = ({ parkingAreas, source }: { parkingAreas: ParkingArea[]; source: DataSource }) => (
     <>
         <SeoHead
             title="Parken in Moers"
             description="Finde freie Parkplätze in Moers und sieh die aktuelle Belegung der wichtigsten Parkhäuser in der Innenstadt."
         />
         <PageHeader
-            badge={feed.isOutdated ? 'Parkhäuser' : 'Parkhäuser live'}
+            badge={source.status === 'ok' ? 'Parkhäuser live' : 'Parkhäuser'}
             title="Parken in Moers"
             description="Freie Plätze, Öffnungsstatus und aktuelle Belegung der Parkhäuser in der Innenstadt auf einen Blick."
         />
@@ -35,7 +36,7 @@ const ParkingIndex = ({ parkingAreas, feed }: { parkingAreas: ParkingArea[]; fee
                     </EmptyHeader>
                 </Empty>
             ) : (
-                <ParkingDataOutdatedOverlay feed={feed}>
+                <DataSourceNoticeOverlay source={source}>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {parkingAreas.map((area) => {
                             const freeSpaces = area.capacity === null || area.occupied === null ? null : Math.max(0, area.capacity - area.occupied);
@@ -89,7 +90,7 @@ const ParkingIndex = ({ parkingAreas, feed }: { parkingAreas: ParkingArea[]; fee
                             );
                         })}
                     </div>
-                </ParkingDataOutdatedOverlay>
+                </DataSourceNoticeOverlay>
             )}
         </DefaultContainer>
     </>

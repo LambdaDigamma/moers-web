@@ -1,6 +1,6 @@
+import { DataSourceNoticeOverlay } from '@/components/data-source-notice-overlay';
 import { DefaultContainer } from '@/components/default-container';
 import { PageHeader } from '@/components/page-header';
-import { ParkingDataOutdatedOverlay, type ParkingFeedStatus } from '@/components/parking-data-outdated-overlay';
 import { SeoHead } from '@/components/seo-head';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useIsDarkTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
+import { type DataSource } from '@/types/data-source';
 import {
     CategoryScale,
     Chart as ChartJS,
@@ -47,10 +48,10 @@ interface Props {
     googleMapsUrl: string | null;
     lat: number | null;
     lng: number | null;
-    feed: ParkingFeedStatus;
+    source: DataSource;
 }
 
-const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat, lng, feed }: Props) => {
+const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat, lng, source }: Props) => {
     const [mapFailed, setMapFailed] = useState(false);
     const mapImageUrl = imageUrl && !mapFailed ? imageUrl : null;
 
@@ -176,7 +177,7 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                 <PageHeader
                     size="compact"
                     backLink={{ href: route('parking-areas.index'), label: 'Alle Parkhäuser' }}
-                    badge={feed.isOutdated ? 'Parkhäuser' : 'Parkhäuser live'}
+                    badge={source.status === 'ok' ? 'Parkhäuser live' : 'Parkhäuser'}
                     title={parkingArea.name}
                     description={`Moers Innenstadt · ${parkingArea.state === 'open' ? 'Geöffnet' : 'Geschlossen'}`}
                     actions={
@@ -195,7 +196,7 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                     }
                 />
                 <DefaultContainer className="py-8">
-                    <ParkingDataOutdatedOverlay feed={feed}>
+                    <DataSourceNoticeOverlay source={source}>
                         <div className="grid gap-5 lg:grid-cols-3">
                             {/* Main Status Column */}
                             <div className="space-y-5 lg:col-span-1">
@@ -418,7 +419,7 @@ const ParkingShow = ({ parkingArea, pastOccupancy, imageUrl, googleMapsUrl, lat,
                                 ) : null}
                             </div>
                         </div>
-                    </ParkingDataOutdatedOverlay>
+                    </DataSourceNoticeOverlay>
                 </DefaultContainer>
             </div>
         </>

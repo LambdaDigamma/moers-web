@@ -54,6 +54,7 @@ return [
                     app_path('Services/FestivalCompatSerializer.php'),
                     app_path('Models/Media.php'),
                     app_path('Models/Tracker.php'),
+                    app_path('Support/DataSource.php'),
                     base_path('Modules/Events/app/Http/Controllers/API'),
                     base_path('Modules/Events/app/Data/Event.php'),
                     base_path('Modules/Events/app/Models/Event.php'),

@@ -503,6 +503,7 @@ paths:
               schema:
                 required:
                   - data
+                  - source
                 properties:
                   data:
                     required:
@@ -513,6 +514,8 @@ paths:
                         items:
                           $ref: '#/components/schemas/ParkingArea'
                     type: object
+                  source:
+                    $ref: '#/components/schemas/DataSource'
                 type: object
         400:
           $ref: '#/components/responses/UnknownVersion'
@@ -547,6 +550,7 @@ paths:
               schema:
                 required:
                   - data
+                  - source
                 properties:
                   data:
                     required:
@@ -574,6 +578,8 @@ paths:
                             type: object
                         type: object
                     type: object
+                  source:
+                    $ref: '#/components/schemas/DataSource'
                 type: object
         400:
           $ref: '#/components/responses/UnknownVersion'
@@ -604,6 +610,7 @@ paths:
               schema:
                 required:
                   - data
+                  - source
                 properties:
                   data:
                     required:
@@ -614,6 +621,8 @@ paths:
                         items:
                           $ref: '#/components/schemas/ParkingArea'
                     type: object
+                  source:
+                    $ref: '#/components/schemas/DataSource'
                 type: object
         400:
           $ref: '#/components/responses/UnknownVersion'
@@ -3278,6 +3287,105 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FestivalEvent'
+      type: object
+    DataSource:
+      description: 'The outside system the data comes from, and whether it still delivers current data.'
+      required:
+        - id
+        - name
+        - url
+        - contact
+        - updated_at
+        - outdated_after_seconds
+        - status
+        - notice
+      properties:
+        id:
+          description: 'The stable identifier of the source. Names and texts may change, this does not.'
+          type: string
+          example: moers-parkleitsystem
+        name:
+          description: 'The name of the source for display.'
+          type: string
+          example: 'Parkleitsystem der Stadt Moers'
+        url:
+          description: 'The public page of the source.'
+          type:
+            - string
+            - 'null'
+          format: uri
+        contact:
+          description: 'Who runs the source and can fix it.'
+          oneOf:
+            -
+              $ref: '#/components/schemas/DataSourceContact'
+            -
+              type: 'null'
+        updated_at:
+          description: 'When the source last delivered data, or null before its first delivery.'
+          type:
+            - string
+            - 'null'
+          format: date-time
+        outdated_after_seconds:
+          description: 'How long after `updated_at` the data counts as outdated, so clients can also judge responses they cached.'
+          type: integer
+        status:
+          description: 'The state of the source when the response was made: `pending` before its first delivery, `ok` while it delivers, `outdated` once it has not delivered for `outdated_after_seconds`. Treat values added later as not `ok`.'
+          type: string
+          enum:
+            - pending
+            - ok
+            - outdated
+        notice:
+          description: 'What to tell people about the state of the source, or null while there is nothing to tell.'
+          oneOf:
+            -
+              $ref: '#/components/schemas/Notice'
+            -
+              type: 'null'
+      type: object
+    DataSourceContact:
+      required:
+        - name
+        - email
+        - phone
+      properties:
+        name:
+          type: string
+          example: 'Fachdienst Straßen- und Verkehrsplanung'
+        email:
+          type:
+            - string
+            - 'null'
+          format: email
+        phone:
+          description: 'In international format with separators for display. Keep the plus and the digits to dial it.'
+          type:
+            - string
+            - 'null'
+          example: '+49 2841 201-942'
+      type: object
+    Notice:
+      description: 'A message to show to people, in the language of the response (`Content-Language`).'
+      required:
+        - severity
+        - title
+        - message
+      properties:
+        severity:
+          description: 'How prominently to show the notice.'
+          type: string
+          enum:
+            - info
+            - warning
+            - critical
+        title:
+          description: 'A short summary as plain text.'
+          type: string
+        message:
+          description: 'The explanation as plain text. It adds to the title and does not repeat it.'
+          type: string
       type: object
   responses:
     UnknownVersion:

@@ -2,9 +2,9 @@ import { HomeAppSection } from '@/components/home/home-app-section';
 import { HomeEventsSection } from '@/components/home/home-events-section';
 import { HomeHero } from '@/components/home/home-hero';
 import { HomeNewsSection } from '@/components/home/home-news-section';
-import { type ParkingFeedStatus } from '@/components/parking-data-outdated-overlay';
 import { SeoHead } from '@/components/seo-head';
 import AppLayout from '@/layouts/app-layout';
+import { type DataSource } from '@/types/data-source';
 import { type HomeEvent, type HomeEventDayFilter, type HomeNewsPost, type HomeParkingArea, type HomeStats, type MobileAppLinks } from '@/types/home';
 import { ReactNode } from 'react';
 
@@ -15,11 +15,11 @@ type HomeProps = {
     selectedEventDay: string;
     latestNews: HomeNewsPost[];
     parkingAreas: HomeParkingArea[];
-    parkingFeed: ParkingFeedStatus;
+    parkingSource: DataSource;
     mobileApps: MobileAppLinks;
 };
 
-function Home({ stats, upcomingEvents, eventDayFilters, selectedEventDay, latestNews, parkingAreas, parkingFeed, mobileApps }: HomeProps) {
+function Home({ stats, upcomingEvents, eventDayFilters, selectedEventDay, latestNews, parkingAreas, parkingSource, mobileApps }: HomeProps) {
     return (
         <>
             <SeoHead
@@ -31,14 +31,14 @@ function Home({ stats, upcomingEvents, eventDayFilters, selectedEventDay, latest
                 <HomeHero
                     stats={stats}
                     parkingAreas={parkingAreas}
-                    parkingFeed={parkingFeed}
+                    parkingSource={parkingSource}
                 />
                 <HomeEventsSection
                     events={upcomingEvents}
                     dayFilters={eventDayFilters}
                     selectedEventDay={selectedEventDay}
                     parkingAreas={parkingAreas}
-                    parkingFeed={parkingFeed}
+                    parkingSource={parkingSource}
                     parkingSpaces={stats.parking_spaces}
                 />
                 <HomeNewsSection posts={latestNews} />

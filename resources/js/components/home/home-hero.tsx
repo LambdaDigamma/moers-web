@@ -1,9 +1,9 @@
 import { DefaultContainer } from '@/components/default-container';
 import { HeroStatCard } from '@/components/hero-stat-card';
-import { type ParkingFeedStatus } from '@/components/parking-data-outdated-overlay';
 import { usePrimaryRubbishStreet } from '@/hooks/use-primary-rubbish-street';
 import { rubbishPickupMeta, useRubbishPickups } from '@/hooks/use-rubbish-pickups';
 import { formatDate, formatRelativeDay, formatTime } from '@/lib/date-format';
+import { type DataSource } from '@/types/data-source';
 import { type HomeParkingArea, type HomeStats } from '@/types/home';
 import { Link } from '@inertiajs/react';
 import { CalendarRange, CircleParking, Search, Trash2 } from 'lucide-react';
@@ -53,11 +53,11 @@ function WasteStatCard() {
     );
 }
 
-function ParkingStatCard({ parkingAreas, parkingFeed }: { parkingAreas: HomeParkingArea[]; parkingFeed: ParkingFeedStatus }) {
+function ParkingStatCard({ parkingAreas, parkingSource }: { parkingAreas: HomeParkingArea[]; parkingSource: DataSource }) {
     const featuredArea = featuredParkingAreaOf(parkingAreas);
 
-    if (parkingFeed.isOutdated) {
-        const lastReport = formatDate(parkingFeed.updatedAt, { day: 'numeric', month: 'short' });
+    if (parkingSource.notice) {
+        const lastReport = formatDate(parkingSource.updated_at, { day: 'numeric', month: 'short' });
 
         return (
             <HeroStatCard
@@ -96,15 +96,7 @@ function ParkingStatCard({ parkingAreas, parkingFeed }: { parkingAreas: HomePark
     );
 }
 
-export function HomeHero({
-    stats,
-    parkingAreas,
-    parkingFeed,
-}: {
-    stats: HomeStats;
-    parkingAreas: HomeParkingArea[];
-    parkingFeed: ParkingFeedStatus;
-}) {
+export function HomeHero({ stats, parkingAreas, parkingSource }: { stats: HomeStats; parkingAreas: HomeParkingArea[]; parkingSource: DataSource }) {
     const hasEventsSoon = stats.events_today_and_tomorrow > 0;
 
     return (
@@ -162,7 +154,7 @@ export function HomeHero({
                     className="flex flex-wrap items-center justify-center gap-2 text-sm leading-[18px]"
                 >
                     <span className="text-hero-subtle">Beliebt:</span>
-                    {popularLinks(parkingFeed.isOutdated ? undefined : featuredParkingAreaOf(parkingAreas)).map((link) => (
+                    {popularLinks(parkingSource.notice ? undefined : featuredParkingAreaOf(parkingAreas)).map((link) => (
                         <Link
                             key={link.label}
                             href={link.href}
@@ -178,7 +170,7 @@ export function HomeHero({
                 <WasteStatCard />
                 <ParkingStatCard
                     parkingAreas={parkingAreas}
-                    parkingFeed={parkingFeed}
+                    parkingSource={parkingSource}
                 />
                 <HeroStatCard
                     icon={CalendarRange}

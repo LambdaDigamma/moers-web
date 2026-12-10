@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ShowHomePageRequest;
+use App\Support\DataSource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Inertia\Response;
@@ -97,7 +98,7 @@ class HomeController extends Controller
             'selectedEventDay' => $eventDay ?? 'all',
             'latestNews' => $latestNews,
             'parkingAreas' => $parkingAreas,
-            'parkingFeed' => fn (): array => ParkingArea::feedStatus(),
+            'parkingSource' => fn (): DataSource => ParkingArea::dataSource(),
             'mobileApps' => [
                 'ios_url' => route('apps.ios'),
                 'android_url' => route('apps.android'),

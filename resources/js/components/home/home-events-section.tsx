@@ -1,12 +1,12 @@
 import { DateChip } from '@/components/date-chip';
 import { DefaultContainer } from '@/components/default-container';
 import { EventCategoryBadge } from '@/components/event-category-badge';
-import { type ParkingFeedStatus } from '@/components/parking-data-outdated-overlay';
 import { ParkingOverviewCard } from '@/components/parking-overview-card';
 import { PrimaryRubbishStreetCard } from '@/components/primary-rubbish-street-card';
 import { SectionHeader } from '@/components/section-header';
 import { dayDifference, formatDate, formatTime } from '@/lib/date-format';
 import { cn } from '@/lib/utils';
+import { type DataSource } from '@/types/data-source';
 import { type HomeEvent, type HomeEventDayFilter, type HomeParkingArea } from '@/types/home';
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
@@ -65,14 +65,14 @@ export function HomeEventsSection({
     dayFilters,
     selectedEventDay,
     parkingAreas,
-    parkingFeed,
+    parkingSource,
     parkingSpaces,
 }: {
     events: HomeEvent[];
     dayFilters: HomeEventDayFilter[];
     selectedEventDay: string;
     parkingAreas: HomeParkingArea[];
-    parkingFeed: ParkingFeedStatus;
+    parkingSource: DataSource;
     parkingSpaces: number;
 }) {
     return (
@@ -135,7 +135,7 @@ export function HomeEventsSection({
                         <PrimaryRubbishStreetCard />
                         <ParkingOverviewCard
                             areas={parkingAreas}
-                            feed={parkingFeed}
+                            source={parkingSource}
                             totalSpaces={parkingSpaces}
                         />
                     </aside>

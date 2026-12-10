@@ -1,6 +1,6 @@
-import { type ParkingFeedStatus } from '@/components/parking-data-outdated-overlay';
 import { formatDate, formatTime } from '@/lib/date-format';
 import { cn } from '@/lib/utils';
+import { type DataSource } from '@/types/data-source';
 import { Link } from '@inertiajs/react';
 import { ChevronRight, TriangleAlert } from 'lucide-react';
 
@@ -34,14 +34,14 @@ const latestUpdateOf = (areas: ParkingAreaSummary[]) =>
 
 type ParkingOverviewCardProps = {
     areas: ParkingAreaSummary[];
-    feed: ParkingFeedStatus;
+    source: DataSource;
     totalSpaces: number;
     className?: string;
 };
 
-const subtitleOf = (areas: ParkingAreaSummary[], feed: ParkingFeedStatus) => {
-    if (feed.isOutdated) {
-        const lastReport = formatDate(feed.updatedAt, { day: 'numeric', month: 'short' });
+const subtitleOf = (areas: ParkingAreaSummary[], source: DataSource) => {
+    if (source.notice) {
+        const lastReport = formatDate(source.updated_at, { day: 'numeric', month: 'short' });
 
         return lastReport ? `Letzte Meldung am ${lastReport}` : 'Keine Meldung der Stadt';
     }
@@ -51,30 +51,28 @@ const subtitleOf = (areas: ParkingAreaSummary[], feed: ParkingFeedStatus) => {
     return latestUpdate ? `Aktualisiert um ${formatTime(latestUpdate)} Uhr` : 'Aktuelle Belegung im Zentrum';
 };
 
-export function ParkingOverviewCard({ areas, feed, totalSpaces, className }: ParkingOverviewCardProps) {
+export function ParkingOverviewCard({ areas, source, totalSpaces, className }: ParkingOverviewCardProps) {
     return (
         <section className={cn('border-border bg-card text-card-foreground flex flex-col overflow-hidden rounded-xl border', className)}>
             <header className="border-border flex items-center justify-between gap-4 border-b px-[22px] py-[18px]">
                 <div className="flex flex-col gap-0.5">
                     <h3 className="font-display tracking-title text-lg leading-[22px] font-semibold">
-                        {feed.isOutdated ? 'Parkhäuser' : 'Parkhäuser live'}
+                        {source.status === 'ok' ? 'Parkhäuser live' : 'Parkhäuser'}
                     </h3>
-                    <p className="text-muted-foreground text-[13px] leading-4">{subtitleOf(areas, feed)}</p>
+                    <p className="text-muted-foreground text-[13px] leading-4">{subtitleOf(areas, source)}</p>
                 </div>
                 <span className="font-display text-muted-foreground text-[15px] leading-[18px] font-semibold tabular-nums">
                     {totalSpaces.toLocaleString('de-DE')} Plätze
                 </span>
             </header>
 
-            {feed.isOutdated ? (
+            {source.notice ? (
                 <div className="flex flex-col gap-3 px-[22px] py-5">
                     <div className="flex gap-3">
                         <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" />
                         <div className="flex flex-col gap-1">
-                            <p className="text-sm leading-5 font-semibold">Keine aktuellen Parkdaten</p>
-                            <p className="text-muted-foreground text-[13px] leading-5">
-                                Das Parkleitsystem der Stadt Moers liefert derzeit keine Belegung. Nur die Stadt kann den Fehler beheben.
-                            </p>
+                            <p className="text-sm leading-5 font-semibold">{source.notice.title}</p>
+                            <p className="text-muted-foreground text-[13px] leading-5">{source.notice.message}</p>
                         </div>
                     </div>
                     <Link
