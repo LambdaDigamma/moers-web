@@ -30,16 +30,35 @@ class StoreMediaDimensions
         }
     }
 
-    private function store(BaseMedia $media, string $conversionName): void
+    /**
+     * Measures the original file again, for media added before sizes were stored.
+     */
+    public function storeSizeOfOriginal(BaseMedia $media): bool
+    {
+        return $this->store($media, '');
+    }
+
+    /**
+     * Measures the generated phone conversion again, for media converted before sizes were stored.
+     */
+    public function storeSizeOfPhoneConversion(BaseMedia $media): bool
+    {
+        return $this->store($media, Media::PHONE_CONVERSION);
+    }
+
+    /**
+     * Whether a size was stored; false for files that are no pictures or cannot be measured.
+     */
+    private function store(BaseMedia $media, string $conversionName): bool
     {
         if (! str_starts_with((string) $media->mime_type, 'image/')) {
-            return;
+            return false;
         }
 
         $size = $this->imageSize($media, $conversionName);
 
         if ($size === null) {
-            return;
+            return false;
         }
 
         /*
@@ -50,7 +69,7 @@ class StoreMediaDimensions
         $freshMedia = Media::query()->find($media->getKey());
 
         if (! $freshMedia instanceof Media) {
-            return;
+            return false;
         }
 
         if ($conversionName === '') {
@@ -61,6 +80,8 @@ class StoreMediaDimensions
         }
 
         $freshMedia->save();
+
+        return true;
     }
 
     /**
