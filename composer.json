@@ -49,7 +49,7 @@
         "swisnl/json-api-client-laravel": "^1.2",
         "symfony/yaml": "^7.4",
         "tightenco/ziggy": "^2.0",
-        "ueberdosis/tiptap-php": "^1.4",
+        "ueberdosis/tiptap-php": "^2.1",
         "zircote/swagger-php": "^6.0.6"
     },
     "require-dev": {
