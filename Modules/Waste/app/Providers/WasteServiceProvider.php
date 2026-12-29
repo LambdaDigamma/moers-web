@@ -2,8 +2,10 @@
 
 namespace Modules\Waste\Providers;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Modules\Waste\Console\Commands\ImportEnniWasteCalendar;
 use Modules\Waste\Console\Commands\ImportWasteDates;
 use Modules\Waste\Console\Commands\ImportWasteStreets;
 use Nwidart\Modules\Traits\PathNamespace;
@@ -46,6 +48,7 @@ class WasteServiceProvider extends ServiceProvider
     protected function registerCommands(): void
     {
         $this->commands([
+            ImportEnniWasteCalendar::class,
             ImportWasteDates::class,
             ImportWasteStreets::class,
         ]);
@@ -56,10 +59,12 @@ class WasteServiceProvider extends ServiceProvider
      */
     protected function registerCommandSchedules(): void
     {
-        // $this->app->booted(function () {
-        //     $schedule = $this->app->make(Schedule::class);
-        //     $schedule->command('inspire')->hourly();
-        // });
+        $this->app->booted(function (): void {
+            if (filled(config('waste.enni_url'))) {
+                $this->app->make(Schedule::class)->command('waste:import-enni')
+                    ->weeklyOn(1, '03:30')->timezone('Europe/Berlin')->withoutOverlapping();
+            }
+        });
     }
 
     /**

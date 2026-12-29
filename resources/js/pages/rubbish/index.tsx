@@ -1,6 +1,7 @@
 import { DefaultContainer } from '@/components/default-container';
 import { DefaultPagination } from '@/components/default-pagination';
 import { PageHeader } from '@/components/page-header';
+import { RubbishSource } from '@/components/rubbish-source';
 import { RubbishStreetSearch } from '@/components/rubbish-street-search';
 import { SeoHead } from '@/components/seo-head';
 import AppLayout from '@/layouts/app-layout';
@@ -95,6 +96,7 @@ function RubbishIndex({ filters, streets }: RubbishIndexProps) {
                             </div>
                         </div>
                     </div>
+                    <RubbishSource className="mt-8" />
                 </DefaultContainer>
             </div>
         </>

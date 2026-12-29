@@ -1,3 +1,4 @@
+import { RubbishSource } from '@/components/rubbish-source';
 import { usePrimaryRubbishStreet } from '@/hooks/use-primary-rubbish-street';
 import { rubbishPickupMeta, useRubbishPickups } from '@/hooks/use-rubbish-pickups';
 import { dayDifference, formatDate, formatRelativeDay, formatShortDate } from '@/lib/date-format';
@@ -103,6 +104,7 @@ export function PrimaryRubbishStreetCard({ className }: { className?: string }) 
                     ))}
                 </ul>
             )}
+            {nextPickup && <RubbishSource className="border-border border-t px-[22px] py-3" />}
         </section>
     );
 }
