@@ -10,7 +10,22 @@ use RuntimeException;
 /** Read the ENNI export as text. House number ranges must never become spreadsheet dates. */
 final readonly class EnniCsv
 {
-    public function __construct(private ?string $directory = null) {}
+    private string $baseUrl;
+
+    public function __construct(private ?string $directory = null)
+    {
+        $url = config('waste.enni_url');
+        $path = config('waste.enni_url_file');
+        if ($directory === null && filled($path)) {
+            if (! is_file($path) || ! is_readable($path)) {
+                throw new RuntimeException('Cannot read ENNI_WASTE_URL_FILE.');
+            }
+
+            $url = trim(file_get_contents($path));
+        }
+
+        $this->baseUrl = rtrim((string) $url, '/');
+    }
 
     /**
      * @param  list<string>  $required
@@ -66,9 +81,8 @@ final readonly class EnniCsv
             return $stream;
         }
 
-        $base = rtrim((string) config('waste.enni_url'), '/');
-        if (! str_starts_with($base, 'https://abfallkalender.enni.de/opendata/')) {
-            throw new RuntimeException('Set ENNI_WASTE_URL to the ENNI Open Data directory or use --directory.');
+        if (! str_starts_with($this->baseUrl, 'https://abfallkalender.enni.de/opendata/')) {
+            throw new RuntimeException('Set ENNI_WASTE_URL or ENNI_WASTE_URL_FILE to use the ENNI Open Data directory, or use --directory.');
         }
 
         try {
@@ -76,7 +90,7 @@ final readonly class EnniCsv
                 ->withoutRedirecting()
                 ->connectTimeout(10)
                 ->timeout(90)
-                ->get("{$base}/{$file}");
+                ->get("{$this->baseUrl}/{$file}");
         } catch (ConnectionException) {
             throw new RuntimeException("{$file}: cannot connect to ENNI.");
         }

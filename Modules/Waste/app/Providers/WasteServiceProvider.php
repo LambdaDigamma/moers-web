@@ -60,7 +60,7 @@ class WasteServiceProvider extends ServiceProvider
     protected function registerCommandSchedules(): void
     {
         $this->app->booted(function (): void {
-            if (filled(config('waste.enni_url'))) {
+            if (filled(config('waste.enni_url')) || filled(config('waste.enni_url_file'))) {
                 $this->app->make(Schedule::class)->command('waste:import-enni')
                     ->weeklyOn(1, '03:30')->timezone('Europe/Berlin')->withoutOverlapping();
             }
