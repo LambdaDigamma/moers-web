@@ -72,6 +72,13 @@ services:
     image: ${SPIN_IMAGE_DOCKERFILE_PHP}
     environment:
       APP_ENV: "${SPIN_DEPLOYMENT_ENVIRONMENT}"
+      ENNI_WASTE_URL_FILE: /run/secrets/enni_waste_url
+    secrets:
+      - source: moers-web-enni-waste-url-v1
+        target: enni_waste_url
+        uid: "82"
+        gid: "82"
+        mode: 0400
     networks:
       - web-public
     volumes:
@@ -284,6 +291,10 @@ services:
 #        condition: on-failure
 #        delay: 5s
 #        max_attempts: 2
+
+secrets:
+  moers-web-enni-waste-url-v1:
+    external: true
 
 configs:
   traefik:

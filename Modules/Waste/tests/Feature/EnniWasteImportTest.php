@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -10,10 +12,12 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Management\Models\Organisation;
 use Modules\Waste\Models\RubbishScheduleItem;
 use Modules\Waste\Models\RubbishStreet;
+use Modules\Waste\Providers\WasteServiceProvider;
 
 beforeEach(function (): void {
     $this->travelTo(Carbon::parse('2026-12-29 12:00:00', 'UTC'));
-    config(['waste.enni_url' => 'https://abfallkalender.enni.de/opendata/example/']);
+    $this->source = 'https://abfallkalender.enni.de/opendata/example/';
+    config(['waste.enni_url' => $this->source, 'waste.enni_url_file' => null]);
     Http::preventStrayRequests();
 
     $this->files = [
@@ -60,7 +64,7 @@ CSV;
     }
 
     Http::fake(function (Request $request) {
-        $base = config('waste.enni_url');
+        $base = $this->source;
         expect($request->url())->toStartWith($base);
 
         $file = substr($request->url(), strlen($base));
@@ -231,8 +235,63 @@ it('does not make requests until the ENNI URL is configured', function (): void 
     Http::assertNothingSent();
 });
 
-it('reads an offline export without a configured URL', function (): void {
-    config(['waste.enni_url' => null]);
+it('schedules one weekly import in Berlin only when a source is set', function (?string $url, ?string $file): void {
+    config(['waste.enni_url' => $url, 'waste.enni_url_file' => $file]);
+    app()->instance(Schedule::class, new Schedule);
+    (new WasteServiceProvider(app()))->boot();
+
+    $imports = collect(app(Schedule::class)->events())
+        ->filter(fn (Event $event): bool => str_ends_with($event->command ?? '', ' waste:import-enni'));
+    if ($url === null && $file === null) {
+        expect($imports)->toBeEmpty();
+
+        return;
+    }
+
+    expect($imports)->toHaveCount(1);
+    $import = $imports->sole();
+    expect($import->withoutOverlapping)->toBeTrue();
+    foreach (['2027-01-04 02:30:00', '2027-07-05 01:30:00'] as $monday) {
+        $this->travelTo(Carbon::parse($monday, 'UTC'));
+        expect($import->isDue(app()))->toBeTrue();
+        $this->travel(1)->day();
+        expect($import->isDue(app()))->toBeFalse();
+    }
+})->with([
+    'disabled' => [null, null],
+    'direct URL' => ['https://abfallkalender.enni.de/opendata/example/', null],
+    'mounted URL' => [null, '/run/secrets/enni_waste_url'],
+    'both sources' => ['https://abfallkalender.enni.de/opendata/example/', '/run/secrets/enni_waste_url'],
+]);
+
+it('reads the ENNI address from a mounted file and imports the complete calendar', function (): void {
+    $disk = Storage::fake('enni');
+    $disk->put('source', config('waste.enni_url')."\n");
+    config(['waste.enni_url' => null, 'waste.enni_url_file' => $disk->path('source')]);
+
+    $this->artisan('waste:import-enni')->assertSuccessful();
+    Http::assertSentCount(7);
+    expect(RubbishStreet::count())->toBe(3)
+        ->and(RubbishScheduleItem::count())->toBe(4);
+});
+
+it('fails before any download if the mounted ENNI source is unavailable or invalid', function (?string $value): void {
+    $disk = Storage::fake('enni');
+    if ($value !== null) {
+        $disk->put('source', $value);
+    }
+    config(['waste.enni_url_file' => $disk->path('source')]);
+
+    $this->artisan('waste:import-enni')->expectsOutputToContain('ENNI_WASTE_URL')->assertFailed();
+    Http::assertNothingSent();
+})->with([
+    'absent file' => [null],
+    'empty file' => ["\n"],
+    'untrusted host' => ['https://example.com/opendata/example/'],
+]);
+
+it('reads an offline export without access to the configured source', function (): void {
+    config(['waste.enni_url' => null, 'waste.enni_url_file' => '/missing/enni_waste_url']);
     $disk = Storage::fake('enni');
     foreach ($this->files as $file => $csv) {
         $disk->put($file, $csv);
