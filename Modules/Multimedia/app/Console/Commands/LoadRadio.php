@@ -15,11 +15,6 @@ class LoadRadio extends Command
 
     protected $description = 'Loads radio broadcasts';
 
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
     public function handle(): int
     {
         $city = Organisation::city();
@@ -28,8 +23,16 @@ class LoadRadio extends Command
             $this->info('Loading radio broadcasts...');
 
             $nextYear = Carbon::now()->addYear()->year;
-            $cal = new ICal(false, ['defaultTimeZone' => 'UTC']);
-            $cal->initString(Http::get("http://www.buergerfunk-moers.de/events/?ical=1&tribe_display=custom&end_date={$nextYear}")->throw()->body());
+            $calendar = Http::get("http://www.buergerfunk-moers.de/events/?ical=1&tribe_display=custom&end_date={$nextYear}")
+                ->throw()
+                ->body();
+
+            $cal = new ICal(options: ['defaultTimeZone' => 'UTC']);
+            $cal->initString($calendar);
+
+            if (! isset($cal->cal['VCALENDAR']) || ! str_ends_with(rtrim($calendar), 'END:VCALENDAR')) {
+                throw new \UnexpectedValueException('The radio feed is not a complete iCalendar document.');
+            }
 
             $this->info('Found '.count($cal->events()).' upcoming or previous broadcasts.');
 
@@ -61,8 +64,10 @@ class LoadRadio extends Command
 
         } catch (\Exception $e) {
             $this->error($e->getMessage());
+
+            return self::FAILURE;
         }
 
-        return 0;
+        return self::SUCCESS;
     }
 }

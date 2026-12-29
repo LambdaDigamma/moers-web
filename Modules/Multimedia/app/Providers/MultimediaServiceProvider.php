@@ -2,7 +2,6 @@
 
 namespace Modules\Multimedia\Providers;
 
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Modules\Multimedia\Console\Commands\LoadRadio;
@@ -24,7 +23,6 @@ class MultimediaServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerCommands();
-        $this->registerCommandSchedules();
         $this->registerTranslations();
         $this->registerConfig();
         $this->registerViews();
@@ -48,18 +46,6 @@ class MultimediaServiceProvider extends ServiceProvider
         $this->commands([
             LoadRadio::class,
         ]);
-    }
-
-    /**
-     * Register command Schedules.
-     */
-    protected function registerCommandSchedules(): void
-    {
-        $this->app->booted(function () {
-            $schedule = $this->app->make(Schedule::class);
-            $schedule->command('radio-broadcasts:load')
-                ->cron('0 */4 * * *');
-        });
     }
 
     /**
