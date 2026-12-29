@@ -2,7 +2,8 @@
 
 namespace Modules\Events\Http\Controllers\API;
 
-use Cache;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Cache;
 use Modules\Events\Http\Controllers\Controller;
 use Modules\Events\Models\Event;
 use Modules\Events\Resources\EventCollection;
@@ -25,15 +26,16 @@ class OrganisationEventsController extends Controller
             new OA\Response(ref: '#/components/responses/NotFound', response: 404),
         ],
     )]
-    public function index(Organisation $organisation)
+    public function index(Organisation $organisation): EventCollection
     {
-        $events = Cache::remember("api.organisations.{$organisation->id}.events.index", 2 * 60, function () use ($organisation) {
+        $page = Paginator::resolveCurrentPage();
+        $events = Cache::remember("api.organisations.{$organisation->id}.events.index.page.{$page}", 2 * 60, function () use ($organisation, $page) {
             return Event::query()
                 ->where('organisation_id', $organisation->id)
                 ->where('parent_event_id', null)
                 ->with(['place'])
                 ->chronological()
-                ->paginate(500);
+                ->paginate(perPage: 500, page: $page);
         });
 
         return new EventCollection(resource: $events);
