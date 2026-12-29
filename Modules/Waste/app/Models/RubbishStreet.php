@@ -50,7 +50,7 @@ class RubbishStreet extends Model
         $organic_tour = $this->organic_tour;
         $paper_tour = $this->paper_tour;
         $plastic_tour = $this->plastic_tour;
-        $cutting_tour = $this->cutting_tour;
+        $cuttings_tour = $this->cuttings_tour;
 
         $residual = $items->filter(function ($item) use ($residual_tour) {
             return $item->residual_tours->contains($residual_tour);
@@ -76,8 +76,8 @@ class RubbishStreet extends Model
             return new RubbishPickupItem(['date' => $item->date, 'type' => 'plastic']);
         });
 
-        $cuttings = $items->filter(function ($item) use ($cutting_tour) {
-            return $item->cuttings_tours->contains($cutting_tour);
+        $cuttings = $items->filter(function ($item) use ($cuttings_tour) {
+            return $item->cuttings_tours->contains($cuttings_tour);
         })->map(function ($item) {
             return new RubbishPickupItem(['date' => $item->date, 'type' => 'cuttings']);
         });
