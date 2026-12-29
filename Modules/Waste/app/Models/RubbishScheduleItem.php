@@ -90,7 +90,7 @@ class RubbishScheduleItem extends Model
 
     public function scopeUpcoming(Builder $query): Builder
     {
-        return $query->whereDate('date', '>=', Carbon::today()->toDateString());
+        return $query->whereDate('date', '>=', Carbon::today('Europe/Berlin')->toDateString());
     }
 
     private function explodeBaseTour($value): Collection

@@ -3,11 +3,12 @@
 namespace Modules\Waste\Models;
 
 use App\Models\Model;
-use Carbon\Carbon;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Collection;
 use Modules\Management\Models\Concerns\BelongsToOrganisation;
 use Modules\Waste\Database\Factories\RubbishStreetFactory;
+use Modules\Waste\Enums\WasteType;
 use OpenApi\Attributes as OA;
 
 #[OA\Schema(
@@ -33,7 +34,10 @@ class RubbishStreet extends Model
     use BelongsToOrganisation;
     use HasFactory;
 
+    protected $hidden = ['annual_tours'];
+
     public $casts = [
+        'annual_tours' => 'array',
         'year' => 'integer',
     ];
 
@@ -42,58 +46,56 @@ class RubbishStreet extends Model
         return RubbishStreetFactory::new();
     }
 
-    public function pickupItems()
+    /** Keep one public street ID and expose the routes for the local calendar year. */
+    public function toArray(): array
     {
-        $items = RubbishScheduleItem::upcoming()->get();
+        $street = parent::toArray();
+        $year = now('Europe/Berlin')->year;
 
-        $residual_tour = $this->residual_tour;
-        $organic_tour = $this->organic_tour;
-        $paper_tour = $this->paper_tour;
-        $plastic_tour = $this->plastic_tour;
-        $cuttings_tour = $this->cuttings_tour;
+        $tours = $this->annual_tours["year_{$year}"] ?? null;
+        if ($tours !== null) {
+            $street['year'] = $year;
+            foreach (WasteType::cases() as $type) {
+                $street[$type->value.'_tour'] = $tours[$type->value];
+            }
+        }
 
-        $residual = $items->filter(function ($item) use ($residual_tour) {
-            return $item->residual_tours->contains($residual_tour);
-        })->map(function ($item) {
-            return new RubbishPickupItem(['date' => $item->date, 'type' => 'residual']);
-        });
+        return $street;
+    }
 
-        $organic = $items->filter(function ($item) use ($organic_tour) {
-            return $item->organic_tours->contains($organic_tour);
-        })->map(function ($item) {
-            return new RubbishPickupItem(['date' => $item->date, 'type' => 'organic']);
-        });
+    /** @return Collection<int, RubbishPickupItem> */
+    public function pickupItems(): Collection
+    {
+        $pickups = collect();
+        $annualTours = $this->annual_tours;
+        $types = WasteType::cases();
 
-        $paper = $items->filter(function ($item) use ($paper_tour) {
-            return $item->paper_tours->contains($paper_tour);
-        })->map(function ($item) {
-            return new RubbishPickupItem(['date' => $item->date, 'type' => 'paper']);
-        });
+        foreach (RubbishScheduleItem::upcoming()->orderBy('date')->get() as $day) {
+            $year = 'year_'.substr($day->date, 0, 4);
+            if ($annualTours !== null && ! isset($annualTours[$year])) {
+                continue;
+            }
 
-        $plastic = $items->filter(function ($item) use ($plastic_tour) {
-            return $item->plastic_tours->contains($plastic_tour);
-        })->map(function ($item) {
-            return new RubbishPickupItem(['date' => $item->date, 'type' => 'plastic']);
-        });
+            foreach ($types as $type) {
+                $tour = $annualTours === null
+                    ? $this->{$type->value.'_tour'}
+                    : $annualTours[$year][$type->value];
 
-        $cuttings = $items->filter(function ($item) use ($cuttings_tour) {
-            return $item->cuttings_tours->contains($cuttings_tour);
-        })->map(function ($item) {
-            return new RubbishPickupItem(['date' => $item->date, 'type' => 'cuttings']);
-        });
+                if ($day->{$type->value.'_tours'}->contains($tour)) {
+                    $pickups->push(new RubbishPickupItem(['date' => $day->date, 'type' => $type->value]));
+                }
+            }
+        }
 
-        $pickupItems = collect();
-        $pickupItems = $pickupItems->merge($residual);
-        $pickupItems = $pickupItems->merge($organic);
-        $pickupItems = $pickupItems->merge($paper);
-        $pickupItems = $pickupItems->merge($plastic);
-        $pickupItems = $pickupItems->merge($cuttings);
-
-        return $pickupItems->sortBy('date')->values();
+        return $pickups;
     }
 
     public function scopeCurrent(Builder $query): Builder
     {
-        return $query->where('year', '=', Carbon::now()->year);
+        $year = now('Europe/Berlin')->year;
+
+        return $query->where(fn (Builder $years) => $years
+            ->where('year', $year)
+            ->orWhereNotNull("annual_tours->year_{$year}"));
     }
 }

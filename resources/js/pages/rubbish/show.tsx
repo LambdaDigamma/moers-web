@@ -1,5 +1,6 @@
 import { DefaultContainer } from '@/components/default-container';
 import { PageHeader } from '@/components/page-header';
+import { RubbishSource } from '@/components/rubbish-source';
 import { RubbishStreetSearch } from '@/components/rubbish-street-search';
 import { SeoHead } from '@/components/seo-head';
 import { Button } from '@/components/ui/button';
@@ -468,6 +469,7 @@ function RubbishShow({ street, pickupGroups, downloads }: RubbishShowProps) {
                             </div>
                         </div>
                     )}
+                    <RubbishSource className="mt-8" />
                 </DefaultContainer>
             </div>
         </>
