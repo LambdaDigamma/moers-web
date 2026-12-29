@@ -198,6 +198,8 @@ return [
     'environments' => [
         'production' => [
             'supervisor-1' => [
+                // A 42 MP photo can use almost the full 256 MiB PHP limit in a fresh worker.
+                'maxJobs' => 1,
                 'maxProcesses' => 10,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
