@@ -163,6 +163,268 @@ paths:
         max_age: 0
         public: true
         etag: true
+  /v1/fuel:
+    get:
+      tags:
+        - Fuel
+      summary: 'Latest fuel prices for the municipality of Moers. Only request when a user opens the city view.'
+      operationId: api.v1.fuel.index
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                  - source
+                properties:
+                  data:
+                    required:
+                      - observed_at
+                      - stale
+                      - stations
+                      - averages
+                      - counts
+                      - unit
+                      - tips
+                    properties:
+                      observed_at:
+                        description: 'Time of the last successful observation.'
+                        type:
+                          - string
+                          - 'null'
+                        format: date-time
+                      stale:
+                        type: boolean
+                      stations:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FuelStation'
+                      averages:
+                        required:
+                          - e5
+                          - e10
+                          - diesel
+                        properties:
+                          e5:
+                            type:
+                              - integer
+                              - 'null'
+                          e10:
+                            type:
+                              - integer
+                              - 'null'
+                          diesel:
+                            type:
+                              - integer
+                              - 'null'
+                        type: object
+                      counts:
+                        required:
+                          - e5
+                          - e10
+                          - diesel
+                        properties:
+                          e5:
+                            type: integer
+                          e10:
+                            type: integer
+                          diesel:
+                            type: integer
+                        type: object
+                      unit:
+                        type: string
+                        enum:
+                          - milli_eur_per_litre
+                      tips:
+                        required:
+                          - from
+                          - to
+                          - grades
+                          - archived
+                        properties:
+                          from:
+                            type: string
+                            format: date
+                          to:
+                            type: string
+                            format: date
+                          archived:
+                            type: boolean
+                          grades:
+                            required:
+                              - e5
+                              - e10
+                              - diesel
+                            properties:
+                              e5:
+                                type: array
+                                items:
+                                  $ref: '#/components/schemas/FuelHour'
+                              e10:
+                                type: array
+                                items:
+                                  $ref: '#/components/schemas/FuelHour'
+                              diesel:
+                                type: array
+                                items:
+                                  $ref: '#/components/schemas/FuelHour'
+                            type: object
+                        type:
+                          - object
+                          - 'null'
+                    type: object
+                  source:
+                    $ref: '#/components/schemas/FuelSource'
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+      security: []
+  '/v1/fuel/{station}/history':
+    get:
+      tags:
+        - Fuel
+      summary: 'Observations or time-weighted averages for a station and grade.'
+      operationId: api.v1.fuel.history
+      parameters:
+        -
+          $ref: '#/components/parameters/MoersVersion'
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: station
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        -
+          name: grade
+          in: query
+          schema:
+            type: string
+            default: e10
+            enum:
+              - e5
+              - e10
+              - diesel
+        -
+          name: period
+          in: query
+          schema:
+            type: string
+            default: 24h
+            enum:
+              - 24h
+              - 7d
+              - 30d
+              - 1y
+              - all
+      responses:
+        200:
+          description: OK
+          headers:
+            Moers-Version:
+              $ref: '#/components/headers/MoersVersion'
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                  - source
+                properties:
+                  data:
+                    required:
+                      - grade
+                      - period
+                      - resolution
+                      - from
+                      - to
+                      - archived
+                      - points
+                      - unit
+                    properties:
+                      grade:
+                        type: string
+                        enum:
+                          - e5
+                          - e10
+                          - diesel
+                      period:
+                        type: string
+                        enum:
+                          - 24h
+                          - 7d
+                          - 30d
+                          - 1y
+                          - all
+                      resolution:
+                        type: string
+                        enum:
+                          - sample
+                          - hour
+                          - day
+                          - month
+                      from:
+                        type:
+                          - string
+                          - 'null'
+                        format: date-time
+                      to:
+                        type:
+                          - string
+                          - 'null'
+                        format: date-time
+                      archived:
+                        type: boolean
+                      points:
+                        type: array
+                        items:
+                          required:
+                            - at
+                            - price
+                            - gap_before
+                          properties:
+                            at:
+                              description: 'Start of the observation or local calendar bucket, in Unix seconds.'
+                              type: integer
+                            price:
+                              type: integer
+                              minimum: 1
+                            gap_before:
+                              description: 'If true, leave a gap before this point.'
+                              type: boolean
+                          type: object
+                      unit:
+                        type: string
+                        enum:
+                          - milli_eur_per_litre
+                    type: object
+                  source:
+                    $ref: '#/components/schemas/FuelSource'
+                type: object
+        400:
+          $ref: '#/components/responses/UnknownVersion'
+        404:
+          $ref: '#/components/responses/NotFound'
+        422:
+          $ref: '#/components/responses/ValidationFailed'
+      security: []
   /v1/locations:
     get:
       tags:
@@ -2041,6 +2303,103 @@ components:
         media_collections:
           $ref: '#/components/schemas/MediaCollections'
       type: object
+    FuelStation:
+      description: 'One station within Moers. Prices are milli-euro per litre. Only open stations with a price contribute to an average.'
+      required:
+        - id
+        - name
+        - brand
+        - street
+        - house_number
+        - post_code
+        - city
+        - latitude
+        - longitude
+        - is_open
+        - e5
+        - e10
+        - diesel
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        brand:
+          type:
+            - string
+            - 'null'
+        street:
+          type: string
+        house_number:
+          type:
+            - string
+            - 'null'
+        post_code:
+          type: string
+        city:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        is_open:
+          type: boolean
+        e5:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+        e10:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+        diesel:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+      type: object
+    FuelSource:
+      required:
+        - name
+        - url
+        - license
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+        license:
+          type: string
+      type: object
+    FuelHour:
+      description: 'Lowest comparable hourly mean for this weekday in Europe/Berlin.'
+      required:
+        - weekday
+        - hour
+        - price
+        - weeks
+      properties:
+        weekday:
+          description: 'Monday is 1.'
+          type: integer
+          maximum: 7
+          minimum: 1
+        hour:
+          type: integer
+          maximum: 23
+          minimum: 0
+        price:
+          type: integer
+          minimum: 1
+        weeks:
+          type: integer
+          maximum: 8
+          minimum: 4
+      type: object
     Location:
       required:
         - id
@@ -3524,3 +3883,6 @@ tags:
   -
     name: Tracker
     description: 'Registered tracking devices.'
+  -
+    name: Fuel
+    description: Fuel

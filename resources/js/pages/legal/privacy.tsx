@@ -129,9 +129,13 @@ function Privacy() {
                     Daten sind erforderlich, um die von Ihnen angeforderte Suche auszuführen (Art. 6 Abs. 1 lit. b DSGVO).
                 </p>
                 <p>
-                    Karten werden unter iOS mit Apple MapKit und unter Android mit Google Maps dargestellt. Dabei können Apple oder Google
-                    Verbindungsdaten und Kartennutzung erhalten. Wenn Sie eine externe Navigation starten, gelten zusätzlich die Hinweise des
-                    gewählten Navigationsanbieters.
+                    Für die Spritpreise im Stadtgebiet fragt Mein Moers bei Tankerkönig die Preise rund um einen festen Punkt in Moers ab. Dafür ist
+                    Ihr Standort nicht erforderlich.
+                </p>
+                <p>
+                    Die Preiskarte auf der Website und die Karten unter iOS verwenden Apple MapKit. Unter Android kommen Google Maps zum Einsatz.
+                    Dabei können Apple oder Google Verbindungsdaten und Kartennutzung erhalten. Wenn Sie eine externe Navigation starten, gelten
+                    zusätzlich die Hinweise des gewählten Navigationsanbieters.
                 </p>
                 <ul className="list-disc space-y-2 pl-6">
                     <li>

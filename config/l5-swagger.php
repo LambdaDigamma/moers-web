@@ -58,6 +58,8 @@ return [
                     base_path('Modules/Events/app/Http/Controllers/API'),
                     base_path('Modules/Events/app/Data/Event.php'),
                     base_path('Modules/Events/app/Models/Event.php'),
+                    base_path('Modules/Fuel/app/Http/Controllers'),
+                    base_path('Modules/Fuel/app/Models/FuelStation.php'),
                     base_path('Modules/News/app/Http/Controllers/API'),
                     base_path('Modules/News/app/Models/Feed.php'),
                     base_path('Modules/News/app/Models/Post.php'),

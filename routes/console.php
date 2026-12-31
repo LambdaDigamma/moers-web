@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Schedule;
 use Modules\Events\Console\Commands\LoadInstagramPosts;
 use Modules\Events\Console\Commands\LoadMoersEvents;
 use Modules\Events\Console\Commands\LoadMoersFestivalEvents;
+use Modules\Fuel\Console\Commands\RefreshFuelPrices;
 use Modules\Multimedia\Console\Commands\LoadMediathekFeed;
 use Modules\Multimedia\Console\Commands\LoadRadio;
 use Modules\News\Console\Commands\ImportAdolfinumNews;
@@ -18,6 +19,10 @@ Artisan::command('inspire', function () {
 
 // Parking
 Schedule::command(UpdateParkingAreas::class)->everyFiveMinutes();
+
+if (config('services.tankerkoenig.scheduled') && filled(config('services.tankerkoenig.key'))) {
+    Schedule::command(RefreshFuelPrices::class)->cron('2-59/5 * * * *')->withoutOverlapping(5);
+}
 
 // Events
 Schedule::command(LoadMoersEvents::class)->everyFourHours();

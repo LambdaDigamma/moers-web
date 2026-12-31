@@ -1,0 +1,15 @@
+{
+    "name": "nwidart/fuel",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Fuel\\": "app/",
+            "Modules\\Fuel\\Database\\Factories\\": "database/factories/",
+            "Modules\\Fuel\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Fuel\\Tests\\": "tests/"
+        }
+    }
+}

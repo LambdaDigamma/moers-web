@@ -7,5 +7,6 @@
     "Management": true,
     "Locations": true,
     "Festival": true,
-    "Content": true
+    "Content": true,
+    "Fuel": true
 }

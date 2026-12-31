@@ -25,6 +25,7 @@ const getFooterColumns = (): { title: string; links: FooterLink[] }[] => [
         links: [
             { label: 'Abfallkalender', href: route('rubbish.index') },
             { label: 'Parken', href: route('parking-areas.index') },
+            { label: 'Spritpreise', href: route('fuel.index') },
         ],
     },
     {
