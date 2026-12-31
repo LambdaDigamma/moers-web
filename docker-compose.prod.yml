@@ -33,6 +33,13 @@ services:
       APP_ENV: "${SPIN_DEPLOYMENT_ENVIRONMENT}"
       PHP_OPCACHE_ENABLE: "1"
       HEALTHCHECK_PATH: "/up"
+    secrets:
+      - &laravel-environment
+        source: laravel-environment
+        target: /var/www/html/.env
+        uid: "82"
+        gid: "82"
+        mode: 0400
     networks:
       - web-public
     volumes:
@@ -74,6 +81,7 @@ services:
       APP_ENV: "${SPIN_DEPLOYMENT_ENVIRONMENT}"
       ENNI_WASTE_URL_FILE: /run/secrets/enni_waste_url
     secrets:
+      - *laravel-environment
       - source: moers-web-enni-waste-url-v1
         target: enni_waste_url
         uid: "82"
@@ -147,6 +155,8 @@ services:
         order: start-first
   horizon:
     image: ${SPIN_IMAGE_DOCKERFILE_PHP}
+    secrets:
+      - *laravel-environment
     environment:
       APP_ENV: "${SPIN_DEPLOYMENT_ENVIRONMENT}"
     stop_grace_period: 30s
@@ -173,6 +183,8 @@ services:
         window: 120s
   reverb:
     image: ${SPIN_IMAGE_DOCKERFILE_PHP}
+    secrets:
+      - *laravel-environment
     environment:
       APP_ENV: "${SPIN_DEPLOYMENT_ENVIRONMENT}"
     networks:
@@ -293,6 +305,9 @@ services:
 #        max_attempts: 2
 
 secrets:
+  laravel-environment:
+    name: "moers-web-env-${SPIN_ENV_REVISION}"
+    file: ./.env
   moers-web-enni-waste-url-v1:
     external: true
 
