@@ -94,8 +94,7 @@ function StationList({
     );
 }
 
-function FuelIndex({ snapshot, initialGrade, tips, mapToken }: Props) {
-    const [grade, setGrade] = useRemember<Grade>(initialGrade, 'fuel.grade');
+function FuelIndex({ snapshot, initialGrade: grade, tips, mapToken }: Props) {
     const [selection, select] = useRemember<string | null>(null, 'fuel.station');
     const [preview, setPreview] = useState<string | null>(null);
     const [mapFailed, setMapFailed] = useState(false);
@@ -105,6 +104,15 @@ function FuelIndex({ snapshot, initialGrade, tips, mapToken }: Props) {
     const selected = stations.find((station) => station.id === preview) ?? pinned;
     const average = snapshot.averages[grade];
     const showMap = mapToken && !mapFailed;
+    const changeGrade = (nextGrade: Grade) => {
+        if (nextGrade === grade) return;
+        router.replace({
+            url: route('fuel.index', { grade: nextGrade }, false),
+            props: (props) => ({ ...props, initialGrade: nextGrade }),
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
     const refresh = () => {
         setLoading(true);
         router.reload({ only: ['snapshot', 'mapToken', 'tips'], onFinish: () => setLoading(false) });
@@ -144,7 +152,7 @@ function FuelIndex({ snapshot, initialGrade, tips, mapToken }: Props) {
                         <>
                             <GradeSelector
                                 grade={grade}
-                                onChange={setGrade}
+                                onChange={changeGrade}
                             />
                             <Button
                                 variant="outline"
