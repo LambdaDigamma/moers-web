@@ -73,6 +73,17 @@ it('serves the web view without exposing prices or history through the disabled 
     expect(FuelReading::query()->exists())->toBeFalse();
 });
 
+it('opens shared links for all three grades from the same observation', function (): void {
+    Http::fake(['creativecommons.tankerkoenig.de/*' => Http::response(moersFuelResponse())]);
+
+    foreach (['diesel', 'e5', 'e10'] as $grade) {
+        $this->get("/spritpreise?grade={$grade}")->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('initialGrade', $grade)->has('snapshot.stations', 4));
+    }
+
+    Http::assertSentCount(1);
+});
+
 it('limits the station set to Moers, counts each valid open price once and reuses a single regional call', function (): void {
     Http::fake(['creativecommons.tankerkoenig.de/*' => Http::response(moersFuelResponse())]);
     $this->getJson('/api/v1/fuel')
