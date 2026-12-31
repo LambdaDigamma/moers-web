@@ -486,6 +486,20 @@ declare module 'ziggy-js' {
             "binding": "id"
         }
     ],
+    "fuel.index": [],
+    "fuel.show": [
+        {
+            "name": "station",
+            "required": true
+        }
+    ],
+    "api.v1.fuel.index": [],
+    "api.v1.fuel.history": [
+        {
+            "name": "station",
+            "required": true
+        }
+    ],
     "api.v1.parking-areas.dashboard": [],
     "api.v1.parking-areas.index": [],
     "api.v1.parking-areas.show": [

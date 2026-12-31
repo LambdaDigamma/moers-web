@@ -1,0 +1,11 @@
+{
+    "name": "Fuel",
+    "alias": "fuel",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Fuel\\Providers\\FuelServiceProvider"
+    ],
+    "files": []
+}

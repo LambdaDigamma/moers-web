@@ -45,6 +45,13 @@ return [
         'team' => env('APPLE_DEVELOPER_TEAM'),
         'maps_key_id' => env('APPLE_MAPS_KEY_ID'),
         'maps_key' => env('APPLE_MAPS_KEY'),
+        'maps_web_token' => env('APPLE_MAPS_WEB_TOKEN'),
+    ],
+
+    'tankerkoenig' => [
+        'key' => env('TANKERKOENIG_API_KEY'),
+        'mobile_api' => env('TANKERKOENIG_MOBILE_API', false),
+        'scheduled' => env('TANKERKOENIG_SCHEDULED', false),
     ],
 
 ];

@@ -12,7 +12,7 @@ import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Calendar, CircleParking, Handshake, LayoutGrid, Menu, Newspaper, Trash2 } from 'lucide-react';
+import { Calendar, CircleParking, Fuel, Handshake, LayoutGrid, Menu, Newspaper, Trash2 } from 'lucide-react';
 import AppLogo from './app-logo';
 import AppLogoIcon from './app-logo-icon';
 
@@ -64,6 +64,11 @@ export function AppHeader({ breadcrumbs = [], variant = 'default' }: AppHeaderPr
                   icon: CircleParking,
               },
               {
+                  title: 'Spritpreise',
+                  url: '/spritpreise',
+                  icon: Fuel,
+              },
+              {
                   title: 'Nachrichten',
                   url: '/news',
                   icon: Newspaper,
@@ -96,6 +101,11 @@ export function AppHeader({ breadcrumbs = [], variant = 'default' }: AppHeaderPr
                   icon: CircleParking,
               },
               {
+                  title: 'Spritpreise',
+                  url: '/spritpreise',
+                  icon: Fuel,
+              },
+              {
                   title: 'Nachrichten',
                   url: '/news',
                   icon: Newspaper,
@@ -114,7 +124,7 @@ export function AppHeader({ breadcrumbs = [], variant = 'default' }: AppHeaderPr
             <div className={cn('border-b', isHero ? 'border-hero-divider text-hero-foreground absolute inset-x-0 top-0 z-20' : 'border-border')}>
                 <div className="max-w-page mx-auto flex h-[72px] items-center px-4 sm:px-6 lg:px-8">
                     {/* Mobile Menu */}
-                    <div className="lg:hidden">
+                    <div className="xl:hidden">
                         <Sheet>
                             <SheetTrigger asChild>
                                 <Button
@@ -200,7 +210,7 @@ export function AppHeader({ breadcrumbs = [], variant = 'default' }: AppHeaderPr
                     </Link>
 
                     {/* Desktop Navigation */}
-                    <div className={cn('hidden h-full items-center space-x-6 lg:flex', isHero ? 'mx-auto' : 'ml-6')}>
+                    <div className={cn('hidden h-full items-center space-x-6 xl:flex', isHero ? 'mx-auto' : 'ml-6')}>
                         <NavigationMenu className="flex h-full items-stretch">
                             <NavigationMenuList className="flex h-full items-stretch space-x-2">
                                 {mainNavItems.map((item, index) => {
@@ -233,10 +243,10 @@ export function AppHeader({ breadcrumbs = [], variant = 'default' }: AppHeaderPr
                         </NavigationMenu>
                     </div>
 
-                    <div className={cn('flex items-center space-x-2', isHero ? 'ml-auto lg:ml-0' : 'ml-auto')}>
+                    <div className={cn('flex items-center space-x-2', isHero ? 'ml-auto xl:ml-0' : 'ml-auto')}>
                         <div className="relative flex items-center space-x-1">
-                            <AppearanceDropdown className={cn('hidden lg:inline-flex', isHero && 'lg:hidden')} />
-                            <div className="hidden lg:flex">
+                            <AppearanceDropdown className={cn('hidden xl:inline-flex', isHero && 'xl:hidden')} />
+                            <div className="hidden xl:flex">
                                 {rightNavItems.map((item) => (
                                     <TooltipProvider
                                         key={item.title}
