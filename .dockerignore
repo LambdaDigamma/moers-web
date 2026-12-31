@@ -1,4 +1,11 @@
 .vault-password
+.git
+.env
+.env.*
+auth.json
+bootstrap/cache/config.php
+storage/*.key
+storage/logs/*.log
 .github
 .infrastructure
 !.infrastructure/**/local-ca.pem

@@ -48,6 +48,7 @@ USER root
 ############################################
 FROM base AS deploy
 COPY --chown=www-data:www-data . /var/www/html
+RUN test ! -e /var/www/html/.env && test ! -e /var/www/html/auth.json
 
 # Copy entrypoint scripts
 USER root

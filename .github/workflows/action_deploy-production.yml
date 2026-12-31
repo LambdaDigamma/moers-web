@@ -33,7 +33,14 @@ jobs:
     steps:
       - name: Set project name
         run: |
-          echo "PROJECT_NAME=${GITHUB_REPOSITORY#*/}" >> $GITHUB_ENV
+          echo "PROJECT_NAME=${GITHUB_REPOSITORY#*/}" >> "$GITHUB_ENV"
+      - name: Identify the runtime configuration revision
+        env:
+          ENV_FILE_BASE64: ${{ secrets.PRODUCTION_ENV_FILE_BASE64 }}
+        run: |
+          test -n "$ENV_FILE_BASE64"
+          revision=$(printf '%s' "$ENV_FILE_BASE64" | base64 -d | sha256sum | cut -c1-16)
+          echo "SPIN_ENV_REVISION=$revision" >> "$GITHUB_ENV"
 
       - name: Enable IPv6 (Cloudflare WARP)
         run: |
